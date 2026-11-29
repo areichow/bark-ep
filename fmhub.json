@@ -4,6 +4,7 @@
   "kinds": ["synth"],
   "image": "docs/card.png",
   "color": "#F03848",
+  "verify": "hub-d2e2842c", 
   "sounds": "none – all synthesised",
   "smk37": {
     "what": "Bark EP for the SMK-37: physically modeled Rhodes and Wurlitzer 140B and 200A electric pianos, vibraphone, and marimba with calibrated bark, studio stereo FX, velocity curve editor, black-key velocity offset, arpeggiator, and 31 presets.",
