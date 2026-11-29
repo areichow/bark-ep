@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The exported CLAP entry, from the three functions in the plugin's static library (plugin/src/frodhes_clap.c).
+/* The exported CLAP entry, from the three functions in the plugin's static library (plugin/src/bark-ep_clap.c).
  * clap-wrapper compiles this file into each format it assembles (the .clap, the .vst3, the .component), so every
  * bundle carries the whole plugin. */
 #include <clap/clap.h>

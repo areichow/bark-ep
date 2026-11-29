@@ -12,14 +12,14 @@
  *
  * Main loop: fx_set(id, value 0..127). ISR: fx_process(mono, out, n) adds stereo Q15 into out. */
 #ifndef FR_RAM
-#define FR_RAM                                  /* (frodhes.c: the audio hot loops in RAM) */
+#define FR_RAM                                  /* (bark-ep.c: the audio hot loops in RAM) */
 #define FR_FAR(fn) fn
 #endif
 #ifndef FR_RAM2
-#define FR_RAM2                                 /* (frodhes.c: more of them, the one-core FM-1 image) */
+#define FR_RAM2                                 /* (bark-ep.c: more of them, the one-core FM-1 image) */
 #define FR_FAR2(fn) fn
 #endif
-#ifndef FX_RAM                                  /* (frodhes.c: FR_RAM, or flash in FR_C1 builds: core 1 runs the effects from XIP) */
+#ifndef FX_RAM                                  /* (bark-ep.c: FR_RAM, or flash in FR_C1 builds: core 1 runs the effects from XIP) */
 #define FX_RAM FR_RAM
 #endif
 #ifndef FX_ENG_K                                /* the engine's level as the level-reading effects see it (engine.c:
@@ -84,7 +84,7 @@ static volatile uint8_t fx_bypass;              /* main loop (the FX button): al
 #define FR_BYP_KEEP_CMP 1                       /* the bypass keeps the compressor (fx_process: dry_c) */
 #endif
 static volatile int32_t fx_peak;                 /* ISR: last block's max |out| */
-static volatile uint32_t prof_us, prof_max_us;   /* ISR (frodhes.c app_audio): its own time, this block / maximum */
+static volatile uint32_t prof_us, prof_max_us;   /* ISR (bark-ep.c app_audio): its own time, this block / maximum */
 static uint32_t prof_over;
 static volatile uint32_t fx_quiet_blocks;
 static volatile int32_t fx_cmp_amk, fx_cmp_beta;        /* main loop (fx_set): the compressor's auto make-up (log2 Q12)
@@ -111,7 +111,7 @@ static uint8_t fx_hold FX_PEND_SECTION;         /* main loop: fx_set keeps the v
 static uint8_t fx_pv[FXP_N] FX_PEND_SECTION;    /* the kept values */
 static uint32_t fx_pm[FX_PEND_N][(FXP_N + 31u) / 32u] FX_PEND_SECTION;   /* the kept ids, per step */
 static uint8_t fx_ps FX_PEND_SECTION;           /* the next step to apply + 1, 0 = none waits */
-static uint32_t fx_pb FX_PEND_SECTION;          /* the block count the last step saw (frodhes.c blk_n) */
+static uint32_t fx_pb FX_PEND_SECTION;          /* the block count the last step saw (bark-ep.c blk_n) */
 /* each id's step, XOR 2 (0 = the default step 2): a table in RAM, in its own section, not a switch (its lookup
  * table went to the end of .rodata and moved the effects' small tables after it in the flash cache, 2026-11-15) */
 #define FXP_S0(i) [i] = 0u ^ 2u
@@ -186,7 +186,7 @@ static inline __attribute__((always_inline)) int32_t mulq15(int32_t a, int32_t b
  * copy (xf_d) is taken before the effect runs, the blend after; the effects that use it run one after another */
 #define XF_STEP 16
 #ifndef FX_XFD_SEC
-#define FX_XFD_SEC POOL                         /* (FR_C1 builds, frodhes.c: NOINIT's spare room; scratch, written
+#define FX_XFD_SEC POOL                         /* (FR_C1 builds, bark-ep.c: NOINIT's spare room; scratch, written
                                                  * before it is read) */
 #endif
 static int32_t xf_d[2][256] FX_XFD_SEC;
@@ -230,7 +230,7 @@ __attribute__((noinline)) static void xf_post(int32_t *L, int32_t *R, const int3
     if (R) xf_blend(R, dr, n, w0, w1);
 }
 #if FR_CHUNK
-/* FR_C1's sub-blocks (frodhes.c app_audio): fx_process runs each block as chunks [fxc_o, fxc_e) of the fxc_n (256)
+/* FR_C1's sub-blocks (bark-ep.c app_audio): fx_process runs each block as chunks [fxc_o, fxc_e) of the fxc_n (256)
  * samples, one call each, in order, every buffer indexed from the block's start. An effect does its once-a-block work
  * at the first chunk (FXC_1: fxc_o 0) and at the last (FXC_Z: fxc_e fxc_n), keeps what its first chunk worked out in
  * statics until the last, and ramps from the block's start: the chunks render the whole block's integers
@@ -238,7 +238,7 @@ __attribute__((noinline)) static void xf_post(int32_t *L, int32_t *R, const int3
  * (fxc_o 0, fxc_e fxc_n) is one chunk. Chunks are multiples of 32 samples: every effect's sub-block grid */
 static uint32_t fxc_o, fxc_e = 256u, fxc_n = 256u;
 #if FR_LAT
-static volatile uint32_t fxc_ce = 256u;               /* FR_LAT_HALF (frodhes.c app_audio): this interrupt's last frame + 1 */
+static volatile uint32_t fxc_ce = 256u;               /* FR_LAT_HALF (bark-ep.c app_audio): this interrupt's last frame + 1 */
 #endif
 #ifdef C1_EST_LOG
 static uint32_t c1_est_blk;                              /* (host diagnostics: the block count, fx_process) */
@@ -254,7 +254,7 @@ static const int32_t *fxc_mono;                          /* the block's dry voic
 #endif
 #if C1_PRE_C0
 /* C1_PRE_C0 (a build switch, off by default): the mono front of the chain (COMP, EQ, DRIVE, FILTER: fx_front) runs
- * chunk by chunk, each chunk's on either core, chosen per chunk (frodhes.c c1_front_take): core 0 right after the
+ * chunk by chunk, each chunk's on either core, chosen per chunk (bark-ep.c c1_front_take): core 0 right after the
  * chunk's voices, before it hands the chunk on, or core 1 in fx_process before TREM. The fronts run in order, one core
  * at a time: fxf_done (the frames whose front is done, written by the core that ran it) says which chunks are left;
  * core 0 takes chunk j only when fxf_done is j's start (core 1 has none left before it), core 1 only the chunks under
@@ -267,7 +267,7 @@ static uint32_t fxf_o, fxf_e = 256u, fxf_n = 256u;
 static const int32_t *fxf_mono;
 static volatile uint8_t fxc_front_whole;                 /* (the whole path's block: the front over fx_process's range) */
 static volatile uint32_t fxf_done;                       /* (this block's frames with their front done) */
-static uint32_t fxf_k = 32u;                             /* (the chunk: frodhes.c's n / C1_SUB, set with fxf_done) */
+static uint32_t fxf_k = 32u;                             /* (the chunk: bark-ep.c's n / C1_SUB, set with fxf_done) */
 static uint32_t fxf_rd(void)                             /* (read twice: a word read wrong once is not believed) */
 {
     uint32_t a, b;
@@ -2430,7 +2430,7 @@ static void dly_flush_c(void)
     dly_rest_chk(dly_pd.n, dly_c.target, dly_c.sw, dly_c.m > 0);
     dly_pd.on = 0;
 }
-/* the block's start, before its first chunk (frodhes.c c1_pre_job: core 1 while core 0 renders chunk 0's voices; or
+/* the block's start, before its first chunk (bark-ep.c c1_pre_job: core 1 while core 0 renders chunk 0's voices; or
  * fx_process's first chunk itself): the block before's leftovers */
 static void fx_pre_c(void)
 {
@@ -3204,7 +3204,7 @@ FX_RAM __attribute__((noinline)) static void fx_out(const int32_t *mono, int32_t
     }
     fx_wet = wet; dc_l = dl; dce_l = el; dc_r = dr; dce_r = er;
 #if FR_CHUNK && FR_LAT
-    /* FR_LAT_HALF (frodhes.c): out holds only the frames this interrupt sends ([fxc_ce - FR_LAT_HALF, fxc_ce), FR_LAT_TAIL
+    /* FR_LAT_HALF (bark-ep.c): out holds only the frames this interrupt sends ([fxc_ce - FR_LAT_HALF, fxc_ce), FR_LAT_TAIL
      * frames later with the tail); the ones before are out of the DMA already. The gate runs at the frames sent's end
      * and at the block's end, over the frames not gated yet (gate_done ..): it opens on the block's peak so far (one
      * core: the whole block's), it counts and falls at the block's end. A change decided after the block's first frames
@@ -3283,7 +3283,7 @@ FX_RAM __attribute__((noinline)) static void fx_out(const int32_t *mono, int32_t
         else if (++gate_quiet >= GATE_HOLD) { gate_quiet = GATE_HOLD; gate_tgt = 0; }
     }
     /* (every sample of out written with "=" by the limiter above: platform.c does not clear it, APP_OUT_WRITTEN in
-     * frodhes.c); 0.9.5: open and staying open this block, there is nothing left to do; it was a copy from fx_L /
+     * bark-ep.c); 0.9.5: open and staying open this block, there is nothing left to do; it was a copy from fx_L /
      * fx_R, 7 instructions a sample */
     if (gate_g != 32768 || gate_tgt != 32768) {
         const int32_t rnd = gate_tgt ? 0 : GATE_RND;   /* (rounded while it falls; opening, truncated as it always was) */
@@ -3303,7 +3303,7 @@ FX_RAM __attribute__((noinline)) static void fx_out(const int32_t *mono, int32_t
 #if C1_PRE_C0
 static int32_t fx_m[256], fx_dryc[256];                  /* (fx_process's m and dry_c: the front writes them) */
 /* the front (COMP, the compressor's dry, EQ, DRIVE, FILTER) on the front's chunk fxf_o .. fxf_e: core 0 right after the
- * chunk's voices (frodhes.c app_audio), or fx_process on a block core 1 did not get. The same calls as fx_process's
+ * chunk's voices (bark-ep.c app_audio), or fx_process on a block core 1 did not get. The same calls as fx_process's
  * (the stages' code compiled on fxf_*: the renames above) */
 static void fx_front(const int32_t *mono, uint32_t n)
 {
@@ -3356,7 +3356,7 @@ FX_PROC_ATTR void fx_process(const int32_t *mono, int32_t *out, uint32_t n)   /*
 #ifdef C1_EST_LOG
     if (FXC_1) c1_est_blk++;
 #endif
-    if (FXC_1) {                                       /* (CC 10's block: one chunk, frodhes.c) */
+    if (FXC_1) {                                       /* (CC 10's block: one chunk, bark-ep.c) */
         fx_pre_c();                                    /* (the block before's leftovers, if c1_pre_job did not) */
         if (fx_reset_req) {
             fx_reset_state(); memset((void *)mono, 0, n * sizeof mono[0]); fx_reset_req = 0;
@@ -3386,7 +3386,7 @@ FX_PROC_ATTR void fx_process(const int32_t *mono, int32_t *out, uint32_t n)   /*
     for (j = fxc_o; j < fxc_e; j++) { m[j] = mono[j]; fx_L[j] = fx_R[j] = 0; }
 #endif
 #else
-    if (fx_reset_req) {                                /* (the voices' last block too: mono is frodhes.c's voice_mono) */
+    if (fx_reset_req) {                                /* (the voices' last block too: mono is bark-ep.c's voice_mono) */
         fx_reset_state(); memset((void *)mono, 0, n * sizeof mono[0]); fx_reset_req = 0;
         FX_SIDE_ON = 0; sp_g = 32768; sp_aw = 0;       /* (SPREAD's side of that last block too) */
     }

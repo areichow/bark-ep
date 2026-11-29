@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""0.9.6's store migration on the host (BUGHUNT #28; firmware/src/frodhes_store.h, set_store.c, frodhes.c app_main).
+"""0.9.6's store migration on the host (BUGHUNT #28; firmware/src/bark-ep_store.h, set_store.c, bark-ep.c app_main).
 0.9.5 kept its data where the stock firmware keeps its own (the FM-1: presets 0x97000 / 0x98000 and the pattern
 0x99000 / 0x9A000 in V15's VM; the SMK-37: 0x9D000.. in the stock VM). 0.9.6 keeps the settings and the user presets
 as one record in two copies (FM-1 0xFC000 / 0xFD000, SMK 0xEB000 / 0xEC000) and the pattern at 0xFE000 (SMK 0xED000

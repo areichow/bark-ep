@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Frodhes on the Move: a sound generator for the Schwung host (plugin API v2), one compilation unit.
- * The app is firmware/src/frodhes.c unchanged, through the browser HAL (web/web_hal.c: DINGHY_HOST + DINGHY_WEB);
+ * The app is firmware/src/bark-ep.c unchanged, through the browser HAL (web/web_hal.c: DINGHY_HOST + DINGHY_WEB);
  * this file adds the Move glue after it: move/move_bridge.h (the coroutine, the audio and clock bridge, MIDI,
  * parameters, state) and the Schwung v2 entry points. Persistence (M1-08, move/move_store.h and the worker in
  * move_bridge.h): store.bin (settings + user presets) and pattern.bin, written off the audio core. Exports one symbol (-fvisibility=hidden, -Wl,-z,defs). */
@@ -20,7 +20,7 @@
 #define fprintf(...) ((void)0)
 #define getenv(name) ((char *)0)
 
-#include "../firmware/src/frodhes.c"
+#include "../firmware/src/bark-ep.c"
 
 #undef main
 #undef printf

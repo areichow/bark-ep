@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""tools/hil_usb_bench.py without the FM-1 (BUGHUNT #24): its self-test, and the app bench's wave (frodhes.c
+"""tools/hil_usb_bench.py without the FM-1 (BUGHUNT #24): its self-test, and the app bench's wave (bark-ep.c
 app_audio under FELUCCA_UAC_TONE=2: triangles of period 147 frames) through usb.c's resampler (tests/py/test_uac_fir.py's
 reference, bit for bit the firmware's): exactly periodic with 160 frames at 48 kHz, no two neighbouring frames equal,
 so the analysis passes it clean and finds an underrun's copy and a lost frame in it."""
@@ -22,11 +22,11 @@ def test_self_test():
 
 
 def app_wave_from_the_firmware(n):
-    """the bench's triangle as frodhes.c writes it (its constants read from the source)"""
-    src = open(os.path.join(ROOT, "firmware", "src", "frodhes.c")).read()
+    """the bench's triangle as bark-ep.c writes it (its constants read from the source)"""
+    src = open(os.path.join(ROOT, "firmware", "src", "bark-ep.c")).read()
     m = re.search(r"#if FELUCCA_UAC_TONE == 2.*?tph == (\d+)u.*?\(tph < (\d+)u \? tph : (\d+)u - tph\) \* (\d+) - (\d+);",
                   src, re.S)
-    assert m, "the app bench's triangle in frodhes.c"
+    assert m, "the app bench's triangle in bark-ep.c"
     top, half, per, k, off = (int(v) for v in m.groups())
     assert top + 1 == per == 147
     ph = np.arange(n) % per

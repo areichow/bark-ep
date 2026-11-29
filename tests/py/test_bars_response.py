@@ -37,8 +37,8 @@ def lt_db(v):
     for _ in range(127 - max(v, LT_VLO) if v < 127 else 0):
         g = (g * LT_UP + 16384) >> 15
     return 20 * np.log10(g / 32768)
-BARS = {"VIBES": 0, "MARIMBA": 100}                      # CC 79 (frodhes.c: VIBES 0..95, MARIMBA 96..127)
-HQBIN = os.path.join(ROOT, "build", "host-hq", "frodhes")
+BARS = {"VIBES": 0, "MARIMBA": 100}                      # CC 79 (bark-ep.c: VIBES 0..95, MARIMBA 96..127)
+HQBIN = os.path.join(ROOT, "build", "host-hq", "bark-ep")
 FS_DB = 20 * np.log10(32768 * FS / 4)                    # bands(): a full-scale sine's band (the Hann window, 1 s)
 
 

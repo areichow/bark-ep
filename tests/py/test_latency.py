@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The latency study's build switch (frodhes.c FR_LAT_HALF, FR_LAT_EV; the two-core build): the I2S half buffer at
+"""The latency study's build switch (bark-ep.c FR_LAT_HALF, FR_LAT_EV; the two-core build): the I2S half buffer at
 128 / 64 frames, the app's 256-frame block rendered over 2 / 4 interrupts.
 
 - Same integers: with FRODHES_LAT_SYNC=1 (tests/host.c: a block's halves back to back, so every event lands in the
@@ -28,14 +28,14 @@ FS = 44100
 def lat_bin(half=256, ev=0, tail=0):
     tag = f"lat{half}e{ev}t{tail}"
     defs = ["-DFR_C1=1"] + ([f"-DFR_LAT_HALF={half}u", f"-DFR_LAT_EV={ev}", f"-DFR_LAT_TAIL={tail}u"] if half != 256 else [])
-    return build(os.path.join(ROOT, "build", "host", tag, "frodhes"), defs)
+    return build(os.path.join(ROOT, "build", "host", tag, "bark-ep"), defs)
 
 
 def ref_bin(half=128):
-    """the FR_C1 256-frame build with the latency build's note starts a block (frodhes.c BAR_START_MAX, RH_START_MAX:
+    """the FR_C1 256-frame build with the latency build's note starts a block (bark-ep.c BAR_START_MAX, RH_START_MAX:
     N x half / 256; without FR_LAT_EV the rest wait for the next block, as here)"""
     k = 256 // half
-    return build(os.path.join(ROOT, "build", "host", f"latref{half}", "frodhes"),
+    return build(os.path.join(ROOT, "build", "host", f"latref{half}, "bark-ep"),
                  ["-DFR_C1=1", f"-DBAR_START_MAX=(BAR_NA/{k}u)", f"-DRH_START_MAX=(RH_NA/{k}u)"])
 
 
@@ -82,7 +82,7 @@ def one_bin(cfg, half=256, chunk=1, caps=1):
     d = ONE[cfg] + (["-DFR_CHUNK=1"] if chunk else []) + ([f"-DFR_LAT_HALF={half}u"] if chunk and half != 256 else [])
     if not chunk and k > 1:
         d += [f"-DBAR_START_MAX=(BAR_NA/{k}u)", f"-DRH_START_MAX=(RH_NA/{k}u)"]
-    return build(os.path.join(ROOT, "build", "host", f"one_{cfg}_{half}_c{chunk}", "frodhes"), d)
+    return build(os.path.join(ROOT, "build", "host", f"one_{cfg}_{half}_c{chunk}", "bark-ep"), d)
 
 
 @pytest.mark.parametrize("cfg,half", [("fm1hq", 256), ("fm1hq", 128), ("move", 256), ("move", 128), ("move", 64)])
@@ -150,9 +150,9 @@ def test_bar_ev_mid_start_pristine(engine):
     0.5 dB, RAW: the engine's own output; the contact noise's samples differ, its level not). Its contribution: the
     pair minus A alone, in each build (sync mode: both notes at a block's start)"""
     caps = ["-DBAR_START_MAX=1u", "-DRH_START_MAX=1u"]
-    be = build(os.path.join(ROOT, "build", "host", "lat_bar_ev1", "frodhes"),
+    be = build(os.path.join(ROOT, "build", "host", "lat_bar_ev1, "bark-ep"),
                ["-DFR_C1=1", "-DFR_LAT_HALF=128u", "-DFR_LAT_EV=1"] + caps)
-    bn = build(os.path.join(ROOT, "build", "host", "lat_bar_ev0", "frodhes"), ["-DFR_C1=1", "-DFR_LAT_HALF=128u"] + caps)
+    bn = build(os.path.join(ROOT, "build", "host", "lat_bar_ev0, "bark-ep"), ["-DFR_C1=1", "-DFR_LAT_HALF=128u"] + caps)
     pre = [cc(20, 79, engine), cc(40, 119, 127)]
     for a, b, vel in ((60, 67, 100), (48, 72, 127)):
         pair = pre + [f"1000 midi 0x90 {a} {vel}", f"1000 midi 0x90 {b} {vel}"]
@@ -180,7 +180,7 @@ def test_bar_ev_mid_start_pristine(engine):
 @pytest.mark.parametrize("name", ["autosave_setup", "seq", "ui_presets", "usb_rec_save", "rev_freeze_save"])
 def test_tail_flash_never_under_core1(name):
     """FR_LAT_TAIL: core 1 runs the block's last 32 frames' effects (XIP code) after the interrupt; the flash must
-    never leave XIP meanwhile (fm1_flash.h FL_XIP_OFF_WAIT, frodhes.c lat_xip_wait: every slice, read and JEDEC id;
+    never leave XIP meanwhile (fm1_flash.h FL_XIP_OFF_WAIT, bark-ep.c lat_xip_wait: every slice, read and JEDEC id;
     platform.c st_read). The FM-1 hung on an install's flash reads (2026-11-09). The host: the audio interrupt just
     before every flash call (FRODHES_ISR_AT_FLASH), core 1 busy (busy=3: the tail still running at the call);
     tests/host.c's flash calls abort if the tail runs. Without the wait (HOST_XIP_NOWAIT) the same scripts abort:
@@ -189,12 +189,12 @@ def test_tail_flash_never_under_core1(name):
              if ln.strip() and not ln.lstrip().startswith("#")]
     env = {"FRODHES_C1": "busy=3", "FRODHES_ISR_AT_FLASH": "1"}
     d = ["-DFR_C1=1", "-DFR_LAT_HALF=128u", "-DFR_LAT_EV=1", "-DFR_LAT_TAIL=32u"]
-    ok = build(os.path.join(ROOT, "build", "host", "lat_xip1", "frodhes"), d)
+    ok = build(os.path.join(ROOT, "build", "host", "lat_xip1, "bark-ep"), d)
     r = run(f"lat_xip_{name}", lines, env=env, binary=ok, check=False)
     assert r.code == 0 and "XIP OFF" not in r.out, r.out[-500:]
     m = re.search(r"xip waits (\d+)", r.out)
     assert m and int(m.group(1)) > 0
-    bad = build(os.path.join(ROOT, "build", "host", "lat_xip0", "frodhes"), d + ["-DHOST_XIP_NOWAIT"])
+    bad = build(os.path.join(ROOT, "build", "host", "lat_xip0, "bark-ep"), d + ["-DHOST_XIP_NOWAIT"])
     r = run(f"lat_xip0_{name}", lines, env=env, binary=bad, check=False)
     assert "XIP OFF under core 1's tail" in r.out
 
@@ -202,7 +202,7 @@ def test_tail_flash_never_under_core1(name):
 def test_c1_package_defaults():
     """tools/build.py --c1 (FR_C1_LAT): the two-core package is the 128-frame build with FR_LAT_EV and a 64-frame tail
     (the same integers as those switches given by hand, real-time event timing)"""
-    pkg = build(os.path.join(ROOT, "build", "host", "lat_pkg", "frodhes"), ["-DFR_C1=1", "-DFR_C1_LAT=1"])
+    pkg = build(os.path.join(ROOT, "build", "host", "lat_pkg, "bark-ep"), ["-DFR_C1=1", "-DFR_C1_LAT=1"])
     lines = take(engine=0, end=2500)
     a, _ = wav("lat_pkg", lines, pkg)
     b, _ = wav("lat_pkg_ref", lines, lat_bin(128, 1, 64))

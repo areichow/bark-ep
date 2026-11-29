@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The overload's voice shed (rhodes.c rh_shed, bars.c bar_shed; the FM-1's audio ISR asks for it when two blocks run
-over 5 ms, frodhes.c app_audio), which the host's tests never reached (tools/coverage.sh, 2026-10-26): "T shed" asks
+over 5 ms, bark-ep.c app_audio), which the host's tests never reached (tools/coverage.sh, 2026-10-26): "T shed" asks
 for it on the host. On every engine, with 10 voices under the pedal: one voice fades out (the quietest, a released
 one first), the others play on, and the fade does not click (tools/monkey.py's differential click: the render with
 the shed against the one without). A shed with nothing sounding does nothing."""

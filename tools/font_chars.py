@@ -34,7 +34,7 @@ SRC = ROOT / "firmware" / "src"
 # Dinghy / Felucca's platform: they draw only with FONT_S (gfx.c draw_text_box / cv_text)
 PLATFORM = {"platform.c", "libc.c", "lcd.c", "gfx.c", "usb.c", "midi_uart.c", "ota.c", "recovery.c", "store.h",
             "bootguard.h", "smk_wheel.h", "uac_fir.h"}
-FONT_S_SOURCES = ["platform.c", "recovery.c", "frodhes_smk.h"]
+FONT_S_SOURCES = ["platform.c", "recovery.c", "bark-ep_smk.h"]
 RUNTIME = set("0123456789.?")
 FONT_S_RUNTIME = set("0123456789ABCDEF-?")
 NOT_DRAWN = re.compile(r"\b(?:f?printf|snprintf|sscanf|strcmp|strncmp|getenv|fopen|host_fl_check|_Static_assert|"
@@ -142,7 +142,7 @@ def aa_l_chars(l_chars):
 
 def font_s_chars():
     c, why = scan([SRC / f for f in FONT_S_SOURCES])
-    m = re.search(r'^#define APP_NAME "([^"]*)"', (SRC / "frodhes.c").read_text(), re.M)
+    m = re.search(r'^#define APP_NAME "([^"]*)"', (SRC / "bark-ep.c").read_text(), re.M)
     c |= set(m.group(1)) | FONT_S_RUNTIME
     return c, why
 

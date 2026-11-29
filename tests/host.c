@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* A fake FM-1 (or SMK-37) on a computer: the app (firmware/src/frodhes.c) runs unchanged on it. platform.c includes
+/* A fake FM-1 (or SMK-37) on a computer: the app (firmware/src/bark-ep.c) runs unchanged on it. platform.c includes
  * this file instead of the hardware when DINGHY_HOST is set. A script presses keys over time; out come
  * the screen (PPM, at the times SHOT asks) and the sound (WAV, as the FM-1 sends it over USB).
  *
  *   mkdir -p build/host
- *   cc -O2 -Wall -DDINGHY_HOST -Ifirmware/src -Ifirmware/gen -o build/host/frodhes firmware/src/frodhes.c -lm
- *   build/host/frodhes build/host/frodhes      (-> build/host/frodhes.wav, build/host/frodhes-<ms>.ppm)
- *   build/host/frodhes OUT script.txt [FPS]   (your own script; with FPS: OUT-NNNNN.ppm, a frame every 1/FPS s:
+ *   cc -O2 -Wall -DDINGHY_HOST -Ifirmware/src -Ifirmware/gen -o build/host/bark-ep firmware/src/bark-ep.c -lm
+ *   build/host/bark-ep build/host/bark-ep      (-> build/host/bark-ep.wav, build/host/bark-ep-<ms>.ppm)
+ *   build/host/bark-ep OUT script.txt [FPS]   (your own script; with FPS: OUT-NNNNN.ppm, a frame every 1/FPS s:
  *                                             a film of your firmware, e.g. ffmpeg -r 30 -i OUT-%05d.ppm ...)
  *   -DBOARD_SMK37=1 -DFR_VOICES=7u (BOARD=smk37 tests/run_host.sh, make test-smk): the SMK-37 build: its keys with
  *                                             velocity, the outer keys, pads, faders, wheels, the pedal
@@ -26,7 +26,7 @@
 #endif
 #define FS 44100u
 #ifndef HALF_FRAMES
-#define HALF_FRAMES 256u                        /* (the app may set it: frodhes.c FR_LAT_HALF) */
+#define HALF_FRAMES 256u                        /* (the app may set it: bark-ep.c FR_LAT_HALF) */
 #endif
 
 static volatile uint32_t fm1_ms;
@@ -34,7 +34,7 @@ static volatile uint32_t fm1_ms;
 /* the SMK-37 (hal/smk_input.h's API, the part the app may use): the 37 keys with velocity (keys 5..31 are the FM-1's
  * 27 note keys: fm1_in.notes), the outer keys (0..4, 32..36) and the pads as events, 4 faders, 2 wheels, the pedal;
  * 18 buttons, 8 encoders (K1 = MASTER, smk_master); the pad LEDs (lcd.c padled_*). What smk_input.h does not have
- * (the FM-1's TRS flag, its LED duty and groups) the app gives itself (frodhes_smk.h), so it is not here */
+ * (the FM-1's TRS flag, its LED duty and groups) the app gives itself (bark-ep_smk.h), so it is not here */
 #define FM1_NKEY 37u
 #define FM1_NBTN 18u
 #define FM1_NENC 8u
@@ -85,7 +85,7 @@ static void padled_flush(void) {}
 static volatile uint8_t smk_led_dark;           /* (smk_input.h: the button LEDs' brightness) */
 static uint8_t smk_store_cleared, smk_trim_ok = 1;   /* (platform.c: what the panel check shows) */
 static uint32_t smk_jedec = 0x204016u;
-static const char *host_xlat(const char *s);    /* frodhes_smk.h: an FM-1 text in the SMK's words (ui.c ui_text) */
+static const char *host_xlat(const char *s);    /* bark-ep_smk.h: an FM-1 text in the SMK's words (ui.c ui_text) */
 #else
 static struct { uint32_t notes, buttons; } fm1_in;
 #endif
@@ -110,7 +110,7 @@ static void fm1_led_key_glow(uint32_t id, int on) { if (id < 64u) host_glow[id] 
 static uint16_t fb[240 * 240];
 static void host_ms(void);
 /* FRODHES_LCDMS=N: each lcd_sync lasts N ms (the FM-1 waits there for a strip's DMA, up to ~20 ms at 12 MHz): the
- * clock, the script and the audio run on meanwhile, and the app's LCD_IDLE (frodhes.c app_idle) once a millisecond */
+ * clock, the script and the audio run on meanwhile, and the app's LCD_IDLE (bark-ep.c app_idle) once a millisecond */
 static void lcd_sync(void)
 {
     static int ms = -1;
@@ -145,7 +145,7 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 
 /* Every erase and write the firmware makes (the record here, the pattern in seq.c)
  * goes through host_fl_check first: the place must pass the firmware's own allow-list (FL_GUARD: store.h with
- * frodhes_store.h's APP_FL_RANGE, hal/fm1_flash_map.h) and lie in the board's store (frodhes_store.h: the record
+ * bark-ep_store.h's APP_FL_RANGE, hal/fm1_flash_map.h) and lie in the board's store (bark-ep_store.h: the record
  * A / B and the pattern, in no stock region), else a FAIL line, the call fails as on the device, and the run fails.
  * So every script checks the flash safety of a board we cannot try (BOARD=smk37); FRODHES_FLASHLOG=1 prints every
  * call. */
@@ -154,7 +154,7 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 static uint32_t host_fails, host_fl_calls;
 static int host_fl_check(const char *what, uint32_t at, uint32_t n)
 {
-    int in_store = FL_IN(at, n, SETTINGS_AT, SQ_B + 0x1000u);   /* (frodhes_store.h: the record A / B, the pattern) */
+    int in_store = FL_IN(at, n, SETTINGS_AT, SQ_B + 0x1000u);   /* (bark-ep_store.h: the record A / B, the pattern) */
     host_fl_calls++;
     if (!FL_GUARD(at, n) || !in_store) {
         printf("%6u ms  FAIL flash %s 0x%05X + %u: %s\n", fm1_ms, what, at, n,
@@ -166,11 +166,11 @@ static int host_fl_check(const char *what, uint32_t at, uint32_t n)
     return 0;
 }
 
-static uint8_t host_usb_link = 1;                /* "T usblink 0": the USB cable out (frodhes.c usb_link) */
+static uint8_t host_usb_link = 1;                /* "T usblink 0": the USB cable out (bark-ep.c usb_link) */
 static uint8_t host_usb_rec;                    /* "T usbrec 1": a computer reads the USB audio (nothing reads it since the split flash erase) */
 /* The flash (1 MiB, erased): the firmware's own store code runs on it (set_store.c: the record, the settings then the
  * user presets, in two sectors written in turn; seq.c's pattern; presets.c and the migration read the places before
- * 0.9.6, frodhes_store.h OLD_*). Every erase and program passes host_fl_check. An erase takes HOST_SAVE_MS - 10 ms
+ * 0.9.6, bark-ep_store.h OLD_*). Every erase and program passes host_fl_check. An erase takes HOST_SAVE_MS - 10 ms
  * of the part's time (the main loop going on), a page program the next pass: a record's save ~100 ms, as on the
  * FM-1 (a split erase of ~85 ms and its page programs). settings_save (the held one: a preset save, the migration)
  * lets the milliseconds go by (the audio ISR, the script's MIDI into the queue) without the app's loop, so a note
@@ -182,7 +182,7 @@ static uint8_t host_old_ours = 1;               /* (SMK: the owner tag before 0.
 static __attribute__((unused)) int smk_old_ours(void) { return host_old_ours; }
 static void fm1_wdt_feed(void) {}
 static uint32_t crc32(const uint8_t *p, uint32_t n);   /* presets.c (host) */
-#ifdef FL_XIP_OFF_WAIT                          /* (frodhes.c FR_LAT_TAIL: the flash leaves XIP only with the tail done) */
+#ifdef FL_XIP_OFF_WAIT                          /* (bark-ep.c FR_LAT_TAIL: the flash leaves XIP only with the tail done) */
 static void host_xip_check(void);
 static void host_ms(void);
 static void host_xip_isr(void)                  /* FRODHES_ISR_AT_FLASH=1: the FM-1's audio interrupt may come just
@@ -303,7 +303,7 @@ static void eng_host_report(void);              /* engine.c: the engines' host c
  *   T tune C             TUNE (the DECAY page's K4, the Move's s_tune) to C cents (-50..50): what a slot saved with
  *                        another TUNE plays (tools/move_hil.py usb-host gives the host the slot's TUNE)
  *   T shed               the audio ran late: the next block sheds a voice, as the FM-1's ISR asks when two blocks run
- *                        over 5 ms (frodhes.c app_audio; the host has no CPU clock)
+ *                        over 5 ms (bark-ep.c app_audio; the host has no CPU clock)
  *   T tempo B10          the tempo to B10 / 10 BPM (tempo.c tempo_set10, 40-240 BPM): the Move's own (its set's tempo,
  *                        move_bridge.h mb_inert) for the synced effects (tools/move_hil.py usb-host)
  *   T shot               a screenshot (OUT-T.ppm)
@@ -311,12 +311,12 @@ static void eng_host_report(void);              /* engine.c: the engines' host c
  *                        as the FM-1's converter would measure it; without one a key plays at once at CONTEXT)
  *   T expect led ID V    fails the run unless LED ID is V (0/1)
  *   T expect rms OP DB   fails unless the RMS of the last 50 ms is OP (< or >) DB dBFS
- *   T expect preset      fails unless every parameter equals what the preset the header shows sets (frodhes.c), a
+ *   T expect preset      fails unless every parameter equals what the preset the header shows sets (bark-ep.c), a
  *                        factory or a user preset
- *   T expect sound       fails unless what the engines and effects run with is what the panel says (frodhes.c)
- *   T expect state K V   fails unless the state K (frodhes.c host_state: header, page, card0..3, oct, ...) reads V
+ *   T expect sound       fails unless what the engines and effects run with is what the panel says (bark-ep.c)
+ *   T expect state K V   fails unless the state K (bark-ep.c host_state: header, page, card0..3, oct, ...) reads V
  *                        (V: one word, '_' for a space)
- *   T usblink V          the USB link up (1, the default) or the cable out (0): the pitch bend resets (frodhes.c)
+ *   T usblink V          the USB link up (1, the default) or the cable out (0): the pitch bend resets (bark-ep.c)
  *   T usbrec V           a computer reads the USB audio (1) or not (0): the automatic saves go as without (fm1_flash.h fl_split_op)
  *   T dump               prints the state, one "@ T K V" line each (every page's cards, the parameters, LEDs ...)
  *   T end                stop; the exit code is the number of failed expects
@@ -332,13 +332,13 @@ static void eng_host_report(void);              /* engine.c: the engines' host c
 enum { EV_KEYS, EV_BTN, EV_PRESS, EV_RELEASE, EV_TURN, EV_MIDI, EV_SHOT, EV_EXP_LED, EV_EXP_RMS, EV_EXP_PRESET,
        EV_EXP_SOUND, EV_EXP_STATE, EV_DUMP, EV_USBREC, EV_USBLINK, EV_VKEY, EV_TRS,
        EV_VEL, EV_XKEY, EV_PAD, EV_FADER, EV_WHEEL, EV_PEDAL, EV_STALL, EV_RLOAD, EV_SHED, EV_TUNE, EV_TEMPO };
-static void host_shed(void);                        /* frodhes.c: the overload's voice shed ("T shed") */
-static void host_tune(int c);                       /* frodhes.c: TUNE in cents ("T tune") */
+static void host_shed(void);                        /* bark-ep.c: the overload's voice shed ("T shed") */
+static void host_tune(int c);                       /* bark-ep.c: TUNE in cents ("T tune") */
 static void tempo_set10(uint32_t b);                /* tempo.c: the tempo in 0.1 BPM ("T tempo") */
-static int host_preset_check(char *msg, unsigned n);   /* frodhes.c: 0 if the panel is the shown preset */
-static int host_sound_check(char *msg, unsigned n);    /* frodhes.c: 0 if the engines run what the panel says */
-static int host_state(const char *key, char *val, unsigned n);   /* frodhes.c: 0 if K is known */
-static void host_dump(void);                           /* frodhes.c */
+static int host_preset_check(char *msg, unsigned n);   /* bark-ep.c: 0 if the panel is the shown preset */
+static int host_sound_check(char *msg, unsigned n);    /* bark-ep.c: 0 if the engines run what the panel says */
+static int host_state(const char *key, char *val, unsigned n);   /* bark-ep.c: 0 if K is known */
+static void host_dump(void);                           /* bark-ep.c */
 typedef struct { uint32_t t, keys; int btn; uint8_t st, d1, d2; uint8_t kind; int32_t a, b; char op; char key[24], val[40]; } host_ev_t;
 static const host_ev_t SCRIPT0[] = {
     {200, 1u << 7, -1, 0, 0, 0, EV_KEYS, 0, 0, 0},                                /* C4 */
@@ -434,7 +434,7 @@ static void read_script(const char *path)
     script_n = n;
 }
 
-static const char *host_out = "build/host/frodhes";
+static const char *host_out = "build/host/bark-ep";
 static int16_t *wav;
 static uint32_t wav_n;
 
@@ -603,7 +603,7 @@ static void host_ms(void)
     }
     owed += FS;                                 /* the frames this millisecond is worth, in blocks as the ISR renders */
 #if HALF_FRAMES != 256u
-    /* FR_LAT_HALF (frodhes.c): FRODHES_LAT_SYNC=1 renders a 256-frame block's halves back to back, when the 256-frame
+    /* FR_LAT_HALF (bark-ep.c): FRODHES_LAT_SYNC=1 renders a 256-frame block's halves back to back, when the 256-frame
      * build renders its block (no main loop between them): the events land in the same blocks as there, so the two
      * builds must give the same integers (tests/py/test_latency.py); unset, a half every HALF_FRAMES as on the FM-1 */
     static int lat_sync = -1, lat_more;
@@ -657,7 +657,7 @@ int main(int argc, char **argv)
     if (argc > 3) frame_fps = (uint32_t)atoi(argv[3]);
 #if BOARD_SMK37
     memset(fm1_in.key_vel, 43, sizeof fm1_in.key_vel);    /* (a medium press until a "vel" line: KEY VEL at TOUCH
-                                                           * MEDIUM, frodhes_smk.h smk_vel; the FM-1 scripts play as there) */
+                                                           * MEDIUM, bark-ep_smk.h smk_vel; the FM-1 scripts play as there) */
 #endif
     memset(host_mem, 0xFF, sizeof host_mem);
     if (getenv("FRODHES_SMK_STOCK")) host_old_ours = 0;   /* (SMK: the stock VM holds the stock's data, not 0.9.5's) */

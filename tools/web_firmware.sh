@@ -17,16 +17,16 @@ import hashlib, json, shutil, sys
 sys.path.insert(0, "tools")
 import fm1_install as I
 dist, ver, fm1, smk = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
-NAMES = {"SMK-37 Pro_470": "frodhes-smk37-pro.fwsc", "SMK-37 Elite_470": "frodhes-smk37-elite.fwsc",
-         "MKE-P37_470": "frodhes-mke-p37.fwsc"}   # web/fm1install.js PRODUCTS, the release's names
+NAMES = {"SMK-37 Pro_1968": "bark-ep-smk37-pro.fwsc", "SMK-37 Elite_1968": "bark-ep-smk37-elite.fwsc",
+         "MKE-P37_1968": "bark-ep-mke-p37.fwsc"}   # web/fm1install.js PRODUCTS, the release's names
 packages = []
 for i, fwsc in enumerate([fm1] + smk):
     raw = open(fwsc, "rb").read()
     product, _image = I.load_package(fwsc, False)
-    want = ["FM-1_958"] if i == 0 else list(NAMES)
+    want = ["FM-1_1968"] if i == 0 else list(NAMES)
     if product not in want or any(p["identity"] == product for p in packages):
         sys.exit(f"web_firmware.sh: {fwsc} is {product}, not {' / '.join(want)} (or a second package for it)")
-    packages.append({"identity": product, "file": "frodhes.fwsc" if i == 0 else NAMES[product], "size": len(raw),
+    packages.append({"identity": product, "file": "bark-ep.fwsc" if i == 0 else NAMES[product], "size": len(raw),
                      "sha256": hashlib.sha256(raw).hexdigest(), "src": fwsc})
 for p in packages:
     shutil.copyfile(p.pop("src"), f"{dist}/{p['file']}")

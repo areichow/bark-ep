@@ -150,7 +150,7 @@ frp_inst_t *frp_inst_new(void)
     if (!in) return 0;
     in->slot = -1;
     in->tmode = T_EXACT;
-    in->lat = os_plan(in, 48000.0);      /* (the latency before the activation: at frodhes_clap.c's default rate) */
+    in->lat = os_plan(in, 48000.0);      /* (the latency before the activation: at bark-ep_clap.c's default rate) */
     if ((sl = slot_claim()) < 0) return in;   /* (16 in use: silence) */
     if (SLOT[sl]->booted()) SLOT[sl]->reuse();
     else if (SLOT[sl]->boot()) { atomic_store(&slot_used[sl], 0); return in; }   /* (booted now: the main thread) */

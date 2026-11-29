@@ -38,7 +38,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "build", "display_cal")
-HOST = os.path.join(ROOT, "build", "host", "frodhes")
+HOST = os.path.join(ROOT, "build", "host", "bark-ep")
 
 MODES = {
     # host script, the screen points the corners name, regions to leave out (y0, y1, x0, x1)
@@ -76,7 +76,7 @@ def warp(ph, h, sub=4):
 
 
 def render(lines, tag):
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
     os.makedirs(OUT, exist_ok=True)
     base = os.path.join(OUT, tag)
     open(base + ".txt", "w").write("\n".join(lines) + "\n")

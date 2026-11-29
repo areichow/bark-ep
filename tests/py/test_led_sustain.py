@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The key LEDs under the sustain pedal (frodhes.c's key-LED loop, notes.c ped.sus): a key is lit while it is held,
+"""The key LEDs under the sustain pedal (bark-ep.c's key-LED loop, notes.c ped.sus): a key is lit while it is held,
 and under the pedal while the pedal holds its note: the note was held when the pedal went down, or started while the
 pedal was down, and a voice still sounds it. A note let go before the pedal (its voice in the damped tail, or a
 MARIMBA bar ringing on, no damper) does not light when the pedal goes down (the user, FM-1, 2026-10-20: "the key

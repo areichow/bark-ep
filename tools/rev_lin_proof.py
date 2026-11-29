@@ -63,9 +63,12 @@ def tree(rev, name, x4):
     bins = {}
     for b, defs in (("fm1", []), ("hq", rd.HQ_DEFS)):
         bins[b] = os.path.join(path, b)
+        csrc = os.path.join(path, "firmware", "src", "bark-ep.c")
+        if not os.path.exists(csrc):
+            csrc = os.path.join(path, "firmware", "src", "frodhes.c")
         subprocess.run(["cc", "-O2", "-w", "-DDINGHY_HOST", '-DAPP_VER="dev"', "-include", "stdio.h", "-include", "stdlib.h",
                         *defs, "-I" + os.path.join(path, "firmware", "src"), "-I" + os.path.join(path, "firmware", "gen"),
-                        "-o", bins[b], os.path.join(path, "firmware", "src", "frodhes.c"), "-lm"], check=True)
+                        "-o", bins[b], csrc, "-lm"], check=True)
     return bins
 
 

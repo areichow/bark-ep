@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The parameter table as the app itself has it, for tools/gen_plugin_params.py: the app (firmware/src/frodhes.c over
+/* The parameter table as the app itself has it, for tools/gen_plugin_params.py: the app (firmware/src/bark-ep.c over
  * the host harness tests/host.c, its main renamed) prints every parameter of PARAMS[] and the text the FM-1 shows for
  * every value (params.c param_text; the enums' full names), so the plugin's value texts are the panel's, never typed in
  * twice.
@@ -7,7 +7,7 @@
  *                                 then "F i name" per factory preset (F01..F19 presets.c, F20..F57 move_presets.h)
  * Built by the generator with the plugin's engine flags (plugin/CMakeLists.txt FRP_ENGINE_DEFS). */
 #define main host_main_unused
-#include "../../firmware/src/frodhes.c"
+#include "../../firmware/src/bark-ep.c"
 #undef main
 #include "../../move/move_presets.h"
 

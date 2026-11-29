@@ -2,7 +2,7 @@
 /* The desktop plugin's bridge (private plan "next release" B2/B3).
  *
  * Two layers:
- *   the slot     one copy of the app (firmware/src/frodhes.c over web/web_hal.c) compiled into its own object
+ *   the slot     one copy of the app (firmware/src/bark-ep.c over web/web_hal.c) compiled into its own object
  *                (plugin/src/engine_unit.c with FRP_SLOT = 0 .. FRP_SLOTS - 1, plugin/cmake/slots.cmake). Everything
  *                in it is static except its table, frp_slot_<N> (frp_slot_api_t below): independent apps in one binary,
  *                no runtime file copies. Every slot is the HQ build (the float paths of every engine, the full-rate

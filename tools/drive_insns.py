@@ -7,7 +7,7 @@ flags, through Docker as build.sh does): an estimate of the CPU before the FM-1 
                                              the framework's loops and each TYPE's (k_<type>: drv_<type>_run)
   tools/drive_insns.py -D 'DRV_FILE_KHLON="/work/tests/c/drv_demo.c"'   another file in a TYPE's place (/work: the repo)
   tools/drive_insns.py --src FILE.c FUNC ..  any file and functions (FILE.c may include fx.c, as drive_kernels.c does)
-  tools/drive_insns.py --firmware FUNC ..    frodhes.c as the firmware builds it (e.g. fx_drive_classic, fx_drive_types)
+  tools/drive_insns.py --firmware FUNC ..    bark-ep.c as the firmware builds it (e.g. fx_drive_classic, fx_drive_types)
 
 Every loop of each function is split into its paths (the back edge cut); each path's instructions are counted (a
 hardware divide counts 1, its latency is not known; a 64-bit multiply too). us per block ~ 1.6 x instructions per
@@ -125,12 +125,12 @@ def report(asm, funcs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", nargs="+", help="FILE.c FUNC ...")
-    ap.add_argument("--firmware", nargs="+", help="FUNC ...: frodhes.c as built")
+    ap.add_argument("--firmware", nargs="+", help="FUNC ...: bark-ep.c as built")
     ap.add_argument("-D", action="append", default=[], help="a define (e.g. -D FOO=1)")
     a = ap.parse_args()
     defs = [f"-D{d}" for d in a.D]
     if a.firmware:
-        src, funcs = "firmware/src/frodhes.c", a.firmware
+        src, funcs = "firmware/src/bark-ep.c", a.firmware
     elif a.src:
         src, funcs = a.src[0], a.src[1:]
     else:

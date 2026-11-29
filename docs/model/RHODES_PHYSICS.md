@@ -1,6 +1,6 @@
 # Rhodes Electric Piano Physical Model — Mathematical Specification
 
-This document specifies the complete mathematical and algorithmic model used in **Frodhes-Bark** for all four Rhodes electric piano variants:
+This document specifies the complete mathematical and algorithmic model used in **Bark EP** for all four Rhodes electric piano variants:
 
 - **Stage 77** (late-1970s Mark I Stage 73/88, direct harp output)
 - **Suitcase** (Suitcase 73/88 through Peterson preamp and 4×12" closed cabinet)

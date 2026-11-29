@@ -56,7 +56,7 @@ static const uint8_t TYPE_SUB[N_TYPE_N] = {0, 1, 2, 3, 0, 1, 4, 5};
 static const uint8_t TYPE_DRIVE_ROW[N_TYPE_N] = {0, 1, 2, 3, 0, 0, 1, 0};
 static const uint8_t TYPE_FLAGS[N_TYPE_N] = {0, 0, 0, 0, 3, 0, 0, 0};
 static const uint8_t TYPE_CC79[N_TYPE_N] = {0, 0, 0, 0, 0, 96, 0, 0};   /* the bar types' CC 79 band starts, rising in TYPE
-                                    * order (frodhes.c midi_cc): VIBES 0..95, MARIMBA 96..127 (the Rhodes: CC 80) */
+                                    * order (bark-ep.c midi_cc): VIBES 0..95, MARIMBA 96..127 (the Rhodes: CC 80) */
 _Static_assert(sizeof N_TYPE / sizeof N_TYPE[0] == N_TYPE_N && sizeof N_TYPE_LONG / sizeof N_TYPE_LONG[0] == N_TYPE_N,
                "one name per TYPE");
 #define TYPE_IS_BARS(t) ((uint32_t)(t) < N_TYPE_N && TYPE_ENGINE[(t)] != 0u)   /* the main loop's TYPE (the UI) */
@@ -203,20 +203,20 @@ typedef struct {
                                                 * screen and every light. LEDS is in Dinghy's `leds` above (0 in every
                                                 * record so far = ROOTS; 1 OFF 2 PLAYED 3 ALL 4 SCALE) */
     uint8_t old_id[12];                        /* 0.9.6: the ids of 0.9.5's settings, presets, pattern this record
-                                                * has taken in (frodhes.c st_old_scan; 0: none) */
+                                                * has taken in (bark-ep.c st_old_scan; 0: none) */
     uint8_t panel4[16], undo4[16];             /* the EQ: ids 64..79 (flags2 bit 2: present; else their defaults) */
     uint8_t seq_rsv[13];
     uint8_t flags2;                            /* 0.9.5: 1 = the preset index in the 19-factory layout (U01 = 19);
                                                 * 2 = panel4 / undo4 present (the EQ) */
 #if BOARD_SMK37
     uint8_t smk_mst[2];                        /* 0.9.6, SMK-37: K1's MASTER + 1, little endian (0, every record
-                                                * before: smk_input.h's 724; frodhes_smk.h smk_master_stored) */
+                                                * before: smk_input.h's 724; bark-ep_smk.h smk_master_stored) */
     uint8_t play_off;                          /* 0.9.9: DISPLAY PLAY LED: 0 BEAT (every record before), 1 OFF; after
                                                 * smk_mst, which keeps its place (offset 235) */
     uint8_t vel_resp;                          /* 0.9.10: MIDI RESPONSE, the velocity response (N_VRESP; rhodes.c
                                                 * rh_touch_mode): 0 = A (every record before) */
     uint8_t sus_leds;                          /* 0.9.10: SUSTAIN LEDS, a key the sustain rings on under LEDS ALL /
-                                                * SCALE: 0 DARK (every record before), 1 LIT (frodhes.c key LEDs) */
+                                                * SCALE: 0 DARK (every record before), 1 LIT (bark-ep.c key LEDs) */
     uint8_t vc_x[6], vc_y[6];                  /* 1958: 6-point velocity curve (all-zero = default LINEAR) */
     int8_t bk_vel_off;                         /* 1965: black-key velocity offset (-64..+64, default 0) */
     uint8_t reserved[3];
@@ -225,7 +225,7 @@ typedef struct {
     uint8_t vel_resp;                          /* 0.9.10: MIDI RESPONSE, the velocity response (N_VRESP; rhodes.c
                                                 * rh_touch_mode): 0 = A (every record before) */
     uint8_t sus_leds;                          /* 0.9.10: SUSTAIN LEDS, a key the sustain rings on under LEDS ALL /
-                                                * SCALE: 0 DARK (every record before), 1 LIT (frodhes.c key LEDs) */
+                                                * SCALE: 0 DARK (every record before), 1 LIT (bark-ep.c key LEDs) */
     uint8_t vc_x[6], vc_y[6];                  /* 1958: 6-point velocity curve (all-zero = default LINEAR) */
     int8_t bk_vel_off;                         /* 1965: black-key velocity offset (-64..+64, default 0) */
     uint8_t reserved[5];
@@ -338,7 +338,7 @@ FR_COLD static void vcurve_all_off(void)
             vc_dirty = 1u;
         }
 }
-/* the velocity response (MIDI page RESPONSE; CC 40, frodhes.c midi_cc): how a strike's velocity becomes the electric
+/* the velocity response (MIDI page RESPONSE; CC 40, bark-ep.c midi_cc): how a strike's velocity becomes the electric
  * piano's sound (rhodes.c rh_touch_mode, read at each note-on: a change takes effect at the next strike). 0 = A (the
  * pickup excursion follows the velocity; every record before it), 1 = B (the piecewise velocity map), 2 = C (both,
  * not built yet: VRESP_N 3 when it is; CC 40's bands follow, v * VRESP_N / 128). One table for the names (the card's
@@ -403,7 +403,7 @@ FR_COLD static void params_perf_update(void)
     for (i = 0; i < 4u; i++) set.perf[i] = same ? 0u : (uint8_t)(r[i] + 1u);
     set.flags |= 64u;
 }
-static uint8_t set_dirty;          /* something in `set` may have changed: frodhes.c settings_poll looks (and decides) */
+static uint8_t set_dirty;          /* something in `set` may have changed: bark-ep.c settings_poll looks (and decides) */
 static uint32_t set_t_change;
 FR_COLD static void vresp_set(uint32_t m)        /* the velocity response from the card or CC 40 (next strike) */
 {
@@ -418,11 +418,11 @@ FR_COLD static void vresp_set(uint32_t m)        /* the velocity response from t
  * settings, the preset number), but the sound in it is the one the last preset LOADED or SAVED left (snd_base, not
  * the knobs turned since) and the tempo the one last set by hand (TAP, the TEMPO page's BPM), never the MIDI
  * clock's. So a knob, a CC or the clock changes nothing in the record and writes nothing; the boot plays the preset
- * again as it is stored (frodhes.c app_main), the record's sound only when that preset is not there any more */
+ * again as it is stored (bark-ep.c app_main), the record's sound only when that preset is not there any more */
 static uint8_t snd_base[P_SLOTS];
 static uint16_t bpm_hand = 1200;
 #if BOARD_SMK37
-/* the SMK's mod wheel (frodhes_smk.h smk_wheels; 0.9.6, #29: it wrote DEPTH, so its rest was DEPTH 0 and it lost the
+/* the SMK's mod wheel (bark-ep_smk.h smk_wheels; 0.9.6, #29: it wrote DEPTH, so its rest was DEPTH 0 and it lost the
  * preset's): 0..127 on top of TREM/WAH's DEPTH and the motor's DEPTH, up to 127 at the top; at rest the DEPTH as set.
  * What it switched on to get there (smk_mw_woke: P_TW_SW or P_MOT_ON, to smk_mw_wv) it switches off at rest; a sound
  * loaded or saved meanwhile (snd_base_take) keeps its own */

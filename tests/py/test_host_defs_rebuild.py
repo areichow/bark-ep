@@ -20,7 +20,7 @@ def fake_cc(tmp_path):
 
 
 def make(tmp_path, defs):
-    binary = tmp_path / "frodhes"
+    binary = tmp_path / "bark-ep"
     env = dict(os.environ, ARGS=defs)
     env.pop("HOST_DEFS", None)
     subprocess.run(["make", "-s", "-C", ROOT, str(binary), "HOSTBIN=" + str(binary), "HOST_DEFS=" + defs,

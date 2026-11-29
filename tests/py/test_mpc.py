@@ -18,11 +18,11 @@ import pytest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 MPC = os.path.join(ROOT, "build", "mpc")
 EXT = "dylib" if sys.platform == "darwin" else "so"
-LIB = os.path.join(MPC, "native", "frodhes." + EXT)
-LIB24 = os.path.join(ROOT, "build", "mpc24", "native", "frodhes." + EXT)
+LIB = os.path.join(MPC, "native", "bark-ep." + EXT)
+LIB24 = os.path.join(ROOT, "build", "mpc24", "native", "bark-ep." + EXT)
 RENDER = os.path.join(MPC, "native", "vst2_render")
 HOST_SIM = os.path.join(MPC, "native", "host_sim")
-FOLDER = os.path.join(MPC, "Frodhes - VST - Frodhes")
+FOLDER = os.path.join(MPC, "Bark EP - VST - Bark EP")
 SDK = os.environ.get("MPC_SDK") or os.path.join(ROOT, ".local", "mpc-sdk")
 CLAP_RENDER = os.path.join(ROOT, "build", "plugin", "frp_clap_render")
 CLAP = os.path.join(ROOT, "build", "plugin", "bundles", "Frodhes.clap")
@@ -76,7 +76,7 @@ def test_folder_validates():
                        text=True)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-1000:]
     assert "0 errors, 0 warnings" in r.stdout, r.stdout[-3000:]
-    for so in ("frodhes-arm32.so", "frodhes-arm64.so"):
+    for so in ("bark-ep-arm32.so", "bark-ep-arm64.so"):
         assert os.path.getsize(os.path.join(FOLDER, so)) > 1 << 20   # (the root: Plugin Manager <= 1.2.0)
 
 
@@ -106,7 +106,7 @@ def test_every_engine_sounds_and_sustains(tmp_path, cc):
 @built
 def test_programs(tmp_path):
     """the host's program select, a MIDI program change and the PRESET parameter all load F06 (the same sound once
-    the change is through) and the host shows it; the programs are the 57 factory presets"""
+    the change is through) and the host shows it; the programs are the 69 factory presets"""
     pre, post = "0 midi 0x90 60 100\n", "400 midi 0x90 64 100\n1500 end\n"
     w1, o1 = render(tmp_path, "prog", pre + "300 program 5\n" + post)
     w2, o2 = render(tmp_path, "pc", pre + "300 midi 0xC0 5 0\n" + post)
@@ -124,8 +124,8 @@ def test_programs(tmp_path):
         r = subprocess.run([HOST_SIM, LIB, "dump"], capture_output=True, text=True, env=env(tmp_path), cwd=tmp_path)
         d = json.loads(r.stdout[r.stdout.index("{"):])
         progs = d["programs"]
-        assert len(progs) == 57 and progs[0] == "F01 STAGE 77" and progs[56].startswith("F57"), progs
-        assert len(d["params"]) == 72
+        assert len(progs) == 69 and progs[0] == "F01 STAGE 77" and progs[68].startswith("F69"), progs
+        assert len(d["params"]) == 73
 
 
 @built
@@ -143,8 +143,8 @@ def echo_lag(w, want):
     a = pcm(w)
     e = [sum(abs(a[2 * k] + a[2 * k + 1]) for k in range(i, i + 44)) for i in range(0, len(a) // 2 - 44, 44)]
     on = next(i for i, v in enumerate(e) if v > 0.2 * max(e))
-    seg = e[on + int(want * 0.6):on + int(want * 1.4)]
-    return int(want * 0.6) + next(i for i, v in enumerate(seg) if v > 0.2 * max(seg))
+    seg = e[on + int(want * 0.75):on + int(want * 1.4)]
+    return int(want * 0.75) + next(i for i, v in enumerate(seg) if v > 0.2 * max(seg))
 
 
 @built

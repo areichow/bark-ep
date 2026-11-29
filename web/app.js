@@ -18,7 +18,7 @@ function status(t) { $("status").textContent = t; }
 const VERSION = (typeof window.FRODHES_VERSION === "string" && window.FRODHES_VERSION) || "dev";
 $("ver").textContent = VERSION;
 $("ver-foot").textContent = VERSION;
-document.title = `Frodhes ${VERSION} emulator`;
+document.title = `Bark EP ${VERSION} emulator`;
 
 // ---- the module (Emscripten, MODULARIZE off: a global Module)
 var Module = window.Module = {
@@ -141,7 +141,7 @@ const HINT_ON = {                                    // what a button does on a 
   SEQUENCER: { PLAY: "START·STOP", SEQ: "REC" },
   PHASER: { ENV: "ON·OFF" }, DELAY: { SEL: "ON·OFF" }, "TREM/WAH": { LFO: "ON·OFF" },
   TEMPO: { GLO: "SETUP" }, SETUP: { GLO: "MIDI" }, MIDI: { GLO: "TEMPO" }, CHORD: { EDIT: "ON·OFF" },
-  PERFORM: { HOME: "MAIN" }, FRODHES: { HOME: "PERFORM" },
+  PERFORM: { HOME: "MAIN" }, "BARK EP": { HOME: "PERFORM" }, FRODHES: { HOME: "PERFORM" },
 };
 const HINT_ARP = { SEL: "HOLD", PLAY: "TAP TEMPO" };   // while the arpeggiator is on, on every page
 let shownPage = "";

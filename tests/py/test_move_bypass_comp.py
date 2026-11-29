@@ -17,7 +17,7 @@ CC = ["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER=
 def binary(keep):
     b = os.path.join(ROOT, "build", "move_bypass", "keep" if keep else "fm1")
     defs = ["-DFR_BYP_KEEP_CMP=1"] if keep else ["-DFR_BYP_KEEP_CMP=0"]
-    return hostrun.once(b, lambda p: subprocess.run(CC + defs + ["-o", p, "firmware/src/frodhes.c", "-lm"],
+    return hostrun.once(b, lambda p: subprocess.run(CC + defs + ["-o", p, "firmware/src/bark-ep.c", "-lm"],
                                                      cwd=ROOT, check=True))
 
 

@@ -9,7 +9,7 @@
  *
  * dump / load use only what every version since 0.4 has, so the same file also builds against an older tree (the
  * compatibility test feeds a VIBES record to the firmware before VIBES). Output: one "key value" line each. */
-#include "frodhes.c"
+#include "bark-ep.c"
 #undef main
 
 #ifdef HOST_NSEC        /* (host.c since 0.9.6: the store's record, the settings and the user presets, in host_mem; the
@@ -25,7 +25,7 @@ static void put_settings(void)                  /* the record in A, B erased (se
 }
 #define save_bank() put_settings()
 static void bank_fresh(void) { uint32_t i; for (i = 0; i < PR_NU; i++) pr_user[i].used = 0; presets_starters(); }
-static int load_settings(void)                  /* as frodhes.c app_main: the record, else the settings before 0.9.6 */
+static int load_settings(void)                  /* as bark-ep.c app_main: the record, else the settings before 0.9.6 */
 {
     st_tail = (uint8_t *)pr_user;
     st_new = settings_load(&set, sizeof set) == 0;

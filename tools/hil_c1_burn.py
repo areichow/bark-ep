@@ -8,7 +8,7 @@
 
 The row's stimulus is tools/hil_c1_soak.py's, unchanged (its run(): row 277 = every effect at its heaviest, the
 REVERB TYPE storm, Program Change bursts, 14-voice chords every 0.25 s, a read every 5 s). On top, extra load on
-core 0 (CC 117) and / or core 1 (CC 118) of an FR_FAULT image (frodhes.c flt_burn), stepped up every --step-min
+core 0 (CC 117) and / or core 1 (CC 118) of an FR_FAULT image (bark-ep.c flt_burn), stepped up every --step-min
 minutes by 100 us from --steps' first value to its last (in 100 us units: 0:15 = 0 ... 1500 us), sent at each step.
 After a reset or no reply: burn 0 at once and no burn CC while the unit boots and settles (a crash before 30 s up
 counts as a failed boot and escalates to USB RESCUE); the burn is re-armed when the soak resumes its stimulus

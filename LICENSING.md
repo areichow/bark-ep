@@ -1,6 +1,6 @@
 # Licensing
 
-Frodhes is free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, full text in
+Bark EP is free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, full text in
 `LICENSE`). You may use, study, change and share it. If you give someone a firmware built from it, give them its
 complete source under the same licence too.
 
@@ -14,7 +14,8 @@ complete source under the same licence too.
 | The update loader's screen: `firmware/loader/ldr_screen.c`, `tests/ldr_screen_test.c` | Copyright (C) 2026 zvenson (from OberVave, the Firmware Hub's look); the idea, a loader that draws, its 5 x 7 letters and the order of things from [Skiff](https://github.com/illuminus5/skiff) by illuminus5, GPL-3.0 |
 | From OberVave: the storage (blobs, slots), `LCD_IDLE`, the SMK-37 wiring of `platform.c`, `store.h`, the pad event queue in `smk_input.h`, `tests/smk_flash_test.c`, `tests/run_tests.sh` | Copyright (C) 2026 zvenson |
 | The wiring `platform.c`, the host mode `tests/`, `docs/API.md`, `docs/RULES.md` ([Dinghy](https://github.com/zvenson/dinghy)) | zvenson |
-| The app `firmware/src/frodhes.c` (derived from Dinghy's app), the engine `firmware/src/rhodes.c` | Leonardo Mirabal |
+| Upstream [Frodhes](https://github.com/leonardoMirabal/frodhes): `firmware/src/bark-ep.c` (derived from Dinghy's app), `firmware/src/rhodes.c`, `bars.c`, `fx.c`, `ui.c`, MPC & Move ports | Leonardo Mirabal |
+| Bark EP fork: calibrated Rhodes bark, Wurlitzer 140B / 200A reed models, studio stereo FX, 6-point velocity curve & key offset, Bark EP rebrand & themes | Bark EP contributors (forked from Frodhes, GPL-3.0-only) |
 | Key velocity: `firmware/src/keyvel.c`, `firmware/src/keyvel.h`, `firmware/hal/fm1_keyadc.h` and the converter scheduling in `firmware/hal/fm1_adc.h`, after [fm1-velocity](https://github.com/charlesvestal/fm1-velocity) (commit 8f62ce0, GPL-3.0-only): the method, the row drive and the curve, rewritten in integers for the panel scan | Charles Vestal (fm1-velocity); Leonardo Mirabal (this version) |
 
 ## Third-party material
@@ -39,8 +40,8 @@ pinned checkouts at build time.
 ## Trademarks
 
 "Felucca" and "Hügelton Instruments" are names of Hügelton Instruments; "M-VAVE", "FM-1", "SMK-37" and "MKE-P37"
-belong to their owners. Frodhes is not made or endorsed by them. "Fender" and "Rhodes" are trademarks of their owners;
-Frodhes is an independent emulation, not affiliated with or endorsed by them. "VST" is a trademark of Steinberg Media
+belong to their owners. Bark EP is not made or endorsed by them. "Fender", "Rhodes", and "Wurlitzer" are trademarks of their owners;
+Bark EP is an independent emulation, not affiliated with or endorsed by them. "VST" is a trademark of Steinberg Media
 Technologies GmbH; "Audio Units" and "macOS" are trademarks of Apple Inc. The desktop plugin uses these formats
 under their SDKs' licences and is not made or endorsed by either company. "CLAP" names the CLAP plugin standard of
 the free-audio project. No format logo is used.

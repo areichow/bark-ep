@@ -27,7 +27,7 @@ int main(void)
     static const uint8_t KEY[10] = {%(key)s}, BTN[10] = {%(btn)s};
     unsigned t, j, p, f, bad = 0, full_bad = 0;
     srand(1);
-    fm1_led_group_ids(14, 40);                         /* the note keys (frodhes.c: KEY_LED(0) .. KEY_LED(26)) */
+    fm1_led_group_ids(14, 40);                         /* the note keys (bark-ep.c: KEY_LED(0) .. KEY_LED(26)) */
     for (t = 0; t < 50000u; t++) {
         unsigned m = (unsigned)rand() %% 8u, s;
         for (j = 0; j < m; j++) fm1_led_key((uint32_t)(rand() %% 41), rand() & 1);

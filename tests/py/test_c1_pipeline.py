@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Two cores (FR_C1, a build switch, off by default: frodhes.c app_audio, hal/fm1_core1.h, the host's twin
+"""Two cores (FR_C1, a build switch, off by default: bark-ep.c app_audio, hal/fm1_core1.h, the host's twin
 firmware/src/c1_host.h). Each block runs in C1_SUB chunks: core 0 renders chunk j's voices while core 1 runs the
 effects on chunk j - 1, and the last chunk's effects end before the block does: no latency over one core
 (tests/py/test_c1_subblock.py: the chunks against the one-core build, effect by effect). On the host the twin runs
@@ -20,8 +20,8 @@ import pytest
 
 from hostrun import ROOT, build, cc, note, out, run, rms_db
 
-C1 = os.path.join(ROOT, "build", "host", "c1", "frodhes")
-REF = os.path.join(ROOT, "build", "host", "c1ref", "frodhes")
+C1 = os.path.join(ROOT, "build", "host", "c1, "bark-ep")
+REF = os.path.join(ROOT, "build", "host", "c1ref, "bark-ep")
 BLK = 256
 
 

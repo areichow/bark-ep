@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #ifndef FR_RAM
-#define FR_RAM                                  /* (frodhes.c: the audio hot loops in RAM) */
+#define FR_RAM                                  /* (bark-ep.c: the audio hot loops in RAM) */
 #define FR_FAR(fn) fn
 #endif
 #ifndef FR_RAM2
-#define FR_RAM2                                 /* (frodhes.c: more of them, the one-core FM-1 image) */
+#define FR_RAM2                                 /* (bark-ep.c: more of them, the one-core FM-1 image) */
 #define FR_FAR2(fn) fn
 #endif
-/* Frodhes bar engine: the code (its types, tables and state are in bars.h, included by engine.c). frodhes.c
+/* Frodhes bar engine: the code (its types, tables and state are in bars.h, included by engine.c). bark-ep.c
  * includes this file last, after every other part of the app, so adding or growing an engine never moves or
  * re-inlines the Rhodes and effects code (measured: +150 us on the Rhodes worst case when bars.c sat before it). */
 
@@ -272,7 +272,7 @@ static int32_t bar_nz_strike(uint32_t vel)          /* the contact noise a strik
  * 32 x 144 B: the pool (FR_C1: .ramx). Off on the desktop plugin and the HQ builds (their own threads): bars.h */
 #if BAR_CC
 #ifndef BAR_CC_SEC
-#define BAR_CC_SEC ".pool.bar_cc"                       /* (FR_C1 builds, frodhes.c: .ramx) */
+#define BAR_CC_SEC ".pool.bar_cc"                       /* (FR_C1 builds, bark-ep.c: .ramx) */
 #endif
 typedef struct {
     volatile uint8_t ok;                                /* 1: the stamp and the pairs below are whole */
@@ -456,11 +456,11 @@ static uint32_t bar_level_sum(const bar_voice_t *v)
  * BAR_NV starts, as before). The note past the limit waits for the next block, in order, as the waiting notes always
  * did; a block of BAR_NV starts or fewer is the same as before, sample for sample */
 #ifndef BAR_NA
-#define BAR_NA BAR_NV                               /* the voices a strike may take (FR_C1 builds, frodhes.c: fewer once
+#define BAR_NA BAR_NV                               /* the voices a strike may take (FR_C1 builds, bark-ep.c: fewer once
                                                      * core 1 is held: the one-core fallback) */
 #endif
 #ifndef BAR_START_MAX
-#define BAR_START_MAX BAR_NA                        /* the note starts a block (frodhes.c FR_LAT_HALF: fewer, the block's
+#define BAR_START_MAX BAR_NA                        /* the note starts a block (bark-ep.c FR_LAT_HALF: fewer, the block's
                                                      * starts all fall in its first interrupt) */
 #endif
 static int bar_strike(uint32_t note, uint32_t vel)  /* 0: every voice already waits for a note, or this block started
@@ -746,10 +746,10 @@ static void bar_motor_block(void)
 /* ---- the CPU cost model: ns on the FM-1 per 256-frame block. Derived from the measured costs of the previous kernels
  * (tools/hil_cpu.py 2026-10-17: an upper slot 40 us a block for 44 instructions a sample = 3.6 ns an instruction in
  * register-bound loops; the pair + pulse + output 1.46 us a voice-sample for ~248 = 5.9 ns where the loop spills)
- * applied to the instruction counts of these loops in build/frodhes.dis, then x 1.25 (x 1.3 for the slots) so each
+ * applied to the instruction counts of these loops in build/bark-ep.dis, then x 1.25 (x 1.3 for the slots) so each
  * is an upper bound. tools/hil_cpu.py --calib and --fx-each measure the real ones: replace these with them. The cap
  * is the gate minus a margin minus everything that is not an upper mode, in units of one upper mode for one
- * sub-block (a fading slot is one unit). Loop sizes until bars-10 (build/frodhes.dis, instructions a sample): upper
+ * sub-block (a fading slot is one unit). Loop sizes until bars-10 (build/bark-ep.dis, instructions a sample): upper
  * slot 9 (Q32) / 8 (Q30), with the force 13 / 20; the pair 29, with the force 35; the radiation 9 (the motor's 7); the
  * gain 8; the slow output (steal fade, felt) 46; the pulse 25; the contact noise 48. Since bars-10 (tools/build.py
  * BAR_LOOPS checks them): upper slot 7.75 / 7.5, with the force 10 / 10; the pair 28.5 / 34.5; the output 11 with the
@@ -776,7 +776,7 @@ static void bar_motor_block(void)
                                    * (1500: x 2.5 / 12) */
 
 #ifndef FX_COST_C0
-#define FX_COST_C0() fx_cost_us()                   /* the effects' time on this core (FR_C1 builds, frodhes.c: core 1
+#define FX_COST_C0() fx_cost_us()                   /* the effects' time on this core (FR_C1 builds, bark-ep.c: core 1
                                                      * runs them; core 0 pays the hand-off) */
 #endif
 static uint32_t bar_upper_units(void)               /* live upper slots over the alive voices, in sub-block units */
@@ -1724,7 +1724,7 @@ static void bar_begin(uint32_t n)
 }
 
 #if FR_LAT_EV
-/* FR_LAT_EV (frodhes.c FR_LAT_HALF): a note-on the block's start left waiting (BAR_START_MAX) starts at a later
+/* FR_LAT_EV (bark-ep.c FR_LAT_HALF): a note-on the block's start left waiting (BAR_START_MAX) starts at a later
  * interrupt of the block, from its first frame o, on a free voice: bar_init now, the voice planned as bar_begin
  * plans it but from frame o (the pulse's samples from o, its contact noise from o on, the dither on from o). A note
  * still ringing (a re-strike) or no free voice (a steal: its fade is the block's) waits for the block's start. The

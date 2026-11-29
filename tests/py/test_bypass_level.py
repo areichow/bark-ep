@@ -31,7 +31,7 @@ AT0 = {                                                 # each effect on at MIX 
 
 def c1_binary():
     b = os.path.join(ROOT, "build", "bypass_level", "c1")
-    return hostrun.once(b, lambda p: subprocess.run(CC + ["-DFR_C1=1", "-o", p, "firmware/src/frodhes.c", "-lm"],
+    return hostrun.once(b, lambda p: subprocess.run(CC + ["-DFR_C1=1", "-o", p, "firmware/src/bark-ep.c", "-lm"],
                                                      cwd=ROOT, check=True))
 
 

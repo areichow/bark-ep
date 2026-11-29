@@ -1,4 +1,4 @@
-# The settings' auto save never holds the main loop (0.9.5 pc-stall; frodhes.c settings_poll, platform.c
+# The settings' auto save never holds the main loop (0.9.5 pc-stall; bark-ep.c settings_poll, platform.c
 # settings_save_start / settings_save_poll, fm1_flash.h fl_op_start / fl_op_poll): a Program Change changes the
 # preset the record names, so the record is written 2 s later, once silent. On the FM-1 that save (a split erase and
 # three page programs, ~100 ms) held the main loop: a note sent 2 s after the Program Change came ~100 ms late over

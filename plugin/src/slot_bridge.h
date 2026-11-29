@@ -219,7 +219,7 @@ static void sb_read_pub(frp_snap_t *snap, settings_t *s, uint8_t *base, uint16_t
  * the learned CCs (128 bytes: code + 1 per CC), "pidx" / "pname" the preset playing, "upidx" / "upname" the undo
  * copy's. The Move's "rev" (a change counter its state_set never reads) is left out: a saved state depends on the
  * sound only, so saving, loading and saving again gives the same bytes. Version history: "v" 1 the Move's keys (the scaffold); "pv" 2 the plugin's;
- * "pv" 3 adds "win", the window's logical width, written by the instance (frodhes_clap.c) after these keys once the
+ * "pv" 3 adds "win", the window's logical width, written by the instance (bark-ep_clap.c) after these keys once the
  * window was resized (a state without it keeps the window's size; older builds ignore it). */
 static const char SB_HEX[] = "0123456789abcdef";
 static int sb_hex_put(char *o, const void *p, uint32_t n)
@@ -353,7 +353,7 @@ static void sb_name_of_app(uint32_t a, int16_t *pidx, char *name)   /* the plugi
     else if (a >= PR_NF && a < PR_NF + PR_NU && pr_user[a - PR_NF].used) sb_name_copy(name, pr_user[a - PR_NF].name);
     else name[0] = 0;
 }
-static void sb_state_apply(void)         /* the boot's sanitize and apply steps (frodhes.c app_main), at run time */
+static void sb_state_apply(void)         /* the boot's sanitize and apply steps (bark-ep.c app_main), at run time */
 {
     int expect = 2;
     if (!atomic_compare_exchange_strong(&sb.st_flag, &expect, 3)) return;
@@ -679,7 +679,7 @@ static uint32_t sb_room(void)            /* the producer's side: events that sti
 {
     return SB_Q - (atomic_load_explicit(&sb.qw, memory_order_relaxed) - atomic_load_explicit(&sb.qr, memory_order_acquire));
 }
-static void sb_reset_now(void)           /* all notes off, the effects' state cleared (frodhes.c midi_cc 123, 10) */
+static void sb_reset_now(void)           /* all notes off, the effects' state cleared (bark-ep.c midi_cc 123, 10) */
 {
     uint32_t t;
     midi_cc(123u, 0u);

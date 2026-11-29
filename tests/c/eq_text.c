@@ -6,7 +6,7 @@
  *   cc -DDINGHY_HOST -Dmain=host_main -Ifirmware/src -Ifirmware/gen tests/c/eq_text.c -lm
  *
  * Output: "eq ID V TEXT" a line each. */
-#include "frodhes.c"
+#include "bark-ep.c"
 #undef main
 
 int main(void)

@@ -67,18 +67,18 @@ def overview(names, gap=16, bg=(24, 24, 24)):
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "manual", "img")
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 # a page's file name, by its base title (host_state "page"); the VOICE pages are numbered in the SELECT order
 # (voice1.png, voice2.png; VIBES: voice1-vibes.png ...), as the engine's table makes them. (DECAY / MOTOR: the pages
 # of the builds before the dynamic VOICE pages.)
-NAME = {"PERFORM": "perform", "FRODHES": "piano", "DECAY": "decay", "MOTOR": "motor", "COMPRESSOR": "comp", "EQ": "eq",
+NAME = {"PERFORM": "perform", "BARK EP": "piano", "VELOCITY": "velocity", "KEY OFFSET": "keyoff", "DECAY": "decay", "MOTOR": "motor", "COMPRESSOR": "comp", "EQ": "eq",
         "FILTER": "filter", "DRIVE": "drive", "TREM/WAH": "trem", "PHASER": "phaser", "CHORUS": "chorus",
         "DELAY": "delay", "REVERB": "reverb", "REVERB 2": "reverb2", "TEMPO": "tempo", "SCALE": "scale", "CHORD": "chord", "ARPEGGIO": "arp",
         "LFO": "lfo", "SEQUENCER": "seq", "SEQUENCER 2": "seq2", "ASSIGN": "assign", "SETUP": "setup", "MIDI": "midi", "DISPLAY": "display",
         "DISPLAY 2": "display2"}
 
 
-def walk_pages(pre=(), t0=2500, n=30):
+def walk_pages(pre=(), t0=2500, n=35):
     """the pages SELECT walks, as the host build says: [(page, title)] from PERFORM, up to the first one seen again
     (SELECT stops at the last page). Read with "expect state page ~" probes: a failed expect prints the value.
     pre: script lines first (a TYPE)"""
@@ -116,17 +116,17 @@ def names(pages, suffix=""):
     return out
 
 
-SMK_BIN = os.path.join(ROOT, "build", "host-smk", "frodhes")
+SMK_BIN = os.path.join(ROOT, "build", "host-smk", "bark-ep")
 
 
 def smk_shots(out):
     """the SMK-37's pictures into out/smk/ (docs/manual/img/smk/: docs/SMK37.md, MANUAL appendix 15): the SMK build
-    on the host (make build/host-smk/frodhes), its own button and knob names. smk-frodhes.png: the FRODHES page
+    on the host (make build/host-smk/bark-ep), its own button and knob names. smk-frodhes.png: the FRODHES page
     (> from PERFORM), its cards on K5..K8. The framebuffer's colours (the SMK's panel is not calibrated)."""
     if os.environ.get("FRODHES_SMK_BIN"):
         binary = os.environ["FRODHES_SMK_BIN"]
     else:
-        subprocess.run(["make", "-C", ROOT, "build/host-smk/frodhes"], check=True, capture_output=True)
+        subprocess.run(["make", "-C", ROOT, "build/host-smk/bark-ep"], check=True, capture_output=True)
         binary = SMK_BIN
     d = os.path.join(out, "smk")
     os.makedirs(d, exist_ok=True)
@@ -158,20 +158,20 @@ def main():
     if os.environ.get("FRODHES_HOST_BIN"):                  # another host build (tools/cards_sheet.py: a face size)
         BIN = os.environ["FRODHES_HOST_BIN"]
     else:
-        subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+        subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(os.path.join(ROOT, "build", "host"), exist_ok=True)
     tag = os.path.join(ROOT, "build", "host", "manual")
     PAGES = names(walk_pages())                             # the SELECT order, as the firmware has it
     vibes = names(walk_pages(["100 midi 0xB0 79 0"]), "-vibes")
-    vibes = vibes[vibes.index("piano-vibes") + 1:vibes.index("comp-vibes")]   # VIBES' own pages (VOICE 1..3)
+    vibes = vibes[vibes.index("piano-vibes") + 1:vibes.index("velocity-vibes")]   # VIBES' own pages (VOICE 1..3)
     mrmb = names(walk_pages(["100 midi 0xB0 79 127"]), "-marimba")             # CC 79 96..127: MARIMBA
-    mrmb = mrmb[mrmb.index("piano-marimba") + 1:mrmb.index("comp-marimba")]   # MARIMBA's own (VOICE 1..2, no motor)
-    L, shots, t = ["400 shot"], {400: "splash"}, 100
+    mrmb = mrmb[mrmb.index("piano-marimba") + 1:mrmb.index("velocity-marimba")]   # MARIMBA's own (VOICE 1..2, no motor)
+    L, shots, t = ["1200 shot"], {1200: "splash"}, 100
     if cards is not None:                                   # the rows' design variant (developer CC 11)
         L.insert(0, f"50 midi 0xB0 11 {int(cards)}")           # the start screen, before anything is touched
     # a sound with something on every page: F04 BELL DYNO, then the tremolo, phaser and compressor on
-    t = 500
+    t = 1300
     L.append(f"{t} midi 0xC0 3 0"); t += 1300                # (the start screen holds the pages for 1.6 s)
     for cc, v in ((17, 64), (18, 70), (12, 127), (13, 70), (106, 127), (107, 64), (113, 15)):
         L.append(f"{t} midi 0xB0 {cc} {v}")
@@ -240,6 +240,11 @@ def main():
             L.append(f"{t} keys 0x2491"); t += 600
             L.append(f"{t} shot"); shots[t] = name
             L.append(f"{t + 50} keys 0x0"); t += 900
+            continue
+        if name == "velocity":                              # a held note: live velocity line + intersection dot
+            L.append(f"{t} keys 0x1"); t += 200
+            L.append(f"{t} shot"); shots[t] = name
+            L.append(f"{t + 50} keys 0x0"); t += 300
             continue
         L.append(f"{t} keys 0x1"); L.append(f"{t + 300} keys 0x0")   # a note: the SUS / level readouts are live
         t += 900

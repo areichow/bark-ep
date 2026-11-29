@@ -18,7 +18,7 @@ import pytest
 
 from hostrun import ROOT, cc, once, run, build
 
-SMKBIN = os.path.join(ROOT, "build", "host-smk", "frodhes")
+SMKBIN = os.path.join(ROOT, "build", "host-smk", "bark-ep")
 SMK_DEFS = ["-DBOARD_SMK37=1", "-DFR_VOICES=10u"]
 SMK_OK = {0xEB000: "record A", 0xEC000: "record B", 0xED000: "pattern A", 0xEE000: "pattern B"}
 FM1_OK = {0xFC000: "record A", 0xFD000: "record B", 0xFE000: "pattern"}
@@ -29,7 +29,7 @@ def smk_build():
     def make(b):
         subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', *SMK_DEFS,
                         "-I" + os.path.join(ROOT, "firmware", "src"), "-I" + os.path.join(ROOT, "firmware", "gen"),
-                        "-o", b, os.path.join(ROOT, "firmware", "src", "frodhes.c"), "-lm"], check=True)
+                        "-o", b, os.path.join(ROOT, "firmware", "src", "bark-ep.c"), "-lm"], check=True)
     return once(SMKBIN, make)
 
 
@@ -106,20 +106,23 @@ def test_smk_identities_and_names():
     spec = importlib.util.spec_from_file_location("frodhes_build_smk", os.path.join(ROOT, "tools", "build.py"))
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    assert m.package("smk37", "pro") == ("SMK-37 Pro_470", "frodhes-smk37.fwsc")
-    assert m.package("smk37", "elite") == ("SMK-37 Elite_470", "frodhes-smk37-elite.fwsc")
-    assert m.package("smk37", "mke") == ("MKE-P37_470", "frodhes-smk37-mke.fwsc")
-    assert m.package("smk37", "pro", "0.9.5") == ("SMK-37 Pro_470", "frodhes-0.9.5-smk37.fwsc")
-    assert m.package() == ("FM-1_958", "frodhes.fwsc")
+    assert m.package("smk37", "pro") == ("SMK-37 Pro_1968", "bark-ep-smk37.fwsc")
+    assert m.package("smk37", "elite") == ("SMK-37 Elite_1968", "bark-ep-smk37-elite.fwsc")
+    assert m.package("smk37", "mke") == ("MKE-P37_1968", "bark-ep-smk37-mke.fwsc")
+    assert m.package("smk37", "pro", "0.9.5") == ("SMK-37 Pro_1968", "bark-ep-0.9.5-smk37.fwsc")
+    assert m.package() == ("FM-1_1968", "bark-ep.fwsc")
     assert m.BOARD_APP_DEFS == {"fm1": [], "smk37": ["-DFR_VOICES=10u"]} and m.BOARD_DEFS["fm1"] == []
     assert m.DATA_FAMILY == "FRODHES"
 
 
-@pytest.mark.parametrize("model,ident", [("", "SMK-37 Pro_470"), ("-elite", "SMK-37 Elite_470"), ("-mke", "MKE-P37_470")])
+@pytest.mark.parametrize("model,ident", [("", "SMK-37 Pro_1968"), ("-elite", "SMK-37 Elite_1968"), ("-mke", "MKE-P37_1968")])
 def test_smk_packages(model, ident):
     """the SMK packages of the last firmware builds (BOARD=smk37 [MODEL=] ./build.sh), when there are any: the layout,
     the identity, the app within the SMK's slot (619,520 B)"""
-    pkg = Path(ROOT) / "build" / f"frodhes-smk37{model}.fwsc"
+    ver = (Path(ROOT) / "VERSION").read_text().strip()
+    rel_pkg = Path(ROOT) / "build" / f"bark-ep-{ver}-smk37{model}.fwsc"
+    dev_pkg = Path(ROOT) / "build" / f"bark-ep-smk37{model}.fwsc"
+    pkg = rel_pkg if rel_pkg.exists() else dev_pkg
     if not pkg.exists():
         pytest.skip(f"no {pkg.name} (BOARD=smk37 ./build.sh)")
     r = subprocess.run(["python3", "tests/smk_pkg_test.py", str(pkg), ident], cwd=ROOT, capture_output=True, text=True)

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The Move bridge (M1-02 .. M1-07): included by move/move_plugin.c after frodhes.c and move/module/move_ui.h, so
+/* The Move bridge (M1-02 .. M1-07): included by move/move_plugin.c after bark-ep.c and move/module/move_ui.h, so
  * the app's statics are in scope. Float is allowed here (move/ only); the app itself stays integer.
  *
  * Execution model (plan 04, 1): ONE thread. app_main() runs as a coroutine (move/coro) on the audio callback.
@@ -36,7 +36,7 @@
 #define MB_FIFO 1024u                    /* frames (power of two) */
 #define MB_Q 1024u                       /* the pre-queue: MIDI and parameter writes (power of two) */
 #define MB_HOST_RING 64u                 /* web_hal.c's mq[] */
-#define MB_PAT_LO (SQ_A < SQ_B ? SQ_A : SQ_B) /* the pattern's sectors in host_mem (frodhes_store.h) */
+#define MB_PAT_LO (SQ_A < SQ_B ? SQ_A : SQ_B) /* the pattern's sectors in host_mem (bark-ep_store.h) */
 #define MB_PAT_N ((SQ_A < SQ_B ? SQ_B : SQ_A) + 0x1000u - MB_PAT_LO)
 #define MB_STAGE_BLOCKS 345u             /* look for something to save about once a second */
 #define MB_CPU_N 4096u                   /* the per-callback timer ring (power of two): ~12 s of callbacks */
@@ -65,7 +65,7 @@ typedef struct {
  * Its HOLD (2026-11-01) is the s_arphold card (MK_HOLD): the FM-1 has no CC for it (SEL on its ARPEGGIO page), so no
  * CC is let through for it here; it is in set.arp, so it goes with the state as MODE does. */
 #define MB_CC_DROP(cc) (((cc) >= 43u && (cc) <= 46u) || ((cc) >= 56u && (cc) <= 63u))
-/* the app's developer / test CCs (frodhes.c: 2-4, 8-11, 41-42, 114, 116, 119, as tools/hil_monkey.py DEV_CC): a
+/* the app's developer / test CCs (bark-ep.c: 2-4, 8-11, 41-42, 114, 116, 119, as tools/hil_monkey.py DEV_CC): a
  * pressure mapping never sends them (CC 119 RAW skips the limiter, CC 10 resets every effect's state) */
 #define MB_CC_DEV(cc) (((cc) >= 2u && (cc) <= 4u) || ((cc) >= 8u && (cc) <= 11u) || (cc) == 41u || (cc) == 42u || \
                        (cc) == 114u || (cc) == 116u || (cc) == 119u)
@@ -931,7 +931,7 @@ static int mb_state_set(const char *j)   /* parse into the mailbox; step() appli
     atomic_store(&mb.st_flag, 2);
     return 0;
 }
-static void mb_state_apply(void)         /* the boot's sanitize and apply steps (frodhes.c app_main), at run time */
+static void mb_state_apply(void)         /* the boot's sanitize and apply steps (bark-ep.c app_main), at run time */
 {
     int expect = 2, held;
     if (!atomic_compare_exchange_strong(&mb.st_flag, &expect, 3)) return;
@@ -1043,7 +1043,7 @@ static void mb_map(uint8_t st, uint8_t d1, uint8_t d2)
 /* ---- one host millisecond (see the top) */
 static void mb_gr_tick(void);
 /* the sequencer kept off (see MB_CC_DROP), after each main-loop pass: a Start / Continue from the Move's transport
- * starts the FM-1 sequencer (frodhes.c), which plays nothing (no pattern) and is stopped here (the arpeggiator is
+ * starts the FM-1 sequencer (bark-ep.c), which plays nothing (no pattern) and is stopped here (the arpeggiator is
  * left alone since 2026-10-30: it plays on the Move). The same for what
  * else the Move owns (the user, 2026-10-28 12:10): the chords (CC 56-59 dropped), the scales and the transpose (off
  * and 0), and the tempo: the clock source stays EXT (the Move's transport reaches every slot as F8 / FA / FB / FC,
@@ -1149,7 +1149,7 @@ static void mb_step(void)
             if ((e->st & 0xF0u) == 0xB0u && MB_CC_DROP(e->d1)) { mb.cc_drop++; mb_pop(e); continue; }
             if ((e->st & 0xF0u) == 0xC0u && e->d1 >= MB_PX_BASE && e->d1 < MB_PR_N &&
                 (!set.midi_ch || (e->st & 0x0Fu) == set.midi_ch - 1u)) {   /* a program change to F20-F57 (the app's
-                                                     * CHANNEL filter as frodhes.c's), after what the app's ring holds */
+                                                     * CHANNEL filter as bark-ep.c's), after what the app's ring holds */
                 if (mq_w != mq_r) break;
                 mb_pr_load(e->d1); mb.rev++; mb.midi_out++;
                 mb_fx_note("preset");

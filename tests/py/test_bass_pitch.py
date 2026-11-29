@@ -10,7 +10,7 @@ import wave
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 FS = 44100
 KEYS = (21, 28, 36, 41, 45, 48)  # A0, E1, C2, F2, A2, C3
 VELS = (63, 95, 127)

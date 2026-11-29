@@ -53,10 +53,10 @@ def binary(request):
     if request.param == "fm1":
         return mk.build()
     if request.param == "hq":
-        b = os.path.join(ROOT, "build", "host-hq", "frodhes")
-        hostrun.subprocess.run(["make", "-C", ROOT, "build/host-hq/frodhes"], check=True, capture_output=True)
+        b = os.path.join(ROOT, "build", "host-hq", "bark-ep")
+        hostrun.subprocess.run(["make", "-C", ROOT, "build/host-hq/bark-ep"], check=True, capture_output=True)
         return b
-    return hostrun.build(os.path.join(ROOT, "build", "host-c1-silence", "frodhes"), ["-O2", "-DFR_C1=1",
+    return hostrun.build(os.path.join(ROOT, "build", "host-c1-silence", "bark-ep"), ["-O2", "-DFR_C1=1",
                                                                                       "-DFR_C1_LAT=1"])
 
 

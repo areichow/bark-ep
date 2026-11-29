@@ -45,11 +45,11 @@ PLUG_DEFS = ["-DFR_VOICES=24u"] + HQ
 CLAP_RENDER = ROOT / "build" / "plugin" / "frp_clap_render"
 CLAP = ROOT / "build" / "plugin" / "bundles" / "Frodhes.clap"
 NATIVE_EXT = "dylib" if sys.platform == "darwin" else "so"
-MPC16 = ROOT / "build" / "mpc" / "native" / f"frodhes.{NATIVE_EXT}"
-MPC24 = ROOT / "build" / "mpc24" / "native" / f"frodhes.{NATIVE_EXT}"
+MPC16 = ROOT / "build" / "mpc" / "native" / f"bark-ep.{NATIVE_EXT}"
+MPC24 = ROOT / "build" / "mpc24" / "native" / f"bark-ep.{NATIVE_EXT}"
 VST2_RENDER = ROOT / "build" / "mpc" / "native" / "vst2_render"
-SO = {"arm64": ROOT / "build" / "mpc" / "Frodhes - VST - Frodhes" / "frodhes-arm64.so",
-      "arm32": ROOT / "build" / "mpc" / "Frodhes - VST - Frodhes" / "frodhes-arm32.so"}
+SO = {"arm64": ROOT / "build" / "mpc" / "Bark EP - VST - Bark EP" / "bark-ep-arm64.so",
+      "arm32": ROOT / "build" / "mpc" / "Bark EP - VST - Bark EP" / "bark-ep-arm32.so"}
 
 
 def run(cmd, env=None):
@@ -72,7 +72,7 @@ def host_build(tag, defs):
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(f"{out.name}.{os.getpid()}")   # (built aside, then renamed: two runs at once never share a
     r = run(["cc", "-O2", "-w", "-DDINGHY_HOST", *defs, "-DHQ_DEFAULT=1", '-DAPP_VER="dev"', "-Ifirmware/src",  # file)
-             "-Ifirmware/gen", "-o", tmp, "firmware/src/frodhes.c", "-lm"])
+             "-Ifirmware/gen", "-o", tmp, "firmware/src/bark-ep.c", "-lm"])
     if r.returncode:
         raise SystemExit(f"bitexact: the host build {tag} failed:\n{r.stderr[-2000:]}")
     os.replace(tmp, out)

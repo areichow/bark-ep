@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Frodhes for the Akai MPC (docs/MPC.md): build the plugin folder and its zip.
+"""Bark EP for the Akai MPC (docs/MPC.md): build the plugin folder and its zip.
 
     python3 mpc/build.py [--target all|native|arm32|arm64] [--version X.Y.Z] [--voices N] [-j N] [--no-lto]
 
@@ -10,16 +10,16 @@ symbol private to its slot), plugin/src/bridge.c, frp_paths.c and the coroutine,
 -fvisibility=hidden, full LTO on the slots (their constant tables merge), glibc 2.31, the C++ runtime linked in, one
 exported symbol. What differs is the MPC Plugin SDK's: its compiler (zig's clang, tools/build.py's targets
 arm-linux-gnueabihf.2.31 -mcpu=cortex_a17 and aarch64-linux-gnu.2.31 -mcpu=cortex_a55), its VST 2.4 framework
-(mpc/sdk/, MIT) for the wrapper mpc/src/frodhes_mpc.cpp, and the voices: 16 on every engine, as the Move
+(mpc/sdk/, MIT) for the wrapper mpc/src/bark-ep_mpc.cpp, and the voices: 16 on every engine, as the Move
 (Makefile MOVE_DEFS), where the desktop plugin has 24.
 
 Outputs (build/mpc/ unless --out):
-    native/frodhes.(dylib|so)        this machine's build, for the SDK's host simulator and the tests
-    Frodhes - VST - Frodhes/         the plugin folder: plugin.json, version.xml, frodhes-arm32.so, frodhes-arm64.so
+    native/bark-ep.(dylib|so)        this machine's build, for the SDK's host simulator and the tests
+    Bark EP - VST - Bark EP/         the plugin folder: plugin.json, version.xml, bark-ep-arm32.so, bark-ep-arm64.so
                                      (at its root: Plugin Manager 1.2.0 and older write plugin.json's file32 / file64
                                      as the bare name, open-mpc/plugin-manager#12), Plugin Skins/ (mpc/skins/:
                                      TUI.json, Q-Links.json, the PNGs)
-    frodhes-mpc.zip                  the folder + INSTALL.txt, LICENSE.txt, SOURCE.txt, THIRD-PARTY-NOTICES.txt
+    bark-ep-mpc.zip                  the folder + INSTALL.txt, LICENSE.txt, SOURCE.txt, THIRD-PARTY-NOTICES.txt
     params.json                      the parameters as the host simulator sees them (the skin is checked against it)
 
 The SDK's tools (host_sim, validate.py) come from a checkout of SDK_COMMIT in .local/mpc-sdk (fetched on
@@ -45,8 +45,8 @@ SDK_URL = "https://github.com/inmusic-software/mpc-plugin-builder-sdk"
 SDK_HEADERS = ("mpc_plugin.h", "mpc_vst2_abi.h", "mpc_resources.h")
 ZIG_SERIES = "0.15."                     # the zig the build was checked with (another version: a warning)
 SLOTS = 16                               # plugin/src/bridge.h FRP_SLOTS
-FOLDER = "Frodhes-Bark - VST - Frodhes-Bark"   # "<manufacturer> - VST - <name>" (mpc/plugin.json, frodhes_mpc.cpp)
-SLUG = "frodhes"
+FOLDER = "Bark EP - VST - Bark EP"   # "<manufacturer> - VST - <name>" (mpc/plugin.json, bark-ep_mpc.cpp)
+SLUG = "bark-ep"
 IS_MAC = sys.platform == "darwin"
 
 ARCH = {   # zig target, cpu, coroutine source (tools/build.py ARM_TARGETS)
@@ -202,9 +202,9 @@ def build_arch(arch, zig, d, args, out_dir):
         o = os.path.join(obj, os.path.basename(s)[:-2] + ".o")
         jobs.append(Job(o, ccc + tgt + ["-fPIC", "-c", os.path.join(ROOT, s), "-o", o], src_t))
         objs.append(o)
-    o = os.path.join(obj, "frodhes_mpc.o")
+    o = os.path.join(obj, "bark-ep_mpc.o")
     jobs.append(Job(o, cxx + tgt + CXX_FLAGS + defs + ['-DFRP_VERSION="%s"' % args.version,
-                    "-I" + os.path.join(MPC, "sdk")] + inc_eng + ["-c", os.path.join(MPC, "src/frodhes_mpc.cpp"), "-o", o], src_t))
+                    "-I" + os.path.join(MPC, "sdk")] + inc_eng + ["-c", os.path.join(MPC, "src/bark-ep_mpc.cpp"), "-o", o], src_t))
     objs.append(o)
     log("%-6s compile %d objects (-j%d)" % (arch, len(jobs), args.jobs))
     run_jobs(jobs, args.jobs)
@@ -237,7 +237,7 @@ def test_tools(d, zig, out_dir, arch):
     hs = os.path.join(d, "tools", "host-sim", "host_sim.cpp")
     tc = os.path.join(ROOT, "plugin", "tests", "test_coro.c")
     jobs = [Job(os.path.join(where, "vst2_render"), cxx + tgt + ["-std=c++17", "-O2", "-I" + os.path.join(MPC, "sdk"),
-                "-o", os.path.join(where, "vst2_render"), vr] + libs, newest([vr, os.path.join(MPC, "sdk")])),
+                "-o", os.path.join(where, "vst2_render"), vr] + libs, newest([vr, os.path.join(MPC, "sdk"), os.path.join(ROOT, "plugin/gen")])),
             Job(os.path.join(where, "host_sim"), cxx + tgt + ["-std=c++17", "-O2", "-I" + os.path.join(d, "framework"),
                 "-o", os.path.join(where, "host_sim"), hs] + libs, newest([hs])),
             Job(os.path.join(where, "test_coro"), cc + tgt + ["-O2", "-o", os.path.join(where, "test_coro"), tc] +
@@ -267,14 +267,14 @@ def pad_version(v):
     return ".".join(str(x) for x in (nums + [0, 0, 0, 0])[:4])
 
 
-INSTALL = """Frodhes-Bark {ver} for Akai MPC (standalone)
+INSTALL = """Bark EP {ver} for Akai MPC (standalone)
 =====================================================================
 
-Frodhes-Bark is a physical-model electric piano (Rhodes + Wurlitzer 140B/200A), vibraphone and marimba with its own
-effects: the sound engine of the Frodhes-Bark firmware for the M-VAVE FM-1, here as an instrument plugin for MPC
-standalone hardware. No samples: every note is computed. HQ engine and effects, 16 voices on every instrument.
+Bark EP is a physical-model electric piano (Rhodes + Wurlitzer 140B/200A), vibraphone and marimba with its own
+effects: forked from Frodhes by Leonardo Mirabal, here as an instrument plugin for MPC standalone hardware. No
+samples: every note is computed. HQ engine and effects, 16 voices on every instrument.
 
-Frodhes-Bark runs on Akai MPC standalone hardware; it is also tested on a computer, in the MPC Plugin SDK's host
+Bark EP runs on Akai MPC standalone hardware; it is also tested on a computer, in the MPC Plugin SDK's host
 simulator. Reports are welcome: see "What to report back" below.
 
 NEEDS
@@ -287,11 +287,11 @@ INSTALL
        VST2 Plugins
    at the top level of a USB drive, an SD card or the MPC's internal drive (create "VST2 Plugins" if needed):
        <drive>/VST2 Plugins/{folder}/plugin.json
-       <drive>/VST2 Plugins/{folder}/frodhes-arm32.so  (and frodhes-arm64.so)
+       <drive>/VST2 Plugins/{folder}/bark-ep-arm32.so  (and bark-ep-arm64.so)
        <drive>/VST2 Plugins/{folder}/Plugin Skins/...
    Keep the folder's name exactly as it is: the MPC finds the plugin's pages by it.
-2. Insert the drive. If Frodhes-Bark does not appear, restart the MPC (a rescan happens at start).
-3. Make a Plugin program (or a plugin track) and pick Frodhes-Bark from the plugin browser under "External Plugins".
+2. Insert the drive. If Bark EP does not appear, restart the MPC (a rescan happens at start).
+3. Make a Plugin program (or a plugin track) and pick Bark EP from the plugin browser under "External Plugins".
    Play it from the pads or a keyboard. The presets F01-F69 are in the plugin's preset list.
 
 REMOVE IT (also if it misbehaves)
@@ -303,24 +303,24 @@ REMOVE IT (also if it misbehaves)
 
 WHAT TO REPORT BACK (thank you!)
 1. Your MPC model (e.g. MPC One, Live II, Live III, Key 61) and MPC OS version (Preferences > Info).
-2. Does Frodhes-Bark appear and load? Do its pages show (VOICE, PLAY, COMP EQ, ... REVERB) and do the Q-Link knobs
+2. Does Bark EP appear and load? Do its pages show (VOICE, PLAY, COMP EQ, ... REVERB) and do the Q-Link knobs
    move them?
-3. The CPU meter (the MPC's CPU display) with one Frodhes-Bark playing:
+3. The CPU meter (the MPC's CPU display) with one Bark EP playing:
    a) about 10 voices: hold a 10-note chord, or play quickly with the sustain pedal down
    b) the most it can do: 16 voices (hold the sustain pedal and play 16 or more keys), with REVERB TYPE HALL,
       DELAY on and CHORUS on
-   and, if you can, the same with 2 or 3 Frodhes-Bark tracks at once.
+   and, if you can, the same with 2 or 3 Bark EP tracks at once.
 4. Any clicks, crackles, dropouts, hanging notes or freezes, and what you were doing when they happened (the
    preset, the number of keys, the audio buffer size in Preferences > Audio if you know it).
 5. Does a saved project bring the sound back exactly (save, reload)?
 
-Frodhes-Bark is free software under the GNU General Public License version 3 (LICENSE.txt). The source code:
-https://github.com/areichow/frodhes-bark (SOURCE.txt).
+Bark EP is free software under the GNU General Public License version 3 (LICENSE.txt), forked from Frodhes
+(https://github.com/leonardoMirabal/frodhes). The source code: https://github.com/areichow/bark-ep (SOURCE.txt).
 """
 
-SOURCE = """Frodhes-Bark {ver} for Akai MPC.
-The complete source code of this plugin (the engine, the MPC wrapper in mpc/ and the build script mpc/build.py) is
-at https://github.com/areichow/frodhes-bark . Build it with  make mpc  (docs/MPC.md).
+SOURCE = """Bark EP {ver} for Akai MPC.
+The complete source code of this plugin (forked from Frodhes by Leonardo Mirabal; the engine, the MPC wrapper in mpc/,
+and the build script mpc/build.py) is at https://github.com/areichow/bark-ep . Build it with  make mpc  (docs/MPC.md).
 """
 
 
@@ -330,13 +330,13 @@ def notices(d):
             "   https://github.com/inmusic-software/mpc-plugin-builder-sdk , under the MIT licence:\n\n%s\n"
             "2. The C++ runtime of the zig toolchain (LLVM libc++, libc++abi, libunwind, compiler-rt), linked in, under\n"
             "   the Apache License 2.0 with LLVM Exceptions (https://llvm.org/LICENSE.txt).\n\n"
-            "Plugin Skins/ holds images drawn by Frodhes's own mpc/tools/make_skin.py (GPL-3.0-only, as the plugin); the\n"
+            "Plugin Skins/ holds images drawn by Bark EP's own mpc/tools/make_skin.py (GPL-3.0-only, as the plugin); the\n"
             "text in them is set in Inter Tight and Michroma (SIL Open Font License 1.1, assets/fonts/ in the source).\n"
             % (SDK_COMMIT, open(os.path.join(MPC, "sdk", "LICENSE")).read()))
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Build Frodhes for the Akai MPC (docs/MPC.md)")
+    ap = argparse.ArgumentParser(description="Build Bark EP for the Akai MPC (docs/MPC.md)")
     ap.add_argument("--target", default="all", choices=["all", "native", "arm32", "arm64"])
     ap.add_argument("--version", default="0.0.0-dev", help="the version text (a release's X.Y.Z)")
     ap.add_argument("--voices", type=int, default=16, help="voices on every engine (16: the Move's; 24: the desktop "
@@ -357,7 +357,7 @@ def main():
     zig, zver = find_zig(d)
     out = os.path.abspath(args.out)
     os.makedirs(out, exist_ok=True)
-    log("Frodhes MPC %s: SDK %s, zig %s, %d voices, out %s" % (args.version, SDK_COMMIT[:12], zver, args.voices, out))
+    log("Bark EP MPC %s: SDK %s, zig %s, %d voices, out %s" % (args.version, SDK_COMMIT[:12], zver, args.voices, out))
     native = build_arch("native", zig, d, args, out)
     sim = os.path.join(test_tools(d, zig, out, "native"), "host_sim")
     if args.target == "native":
@@ -396,7 +396,7 @@ def main():
     log(v.stdout.rstrip())
     if v.returncode:
         die("validate.py failed:\n" + v.stderr)
-    zname = "frodhes-bark-%s-mpc.zip" % args.version if args.version and args.version != "0.0.0-dev" else "frodhes-mpc.zip"
+    zname = "bark-ep-%s-mpc.zip" % args.version if args.version and args.version != "0.0.0-dev" else "bark-ep-mpc.zip"
     zpath = os.path.join(out, zname)
     def put(zf, name, data):   # (a fixed date and mode: the same inputs give the same zip, byte for byte)
         zi = zipfile.ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
@@ -419,8 +419,8 @@ def main():
         log("%-6s %s  %.1f MB  sha256 %s" % (a, os.path.relpath(f, ROOT), os.path.getsize(f) / 1e6,
                                              hashlib.sha256(open(f, "rb").read()).hexdigest()))
     log("zip    %s  sha256 %s" % (os.path.relpath(zpath, ROOT), hashlib.sha256(open(zpath, "rb").read()).hexdigest()))
-    if zname != "frodhes-mpc.zip":
-        shutil.copyfile(zpath, os.path.join(out, "frodhes-mpc.zip"))
+    if zname != "bark-ep-mpc.zip":
+        shutil.copyfile(zpath, os.path.join(out, "bark-ep-mpc.zip"))
     return 0
 
 

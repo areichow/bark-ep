@@ -7,7 +7,7 @@ framework's input (decimated, at the lines' level):
 - T60 follows DECAY (0.8 .. 6 s, exponential) within +-15 % at the default TONE and MOD, at every SIZE;
 - signals up to many times full scale never overflow (|mid|, |side| < 2^18: the framework's exact return);
 - its level at the middle settings is HALL's (+-2 dB), and SIZE, MOD, TONE each move what they should;
-- the cost: its loops no longer than REV_US_PLATE's table says (build/frodhes.dis, when built) and PLATE + the
+- the cost: its loops no longer than REV_US_PLATE's table says (build/bark-ep.dis, when built) and PLATE + the
   decimator within HALL's share."""
 import os
 import re
@@ -146,7 +146,7 @@ LOOPS = {"pl_in": [67], "pl_half": [38, 32], "pl_taps": [16], "pl_taps_ms": [34]
 
 
 def test_loop_counts_as_the_table():
-    dis = os.path.join(ROOT, "build", "frodhes.dis")
+    dis = os.path.join(ROOT, "build", "bark-ep.dis")
     if not os.path.exists(dis):
         pytest.skip("no firmware build (./build.sh)")
     import sys

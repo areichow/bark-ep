@@ -13,7 +13,7 @@ import pytest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DIST = os.environ.get("FRODHES_WEB_DIST") or os.path.join(ROOT, "web", "dist")
 sync_api = pytest.importorskip("playwright.sync_api")
-if not os.path.exists(os.path.join(DIST, "frodhes.wasm")):
+if not os.path.exists(os.path.join(DIST, "bark-ep.wasm")):
     pytest.skip("no web/dist (web/build.sh)", allow_module_level=True)
 
 # wheel events on the SELECT knob (encoder 0): [deltaY, deltaMode, ms after the previous one] ...; the detents the

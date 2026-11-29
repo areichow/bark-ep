@@ -359,10 +359,10 @@ CHECKS = {"dry": check_dry, "keys": check_keys, "fx": check_fx, "bypass": check_
 
 def host_bins():
     """this tree's FM-1 and HQ host builds (make's rules)"""
-    code, txt = sh(["make", "-s", "build/host/frodhes", "build/host-hq/frodhes"])
+    code, txt = sh(["make", "-s", "build/host/bark-ep", "build/host-hq/bark-ep"])
     if code:
         raise SystemExit("quick: the host builds failed\n" + txt[-2000:])
-    return {"fm1": os.path.join(ROOT, "build", "host", "frodhes"), "hq": os.path.join(ROOT, "build", "host-hq", "frodhes")}
+    return {"fm1": os.path.join(ROOT, "build", "host", "bark-ep"), "hq": os.path.join(ROOT, "build", "host-hq", "bark-ep")}
 
 
 def main():

@@ -4,7 +4,7 @@
 
 The recordings are read where they are and never copied, played back, fitted or embedded: only NUMBERS come out
 (private/marimba/ref_measure.md, plots in build/mrb_ref/). The same `measure()` runs on the golden model
-(tools/bars_model.py on docs/model/data/marimba_spec.json), on the host build (build/host/frodhes, MARIMBA = CC 79 127)
+(tools/bars_model.py on docs/model/data/marimba_spec.json), on the host build (build/host/bark-ep, MARIMBA = CC 79 127)
 and, through tools/vib_sampleback.py --engine marimba, on the FM-1's USB audio: every number in a comparison comes
 from one procedure.
 

@@ -23,13 +23,13 @@ SCRIPTS = ["bar_cc_knob", "burst", "marimba_swap", "pc_stall"]
 
 
 def exe(name, defs):
-    path = os.path.join(OUT, name, "frodhes")
+    path = os.path.join(OUT, name, "bark-ep")
 
     def make(p):
         os.makedirs(os.path.dirname(p), exist_ok=True)
         subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', *defs,
                         "-I" + os.path.join(ROOT, "firmware", "src"), "-I" + os.path.join(ROOT, "firmware", "gen"),
-                        "-o", p, os.path.join(ROOT, "firmware", "src", "frodhes.c"), "-lm"], check=True)
+                        "-o", p, os.path.join(ROOT, "firmware", "src", "bark-ep.c"), "-lm"], check=True)
     return hostrun.once(path, make)
 
 

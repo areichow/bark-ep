@@ -51,7 +51,7 @@ def builds():
     rq = "-DFR_REV_HQ=1" if "-DFR_REV_HQ=1" in next(l for l in mk.splitlines() if l.startswith("MOVE_DEFS")) else \
         "-DFR_REV_HQ=0"
     subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', rq, "-Ifirmware/src",
-                    "-Ifirmware/gen", "-o", str(fm), "firmware/src/frodhes.c", "-lm"], cwd=ROOT, check=True)
+                    "-Ifirmware/gen", "-o", str(fm), "firmware/src/bark-ep.c", "-lm"], cwd=ROOT, check=True)
     return {"FM-1": fm, "Move": gate_h.build(False, OUT / "move", (rq,)),
             "Move HQ": gate_h.build(True, OUT / "move-hq", (rq,))}
 

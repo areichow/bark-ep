@@ -8,7 +8,7 @@
                              [--no-self-test] [--dry-run]
     tools/hil_save_glitch.py --self-test     the proof on the host (also in make pytest: tests/py/test_hil_save_glitch.py)
 
-Why: an auto save (the setup ~2 s after a setup change or a preset load, frodhes.c settings_poll; the pattern 1.5 s
+Why: an auto save (the setup ~2 s after a setup change or a preset load, bark-ep.c settings_poll; the pattern 1.5 s
 after a pattern edit, seq.c seq_save_poll) starts only in silence, but runs ~85-125 ms in slices (fm1_flash.h
 fl_op_start / fl_op_poll): the interrupts off up to ~0.45 ms every millisecond (a 250 us slice + up to 200 us of
 suspend latency). A note, PLAY or a clock Start in that window plays while the slices delay the audio ISR's start:

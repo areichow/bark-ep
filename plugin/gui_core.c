@@ -66,7 +66,7 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 /* n steps of 0.1 BPM (bpm10), as the FM-1's knob: a tempo with tenths (a host or tap tempo) reaches the whole BPM
  * (120.1 - -> 120.0); SHIFT on the keys steps 1 BPM */
 static int bpm_step(int b, int n) { return b + n; }
-/* the BPM setting's range (bpm10, 40..240 BPM: slot_bridge.h, frodhes_clap.c): the buttons, the keys and the drag */
+/* the BPM setting's range (bpm10, 40..240 BPM: slot_bridge.h, bark-ep_clap.c): the buttons, the keys and the drag */
 enum { BPM_LO = 400, BPM_HI = 2400 };
 
 static int setting_get(frp_gui_t *g, int key, int def_local)

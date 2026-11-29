@@ -88,7 +88,7 @@ sub = gate_d.subset(midi, 8)
 defs = " ".join(gate_d.DEFS + ["-DHQ_DEFAULT=1"])
 with open(t / "renders.sh", "w") as f, open(t / "want.txt", "w") as w:
     f.write(f'clang-12 -O2 -w -ffp-contract=off -DDINGHY_HOST {defs} -DAPP_VER=\\"dev\\" -I"{root}/firmware/src" -I"{root}/firmware/gen" '
-            f'-o "{t}/host-hq" "{root}/firmware/src/frodhes.c" -lm || echo "render failed: the host build"\n')
+            f'-o "{t}/host-hq" "{root}/firmware/src/bark-ep.c" -lm || echo "render failed: the host build"\n')
     for n, script in sub:
         o = t / "out" / (n.replace("/", "__") + ".wav")
         # the plugin in its test mode ms: the host build's millisecond event grid (gate_d.test_env)

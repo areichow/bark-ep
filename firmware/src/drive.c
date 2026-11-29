@@ -445,7 +445,7 @@ static const uint16_t DRV_US[DRV_N] = {0, 0, DRV_US_T(DRV_US_KHLON), DRV_US_T(DR
 _Static_assert(DRV_US_KHLON <= DRV_US_KERNEL_MAX && DRV_US_TSH8 <= DRV_US_KERNEL_MAX &&
                DRV_US_OHCD <= DRV_US_KERNEL_MAX && DRV_US_BHLUE <= DRV_US_KERNEL_MAX,
                "a DRIVE TYPE over its CPU budget (DRV_US_MAX, the framework and the blend included)");
-/* once at boot, from the main loop (frodhes.c app_main, the settings applied): the tables a TYPE builds in RAM, whole,
+/* once at boot, from the main loop (bark-ep.c app_main, the settings applied): the tables a TYPE builds in RAM, whole,
  * so no audio block ever builds one whole (a TYPE that runs before this passes its input through) */
 static void drv_boot(void)
 {
@@ -535,7 +535,7 @@ static __attribute__((noinline)) void drv_lvl(const int32_t *in, int32_t *out, u
 
 /* ---- the dispatch ---------------------------------------------------------------------------------------------- */
 static DRV_DATA uint8_t drv_on = 1; /* ISR: the TYPE that runs (1..DRV_N-1); it changes only while the drive is silent */
-/* CC 10 (frodhes.c, with fx_reset_req): every TYPE's state to rest, done here at the next TYPE block, not in
+/* CC 10 (bark-ep.c, with fx_reset_req): every TYPE's state to rest, done here at the next TYPE block, not in
  * fx_reset_state: nothing of the TYPEs may sit in app_audio (its register allocation, the Rhodes mode loops: a call
  * there moved them 22 / 29 -> 25 / 32 instructions with stack loads) */
 static DRV_BSS volatile uint8_t drv_rst_req;

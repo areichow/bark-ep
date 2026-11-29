@@ -3,7 +3,7 @@
 
 How it reads the screen: the host build (tests/host.c) runs a script per TYPE that walks every page with SELECT; at
 each page it takes a screenshot (PPM: the 240 x 240 framebuffer as the firmware wrote it) and asks the firmware what
-it drew, by name, with "expect state KEY ~" probes (frodhes.c host_state: an expect that fails prints the real value,
+it drew, by name, with "expect state KEY ~" probes (bark-ep.c host_state: an expect that fails prints the real value,
 '(is "...")'). The test then measures the pixels against that state:
 
   title / count   the title line (y 20-42): the page name in the accent colour on the left, "n/m" grey on the right

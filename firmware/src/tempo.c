@@ -155,7 +155,7 @@ FR_COLD static void tempo_spp(uint32_t pos, int src)            /* Song Position
     clk_jumps++;
 }
 
-FR_COLD static int tempo_clock(uint8_t st, uint32_t stamp, int src)   /* 1: taken (frodhes.c: Start / Stop for the sequencer) */
+FR_COLD static int tempo_clock(uint8_t st, uint32_t stamp, int src)   /* 1: taken (bark-ep.c: Start / Stop for the sequencer) */
 {
     uint32_t now = fm1_ms, t, dt, n = 1, cnt = stamp >> 12 & 15u, j, ne;
     if (st != 0xF8u && st != 0xFAu && st != 0xFBu && st != 0xFCu) return 0;
@@ -293,7 +293,7 @@ FR_COLD static uint32_t clk_frac16(void)
 static volatile uint32_t blk_n, blk_ms, blk_ph[5];      /* app_audio (the audio ISR): its last block's end */
 static uint32_t lk_prev[LK_N], lk_blk, ig_t0, ig_k0, ig_t, ig_k;   /* ig_*: the internal grid (tempo_lock_poll) */
 static uint32_t ig_b8;                                  /* the internal grid's beat (Q8 ms) */
-static uint8_t lk_reset;                                /* CC 10 (frodhes.c): the FM-1's own beat from the reset's block */
+static uint8_t lk_reset;                                /* CC 10 (bark-ep.c): the FM-1's own beat from the reset's block */
 FR_COLD static void lk_st(volatile uint32_t *p, uint32_t v) { *p = v; }
 FR_COLD static uint32_t *lk_phase(uint32_t i)
 {

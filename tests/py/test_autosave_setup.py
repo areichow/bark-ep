@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Auto save keeps the system setup only (0.9.5; the user, 2026-10-25: "if I'm performing I always want to get back
-to the original state"). The settings record (params.c settings_record, frodhes.c settings_poll) is written ~2 s
+to the original state"). The settings record (params.c settings_record, bark-ep.c settings_poll) is written ~2 s
 after a SETUP change (the MIDI page, CLOCK, KEY VEL, TOUCH, TUNE, USB VOL, the DISPLAY page, ASSIGN, the preset
 number ...), once silent. The SOUND (every knob, effect and engine parameter) is never auto-saved: after a power
 cycle the FM-1 plays the preset last loaded or saved exactly as it is stored. The tempo comes back as last set by

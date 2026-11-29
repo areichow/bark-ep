@@ -62,7 +62,7 @@ STEP = 1500                            # ms a note (held 800)
 def build(name, extra=()):
     b = os.path.join(OUT, name)
     os.makedirs(OUT, exist_ok=True)
-    subprocess.run(["cc", *extra, *CFLAGS, "-o", b + ".tmp", "firmware/src/frodhes.c", "-lm"], cwd=ROOT,
+    subprocess.run(["cc", *extra, *CFLAGS, "-o", b + ".tmp", "firmware/src/bark-ep.c", "-lm"], cwd=ROOT,
                    check=True)                                       # (extra first: a -I before firmware/gen's)
     os.replace(b + ".tmp", b)
     return b

@@ -238,7 +238,7 @@ def test_corrupt_settings_fall_back_to_f01():
 def test_corrupt_bank_and_pattern_use_the_other_copy():
     """0.9.6: the record (the settings and the presets) is written to two sectors in turn, the header last: a broken
     newer copy loads the older one, both broken: no user presets (the settings' defaults too). The FM-1's pattern
-    has one sector (three free sectors only, frodhes_store.h): broken, no pattern, and nothing else is lost"""
+    has one sector (three free sectors only, bark-ep_store.h): broken, no pattern, and nothing else is lost"""
     lines = [cc(20, 81, 90), "100 btn 9", "200 btn 9",                 # U01 = DRIVE 90
              cc(3000, 81, 30), "3100 btn 9", "3200 btn 9",            # U01 = DRIVE 30 (the other sector)
              cc(6000, 63, 127), "6100 midi 0x90 60 100", "6150 midi 0x80 60 0", cc(6200, 63, 0),   # pattern: 1 note

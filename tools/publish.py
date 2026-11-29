@@ -156,10 +156,10 @@ def verify_fwsc_identities(ver):
     sys.path.insert(0, str(ROOT / "tools"))
     import fm1_install
     expected = {
-        f"frodhes-bark-{ver}-c1.fwsc": "FM-1_1968",
-        f"frodhes-bark-{ver}-smk37.fwsc": "SMK-37 Pro_1968",
-        f"frodhes-bark-{ver}-smk37-elite.fwsc": "SMK-37 Elite_1968",
-        f"frodhes-bark-{ver}-smk37-mke.fwsc": "MKE-P37_1968",
+        f"bark-ep-{ver}-c1.fwsc": "FM-1_1968",
+        f"bark-ep-{ver}-smk37.fwsc": "SMK-37 Pro_1968",
+        f"bark-ep-{ver}-smk37-elite.fwsc": "SMK-37 Elite_1968",
+        f"bark-ep-{ver}-smk37-mke.fwsc": "MKE-P37_1968",
     }
     for fn, want_id in expected.items():
         p = BUILD / fn
@@ -204,11 +204,11 @@ def main():
             die("working tree is dirty; commit your changes (including VERSION & fmhub.json) first, or pass --skip-git-check")
 
     assets = [
-        f"build/frodhes-bark-{ver}-c1.fwsc",
-        f"build/frodhes-bark-{ver}-smk37.fwsc",
-        f"build/frodhes-bark-{ver}-smk37-elite.fwsc",
-        f"build/frodhes-bark-{ver}-smk37-mke.fwsc",
-        f"build/frodhes-bark-{ver}-mpc.zip",
+        f"build/bark-ep-{ver}-c1.fwsc",
+        f"build/bark-ep-{ver}-smk37.fwsc",
+        f"build/bark-ep-{ver}-smk37-elite.fwsc",
+        f"build/bark-ep-{ver}-smk37-mke.fwsc",
+        f"build/bark-ep-{ver}-mpc.zip",
         "build/SHA256SUMS.txt",
     ]
 
@@ -217,7 +217,7 @@ def main():
         if not args.no_build:
             print("[dry-run] make dist")
         print("[dry-run] git push origin main")
-        print(f"[dry-run] gh release create {tag} " + " ".join(assets) + f' --title "Frodhes-Bark {tag}" --generate-notes')
+        print(f"[dry-run] gh release create {tag} " + " ".join(assets) + f' --title "Bark EP {tag}" --generate-notes')
         return 0
 
     if not args.no_build:
@@ -230,7 +230,7 @@ def main():
 
     subprocess.run(["git", "push", "origin", "main"], cwd=ROOT, check=True)
 
-    cmd = ["gh", "release", "create", tag, *assets, "--title", f"Frodhes-Bark {tag}"]
+    cmd = ["gh", "release", "create", tag, *assets, "--title", f"Bark EP {tag}"]
     if args.notes_file:
         cmd += ["--notes-file", args.notes_file]
     elif args.notes:

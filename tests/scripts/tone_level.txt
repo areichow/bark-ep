@@ -4,7 +4,7 @@
 # The engine alone (CC 119 RAW), NOISE 0.
 # 0.9.13 (SND3, RESPONSE FULL's convex velocity curve): v100 plays 3.0 dB quieter (the same tone), the windows -3 dB
 # (TONE 64 -29.5, BELL DYNO -29.3); TONE's compensation is a ratio and holds as before.
-# Run: build/host/frodhes build/host/tone_level tests/scripts/tone_level.txt
+# Run: build/host/bark-ep build/host/tone_level tests/scripts/tone_level.txt
 # (2026-11-10) the boot preset's voicing, compressor, reverb and LEVEL as this script was written for (F01 before the
 # proposed 19; dry_dist.TYPE_BASE): the script tests its feature, not F01's record
 20 midi 0xB0 28 64

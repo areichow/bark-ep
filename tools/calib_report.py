@@ -3,7 +3,7 @@
 """Calibration report of the Frodhes voice: every key, many velocities, measured the same way every time.
 
     tools/calib_report.py                       golden model (tools/rhodes_model.py), keys 28..103
-    tools/calib_report.py --host                + the C engine on the host (build/host/frodhes): the 4 Rhodes TYPEs
+    tools/calib_report.py --host                + the C engine on the host (build/host/bark-ep): the 4 Rhodes TYPEs
     tools/calib_report.py --name before         save build/calib/before.{json,txt}
     tools/calib_report.py --compare before      print this run against build/calib/before.json
     tools/calib_report.py --keys 40-80 --quick  fewer velocities, shorter renders
@@ -43,7 +43,7 @@ FS = 44100
 VELS = [1, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 127]
 VELS_QUICK = [1, 8, 24, 40, 56, 72, 88, 100, 104, 120, 127]
 TYPES = ["STAGE77", "SUITCASE", "FELT", "DYNO"]   # the Rhodes TYPEs (CC 80 = index x 32); bar types: tools/bar_scan.py
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 
 
 def db(x):
@@ -223,7 +223,7 @@ def release_target(p, n):
 # ---------------------------------------------------------------- host (C engine) measurements
 def host_types(keys, vel=100):
     """Every key at vel, per TYPE, through the C engine with the effects bypassed: level (RMS 50..300 ms) and timbre."""
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
     os.makedirs(os.path.join(ROOT, "build", "calib"), exist_ok=True)     # (a fresh checkout has no build/calib)
     res = {}
     gap = 1.2

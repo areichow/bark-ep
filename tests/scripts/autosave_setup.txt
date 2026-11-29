@@ -1,4 +1,4 @@
-# Auto save keeps the system setup only (0.9.5; params.c settings_record, frodhes.c settings_poll): a sound change
+# Auto save keeps the system setup only (0.9.5; params.c settings_record, bark-ep.c settings_poll): a sound change
 # (a knob, a CC, a TYPE) never marks the settings for a write; a setup change (here the MIDI page's CHANNEL) is
 # written 2 s later, once silent; the MIDI clock never marks it. The power cycle (the preset as stored comes back,
 # the setup persists), the write counts and 60 s of clock: tests/py/test_autosave_setup.py.

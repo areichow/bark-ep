@@ -35,9 +35,9 @@ def build(tag, header):
             dst = os.path.join(d, "gen", f)
             if not os.path.exists(dst) or open(dst, "rb").read() != open(src, "rb").read():
                 open(dst, "wb").write(open(src, "rb").read())
-    b = os.path.join(d, "frodhes")
+    b = os.path.join(d, "bark-ep")
     subprocess.run([os.environ.get("CC", "cc")] + CFLAGS + ["-Ifirmware/src", "-I" + os.path.join(d, "gen"),
-                    "-o", b, "firmware/src/frodhes.c", "-lm"], cwd=ROOT, check=True)
+                    "-o", b, "firmware/src/bark-ep.c", "-lm"], cwd=ROOT, check=True)
     return b
 
 

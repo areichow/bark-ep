@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import hil_scan as h  # noqa: E402
 import dry_dist  # noqa: E402
 
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 FS = h.FS
 NZ = h.vp()["NOISE"]["cc"]
 DE = h.vp()["NOISE"]["de"]
@@ -33,7 +33,7 @@ DE = h.vp()["NOISE"]["de"]
 
 @pytest.fixture(scope="module", autouse=True)
 def host_build():
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
 
 
 def take(noise, key, up_ms):

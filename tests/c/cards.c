@@ -6,7 +6,7 @@
  *   cc -DDINGHY_HOST -Dmain=host_main -Ifirmware/src -Ifirmware/gen tests/c/cards.c -lm
  *
  * Output: "card NAME V TEXT RAW" a line each (TEXT with '_' for a space; RAW: the table value, see the test). */
-#include "frodhes.c"
+#include "bark-ep.c"
 #undef main
 
 static void put(const char *name, uint32_t slot, uint32_t v, int64_t raw)

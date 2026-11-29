@@ -27,9 +27,9 @@ def main():
                        capture_output=True, cwd=ROOT)
     hdr = open(os.path.join(gen, "bars_tables.h")).read()
     assert "1 STUB" in hdr, "not the stub header"
-    binary = os.path.join(OUT, "frodhes")
+    binary = os.path.join(OUT, "bark-ep")
     subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', "-I" + gen,
-                    "-Ifirmware/src", "-Ifirmware/gen", "-o", binary, "firmware/src/frodhes.c", "-lm"], check=True,
+                    "-Ifirmware/src", "-Ifirmware/gen", "-o", binary, "firmware/src/bark-ep.c", "-lm"], check=True,
                    cwd=ROOT)
     sel = re.compile(r"^(\d+ midi 0xB0 79) 0$", re.M)
     same, diff = [], []

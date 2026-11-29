@@ -47,7 +47,7 @@ runs late the sound crackles; when it never ends the watchdog resets the FM-1.
 ## When it crashes
 
 A fault shows a red screen with three numbers: the vector, the **PC** (where it happened) and the return
-address. Look the PC up in `build/frodhes.dis` (the disassembly the build writes). Then it restarts.
+address. Look the PC up in `build/bark-ep.dis` (the disassembly the build writes). Then it restarts.
 
 If it crashes during boot, twice, the FM-1 starts in the USB rescue by itself, where the updater still works:
 install a fixed build. You can always force the rescue: hold **OCT-** while switching on.

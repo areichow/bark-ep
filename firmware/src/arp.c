@@ -47,7 +47,7 @@ FR_COLD static void arp_stop_note(void)
 }
 
 static void arp_remove(uint32_t i);
-/* a note in / out: the keys (frodhes.c, after the scale) and USB-MIDI */
+/* a note in / out: the keys (bark-ep.c, after the scale) and USB-MIDI */
 FR_COLD static void arp_in_on(uint32_t n, uint32_t vel)
 {
     uint32_t i;

@@ -48,7 +48,7 @@ def fm1_16():
     b = os.path.join(ROOT, "build", "move_voices", "bin", "fm1-16")
     return hostrun.once(b, lambda p: subprocess.run(
         ["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', "-DFR_VOICES=16u",
-         "-Ifirmware/src", "-Ifirmware/gen", "-o", p, "firmware/src/frodhes.c", "-lm"], cwd=ROOT, check=True))
+         "-Ifirmware/src", "-Ifirmware/gen", "-o", p, "firmware/src/bark-ep.c", "-lm"], cwd=ROOT, check=True))
 
 
 def head(engine, raw):

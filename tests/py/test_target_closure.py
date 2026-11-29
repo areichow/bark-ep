@@ -41,7 +41,7 @@ def test_shared_and_target_only_files():
         assert ts(f) <= {"fm1", "smk"} and ts(f), f
     assert ts("web/web_hal.c") == {"web", "move"}
     assert ts("tests/host.c") == {"host"}
-    assert ts("firmware/src/frodhes_smk.h") == {"smk"} and ts("firmware/hal/smk_input.h") == {"smk"}
+    assert ts("firmware/src/bark-ep_smk.h") == {"smk"} and ts("firmware/hal/smk_input.h") == {"smk"}
     assert ts("firmware/hal/fm1_input.h") == {"fm1"}
     assert "docs" in ts("docs/MANUAL.md") and "docs" in ts("firmware/src/params.c")
     assert ts("move/module/move_ui.h") == {"move"}

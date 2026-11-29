@@ -1,5 +1,5 @@
 # Sustain on REC (button 13): hold = momentary, a tap (< 250 ms) latches, a second tap lets go.
-# Run: build/host/frodhes build/host/sustain tests/scripts/sustain.txt
+# Run: build/host/bark-ep build/host/sustain tests/scripts/sustain.txt
 100 press 13
 150 expect led 13 1
 200 keys 0x80

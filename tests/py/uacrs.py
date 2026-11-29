@@ -252,10 +252,10 @@ def sidebands(y, t, f, rate, ppm, win, band=1000.0):
 
 
 def piano(n):
-    """the host build's built-in demo (what make host renders to build/host/frodhes.wav), left channel, repeated to n
+    """the host build's built-in demo (what make host renders to build/host/bark-ep.wav), left channel, repeated to n
     samples with 50 ms of silence between the repeats (no click of its own at a seam). Rendered into this worker's
     own directory from the shared binary (hostrun: built once, atomically): `make host` here recompiled
-    build/host/frodhes in place while another worker ran it, and failed under a parallel run (2026-11-08)"""
+    build/host/bark-ep in place while another worker ran it, and failed under a parallel run (2026-11-08)"""
     import wave
     import hostrun
     out = hostrun.out("uacrs-piano")

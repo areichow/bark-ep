@@ -9,7 +9,7 @@ the profile and tools/bar_scan.py --type 5 runs the generic S-checks, as AGENTS.
   --only M1,M5,stress   only these parts      --keep-wav   keep the renders (build/marimba_scan/wav)
   -> build/marimba_scan/report.txt, scan.json
 
-MARIMBA is TYPE 5, selected by CC 79 96..127 (this profile sends 127; frodhes.c midi_cc) or PC 14 / 15 (F15 MARIMBA,
+MARIMBA is TYPE 5, selected by CC 79 96..127 (this profile sends 127; bark-ep.c midi_cc) or PC 14 / 15 (F15 MARIMBA,
 F16 MRMB SOFT). Every render is the host build's (tests/host.c), RAW and NOISE 0 unless the case says otherwise.
 
 While the tables are the sync-1 STUB (firmware/gen/bars_tables.h: every per-type row of type 1 equal to type 0's,

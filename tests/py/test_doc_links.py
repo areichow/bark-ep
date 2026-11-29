@@ -24,7 +24,7 @@ def test_install_lines_use_the_stable_download():
     for name in dl.INSTALL_DOCS:
         text = open(os.path.join(ROOT, name), encoding="utf-8").read()
         assert dl.DOWNLOAD in text, f"{name} does not link {dl.DOWNLOAD}"
-        assert "fm1_install.py frodhes.fwsc" in text, f"{name}: the install command is not for frodhes.fwsc"
+        assert "fm1_install.py bark-ep.fwsc" in text, f"{name}: the install command is not for bark-ep.fwsc"
 
 
 def tree(tmp_path):

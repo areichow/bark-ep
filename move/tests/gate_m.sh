@@ -24,8 +24,10 @@ replay)
     mv -f build/gate_m/move_replay.tmp build/gate_m/move_replay
     RUN='mkdir -p "$(dirname build/gate_m/replay/$0)" && build/gate_m/move_replay "$DSP" "$1" "build/gate_m/replay/$0.wav" > "build/gate_m/replay/$0.log" 2>&1 || { echo "FAIL $0 (exit $?)"; cat "build/gate_m/replay/$0.log"; }' ;;
 host16)
+    CSRC="$SRC/src/bark-ep.c"
+    [ -f "$CSRC" ] || CSRC="$SRC/src/frodhes.c"
     cc -O2 -Wall -Wno-unused-function -DDINGHY_HOST $DEFS -DAPP_VER='"dev"' -I"$SRC/src" -I"$SRC/gen" \
-      -o "build/gate_m/$TAG.bin" "$SRC/src/frodhes.c" -lm 2> "build/gate_m/$TAG.build.log"
+      -o "build/gate_m/$TAG.bin" "$CSRC" -lm 2> "build/gate_m/$TAG.build.log"
     RUN='mkdir -p "$(dirname build/gate_m/'"$TAG"'/$0)" && build/gate_m/'"$TAG"'.bin "build/gate_m/'"$TAG"'/$0" "$1" > "build/gate_m/'"$TAG"'/$0.log" 2>&1 || true' ;;
 *) echo "usage: gate_m.sh replay|host16 LIST JOBS"; exit 2 ;;
 esac

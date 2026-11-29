@@ -33,7 +33,7 @@ import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SRC = os.path.join(ROOT, "firmware", "src")
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 FS = 44100
 LIM_T = 24000                    # fx.c: the look-ahead limiter's ceiling (-2.7 dBFS)
 LEVEL_DB = 0.1875                # params.c P_LEVEL: dB a step
@@ -74,7 +74,7 @@ def preset_pc(p):
 
 
 def cc_of(name, x, hi, drv):
-    """(CC number offset unused) the CC value that sets parameter name to x (frodhes.c midi_cc's bands)"""
+    """(CC number offset unused) the CC value that sets parameter name to x (bark-ep.c midi_cc's bands)"""
     if name == "P_TYPE":
         return (80, x * 32 + 8) if x < 4 else (79, {4: 64, 5: 127}[x])
     if name == "P_DRV_SW":
@@ -267,7 +267,7 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("-j", type=int, default=2)
     a = ap.parse_args()
-    subprocess.run(["make", "-C", ROOT, "-j2", "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "-j2", "build/host/bark-ep"], check=True, capture_output=True)
     P, drv = params()
     defaults = {r[0]: r[3] for r in P}
     his = {r[0]: r[2] for r in P}
@@ -397,7 +397,7 @@ def write_docs(out, R, V, P, fac):
     except OSError:
         rev = "?"
     L = ["# Factory preset review", "",
-         f"Host renders (build/host/frodhes at {rev}; tools/preset_review.py), 44.1 kHz.Rhodes presets play one phrase (Dm9, G13, "
+         f"Host renders (build/host/bark-ep at {rev}; tools/preset_review.py), 44.1 kHz.Rhodes presets play one phrase (Dm9, G13, "
          "Cmaj9, A7alt, chords and a melody from pp v38 to ff v122); VIBES / MARIMBA one mallet phrase (soft "
          "arpeggio v34, double stops mf, a hard run v112-120, a chord f). `matched/` holds each preset's variants at "
          "its quietest variant's loudness (attenuation only), to compare tone, not level.", "",

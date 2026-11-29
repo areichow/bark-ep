@@ -1,6 +1,6 @@
 # Wurlitzer 140B & 200A Electric Piano Physical Model — Mathematical Specification
 
-This document specifies the complete mathematical and algorithmic model used in **Frodhes-Bark** for both Wurlitzer electric piano variants:
+This document specifies the complete mathematical and algorithmic model used in **Bark EP** for both Wurlitzer electric piano variants:
 
 - **Wurlitzer 140B (`W140`)** — mid-1960s solid-state/tube-era voicing: warmer low-mid body, rounder treble roll-off, slightly softer hammer and pickup drive.
 - **Wurlitzer 200A (`W200`)** — 1970s classic voicing: tighter lows, nasal/barky 1.8 kHz speaker-cone presence, sharper reed attack, and aggressive odd-harmonic reed growl.

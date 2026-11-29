@@ -19,7 +19,7 @@ import pytest
 import hostrun  # noqa: E402  (tests/py: the per-worker render paths)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 FS = 44100
 VIBES = "60 midi 0xB0 79 0\n60 midi 0xB0 47 0\n"   # CC 79: the bar types (VIBES); the motor (on with it) off
@@ -33,7 +33,7 @@ F3BV = F3B + [67, 69, 71, 72, 74, 76]         # edge_chord: the first BAR_VOICES
 
 @pytest.fixture(scope="module", autouse=True)
 def host_build():
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
 
 
 def render(tag, script, env=None):
@@ -156,7 +156,7 @@ def test_cpu_model_holds(fxus):
     twice core 0's share: 14 voices' fixed cost and 2000 us exceed the gate whatever the model trims (a load no build
     has: one core after a hold strikes 10 voices, FR_C1_NV1)"""
     if fxus == 2000 and fr_voices() > 10:
-        src = open(os.path.join(ROOT, "firmware", "src", "frodhes.c")).read()
+        src = open(os.path.join(ROOT, "firmware", "src", "bark-ep.c")).read()
         fxus = 2 * int(re.search(r"#define FR_C1_FX_US (\d+)u", src).group(1))
     x, log = render(f"cpu{fxus}", edge_chord(), {"FRODHES_FXUS": str(fxus)})
     assert proxy_us(log) <= 4650, proxy_us(log)

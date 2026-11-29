@@ -1,5 +1,5 @@
 # SMK-37 build only (make test-smk): GitHub #13, the SUSTAIN pad (hardware pad 15) and REC (button 17) share one
-# latch (frodhes.c sus_latched). A tap on either flips the sustain that sounds; a hold on either is momentary and its
+# latch (bark-ep.c sus_latched). A tap on either flips the sustain that sounds; a hold on either is momentary and its
 # release clears the latch; MIDI CC 64 up clears it too. "suslatch": the latch, "smksus": the SMK's sustain (the pad
 # held, the jack, the latch), "sus": the Rhodes' damper hold. (Before: each kept its own latch, ORed: REC could not
 # let go of what the pad latched, nor the pad of REC's.)

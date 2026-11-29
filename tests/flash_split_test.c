@@ -11,7 +11,7 @@
  * a blocking save meanwhile finishes it first. Build:
  *   cc -O1 -Wall -Wno-unused-function -Ifirmware/hal -o build/flash_split_test tests/flash_split_test.c */
 #define FL_HOST_MODEL "../../tests/fl_host_model.h"
-#include "../firmware/src/frodhes_store.h"
+#include "../firmware/src/bark-ep_store.h"
 #ifdef FL_ALIGN_TEST                    /* -DFL_ALIGN_TEST: FL_SLICE_OK (0.9.9) says yes only in the first 200 us of each
                                          * 1 ms (as usb.c uac_slice_ok right after a USB packet): every check still holds,
                                          * and each slice starts in its window or after FL_ALIGN_US of waiting */

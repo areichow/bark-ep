@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* FM-1 key velocity: the interfaces between its four parts (one compilation unit: frodhes.c includes this file
+/* FM-1 key velocity: the interfaces between its four parts (one compilation unit: bark-ep.c includes this file
  * before platform.c, so the scan tick in hal/fm1_input.h can call into the parts defined later).
  *
  * After charlesvestal/fm1-velocity (https://github.com/charlesvestal/fm1-velocity, commit 8f62ce0, GPL-3.0-only,
@@ -49,7 +49,7 @@
 #define KV_BSS(name) __attribute__((section(".bss." #name)))
 #endif
 /* KV_FM1KA 1: the FM-1's key rows and converter (hal/fm1_keyadc.h) are there. 0 on the host and on the SMK-37, whose
- * keybed gives each key its velocity (frodhes_smk.h smk_vel: the same curve, kv_upow / kv_vmap below); kv_keys then
+ * keybed gives each key its velocity (bark-ep_smk.h smk_vel: the same curve, kv_upow / kv_vmap below); kv_keys then
  * passes every press at once and the TOUCH card works as on the FM-1 */
 #if !defined(DINGHY_HOST) && !(defined(BOARD_SMK37) && BOARD_SMK37)
 #define KV_FM1KA 1
@@ -75,7 +75,7 @@ static void kv_touch_store(uint32_t touch);     /* params.c: set it (the setting
                                                  * the caller then calls kv_apply() */
 static const char *const KV_TOUCH_NAME[KV_NTOUCH];   /* keyvel.c: "LIGHT" "MEDIUM" "HEAVY" "FIXED" (<= 6 chars) */
 
-/* ---- key velocity, main loop side (keyvel.c; called from frodhes.c app_main and ui.c; never from an ISR) */
+/* ---- key velocity, main loop side (keyvel.c; called from bark-ep.c app_main and ui.c; never from an ISR) */
 static void kv_apply(void);                     /* TOUCH or the hardware changed: after params_sanitize at boot and
                                                  * after every kv_touch_store. Sets kv.on (arm keys in the ISR) */
 static uint32_t kv_keys(uint32_t down, uint32_t up);   /* once per main-loop pass with the debounced note-key edges
@@ -104,7 +104,7 @@ static int kv_isr_defer(uint32_t n, uint32_t row);   /* 1: skip this frame once 
                                                  * LED frame, BRIGHTNESS 1); 0: sample now */
 static void kv_isr_storm(void);                 /* developer STORM: fake landings on 8 keys (their results dropped) */
 
-/* ---- developer protocol (MIDI CC in, frodhes.c midi_cc -> kv_dev_cc; tools/hil_cpu.py --keyadc, hil_keyvel.py;
+/* ---- developer protocol (MIDI CC in, bark-ep.c midi_cc -> kv_dev_cc; tools/hil_cpu.py --keyadc, hil_keyvel.py;
  * nothing saved, every mode is lost at power-off) */
 #define KV_CC_MODE 41u                  /* CC 41 v: a command, KV_DEV_* below */
 #define KV_CC_QUERY 42u                 /* CC 42 g: reply items g*8 .. g*8+7, each as CC 38 item, CC 39 value >> 7,

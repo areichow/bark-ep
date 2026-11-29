@@ -55,7 +55,7 @@ def binary(request):
         return os.environ["FR_BIN"]
     if request.param == "fm1":
         return mk.build()
-    return hostrun.build(os.path.join(ROOT, "build", "host-c1-silence", "frodhes"), ["-O2", "-DFR_C1=1",
+    return hostrun.build(os.path.join(ROOT, "build", "host-c1-silence", "bark-ep"), ["-O2", "-DFR_C1=1",
                                                                                       "-DFR_C1_LAT=1"])
 
 

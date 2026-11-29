@@ -37,7 +37,7 @@
 
 #define RING_PUBLISH() ((void)0)
 #ifndef HALF_FRAMES
-#define HALF_FRAMES 256u                        /* (-DHALF_FRAMES=128: frodhes.c FR_LAT_HALF's ring) */
+#define HALF_FRAMES 256u                        /* (-DHALF_FRAMES=128: bark-ep.c FR_LAT_HALF's ring) */
 #endif
 #define FELUCCA_UAC 1
 static void fm1_delay_ms(uint32_t ms) { (void)ms; }   /* (usb_start: never called here) */

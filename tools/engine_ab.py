@@ -244,7 +244,8 @@ CFLAGS = ["-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", "-DAPP_VER=\"
 
 def build(src_root, binary, defs=()):
     binary.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["cc", *CFLAGS, *defs, "-o", str(binary), "firmware/src/frodhes.c", "-lm"], cwd=src_root, check=True)
+    csrc = "firmware/src/bark-ep.c" if (Path(src_root) / "firmware/src/bark-ep.c").exists() else "firmware/src/frodhes.c"
+    subprocess.run(["cc", *CFLAGS, *defs, "-o", str(binary), csrc, "-lm"], cwd=src_root, check=True)
 
 
 def base_tree(ref):

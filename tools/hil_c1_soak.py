@@ -43,7 +43,7 @@ rails, its stack). The pass bars (all of them; a fallback to one core is a FAIL,
     overruns 0)
   - core 1: its busiest block (46) < 5000 us, its stack (41) under 11 KB
   - a FRODHES_LAT_HALF build (128-frame interrupts, the tail): item 46 is core 1's job SPAN, from the block's start to
-    its end, its waits for core 0's second interrupt and the tail included (frodhes.c app_audio fr_c1_block_end), not
+    its end, its waits for core 0's second interrupt and the tail included (bark-ep.c app_audio fr_c1_block_end), not
     its work: core 1's real work (48: the job less its waits; every two-core build since 0.9.11) <= 5000 us, the span
     (46) <= 5805 us (one 256-frame block: a longer job would run into the next block's), and 0 read-again
     recoveries (42 / 43) as well; a LAT build that reports no work (48) fails
@@ -59,7 +59,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fm1_ports  # noqa: E402  (the image under test: its interrupt frames)
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build", "hil", "c1soak")
-# CC 116 = 30: id -> name (hal/fm1_core1.h FR_C1_INFO_* + 30, frodhes.c midi_cc)
+# CC 116 = 30: id -> name (hal/fm1_core1.h FR_C1_INFO_* + 30, bark-ep.c midi_cc)
 ITEMS = {30: "state", 31: "jobs_lo", 32: "jobs_hi", 33: "refused", 34: "bad", 35: "wait_us", 36: "vdc14_boot",
          37: "sysvdd_boot", 38: "vdc14", 39: "sysvdd", 40: "fault_vec", 41: "stack", 42: "rec1", 43: "rec0",
          44: "late", 45: "holds", 46: "busy_us", 47: "voices", 48: "work_us", 49: "idle_us"}
@@ -67,7 +67,7 @@ STATE = {0: "never started", 1: "live", 2: "held: refusals too often", 3: "held:
          5: "held: rails not raised", 6: "held: fault of core 1", 7: "parked", 8: "held: mailbox desync"}
 FREC = ("reti", "rete", "retx", "rets", "sp", "psr", "emu_msg", "dbg_msg", "etm0", "etm1", "etm2", "etm3")
 FREC_ID = 50
-# CC 116 = 32: the last boot's reason and core 0's last crash (frodhes.c: 14 words, 3 items each, from item 86)
+# CC 116 = 32: the last boot's reason and core 0's last crash (bark-ep.c: 14 words, 3 items each, from item 86)
 BOOT = ("p3_rst", "rst_src", "crashes", "vec", "pc", "rets", "sp", "emu", "dbg", "uptime_ms", "etm0", "etm1", "etm2",
         "etm3")
 BOOT_ID = 86
@@ -107,10 +107,10 @@ def max_rev(t):
 MAX_DRV = (76, 70, 76)                                   # row 276: the drive TYPE in turn (CC 84): TSH8, KHLON, TSH8
 MAX_SWEEP = dict(FL_FREQ=(0, 127), DL_TIME=(60, 127), PH_DEPTH=(64, 127), TW_DEPTH=(64, 127), CMP_AMT=(60, 127),
                  DRIVE=(64, 127))                        # row 276: CC -> the sweep's range (a triangle, 100 ms steps)
-LAT_SCALE = fm1_ports.lat_half() / 256.0   # (a frodhes.c FR_LAT_HALF build: per interrupt)
+LAT_SCALE = fm1_ports.lat_half() / 256.0   # (a bark-ep.c FR_LAT_HALF build: per interrupt)
 LAT = LAT_SCALE != 1.0
 BARS = dict(app_us=round(5000 * LAT_SCALE), whole_us=round(4500 * LAT_SCALE), c1_busy_us=5000,   # (core 1's busy: per
-            # 256-frame block in every build, frodhes.c app_audio's fr_c1_block_end; the interrupt's limits scale)
+            # 256-frame block in every build, bark-ep.c app_audio's fr_c1_block_end; the interrupt's limits scale)
             stack=11 * 1024, vdc14=7, sysvdd=15)
 LAT_C1 = dict(c1_busy_us=5805, c1_work_us=5000)          # a LAT build: item 46 the job's span (<= one 256-frame block,
                                                          # 5805 us), item 48 its work (the old busy bar)

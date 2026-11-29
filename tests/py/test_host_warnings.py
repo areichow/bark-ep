@@ -27,7 +27,7 @@ def test_host_build_has_no_warning(name, tmp_path):
     cc = os.environ.get("CC", "cc")
     r = subprocess.run([cc, "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', *BUILDS[name],
                         "-I" + os.path.join(ROOT, "firmware", "src"), "-I" + os.path.join(ROOT, "firmware", "gen"),
-                        "-c", "-o", str(tmp_path / "frodhes.o"), os.path.join(ROOT, "firmware", "src", "frodhes.c")],
+                        "-c", "-o", str(tmp_path / "bark-ep.o"), os.path.join(ROOT, "firmware", "src", "bark-ep.c")],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-3000:]
     bad = [ln for ln in r.stderr.splitlines() if "uninitialized" in ln and "warning:" in ln]

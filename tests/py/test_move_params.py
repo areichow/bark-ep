@@ -32,7 +32,7 @@ DRV_CC84 = [int(x) for x in re.search(r"DRV_CC84\[\d*\] = \{([^}]*)\}", PARAMS_C
 
 
 def cc_for(slot, x):
-    """the (CC, value) that sets parameter slot to x through frodhes.c midi_cc: the inverse of its banding"""
+    """the (CC, value) that sets parameter slot to x through bark-ep.c midi_cc: the inverse of its banding"""
     p = M["params"][slot]
     if slot == "P_TYPE":
         return (80, x * 32) if x < 4 else (79, TYPE_CC79[x])      # CC 80: the piano types only

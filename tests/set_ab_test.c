@@ -11,7 +11,7 @@
  * the flash changes. FM-1 and SMK-37.
  * Build: cc -O1 -Wall -Wno-unused-function -Ifirmware/hal -o build/set_ab_test tests/set_ab_test.c */
 #define FL_HOST_MODEL "../../tests/fl_host_model.h"
-#include "../firmware/src/frodhes_store.h"
+#include "../firmware/src/bark-ep_store.h"
 #include "fm1_flash.h"
 #include <stdlib.h>
 

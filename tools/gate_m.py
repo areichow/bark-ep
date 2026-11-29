@@ -182,7 +182,7 @@ BANDS = (63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)      # the report's o
 
 def engines_of(script):
     """the engines an entry's notes sound on, by its script: the boot TYPE is the Rhodes (STAGE 77); CC 79 picks the
-    bar types (frodhes.c midi_cc: VIBES 0..95, MARIMBA 96..127), CC 80 the Rhodes types; a program change loads a
+    bar types (bark-ep.c midi_cc: VIBES 0..95, MARIMBA 96..127), CC 80 the Rhodes types; a program change loads a
     preset, which may be any engine ("preset": the guard lets such an entry change with any engine)"""
     cur, out = "rhodes", set()
     if script is None:

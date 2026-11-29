@@ -108,7 +108,7 @@ def n_types():
 
 def type_cc(t):
     """the CC value selecting TYPE t on the CC that type_ccnum(t) names: CC 80 (by 32) for the Rhodes types 0..3 as
-    before, CC 79 for the bar types (frodhes.c midi_cc, params.c TYPE_CC79): VIBES 0..95, MARIMBA 96..127; VIBES is
+    before, CC 79 for the bar types (bark-ep.c midi_cc, params.c TYPE_CC79): VIBES 0..95, MARIMBA 96..127; VIBES is
     sent as 64 (its 0.9.3 value), MARIMBA as 127"""
     if t < 4:
         return t * 32 + 8
@@ -120,7 +120,7 @@ def type_ccnum(t):
 
 
 def drv_cc(x):
-    """the CC 84 value that selects drive TYPE x (params.c DRV_CC84, frodhes.c midi_cc: a band table, the CC 79 way):
+    """the CC 84 value that selects drive TYPE x (params.c DRV_CC84, bark-ep.c midi_cc: a band table, the CC 79 way):
     OFF 0, FDRV 127 (as off / on before), any other TYPE the middle of its band"""
     import re
     src = open(os.path.join(ROOT, "firmware", "src", "params.c")).read()
@@ -1579,7 +1579,7 @@ def presets(r, rep):
 MISMATCH_DB = 1.0              # USB (left) vs jack: a level change both must agree on
 JUMP_LU = 1.5                  # an effect switched on at its default settings: loudness step flagged above this
 VIBES_CC79 = 0                 # CC 79 = 0: TYPE VIBES (the first bar type's band starts at 0)
-MARIMBA_CC79 = 127             # CC 79 96..127: TYPE MARIMBA (frodhes.c midi_cc; tools/marimba_scan.py CC79)
+MARIMBA_CC79 = 127             # CC 79 96..127: TYPE MARIMBA (bark-ep.c midi_cc; tools/marimba_scan.py CC79)
 ENGINE = "vibes"               # the bar TYPE the device suites play: set per suite by vibes_main (marimba_* suites)
 RESET_S, TAKE_S = 1.2, 0.3     # the time estimate: a reset (CCs, settle, wait_silence) and a take's stream overhead
 VTESTS = {}

@@ -2,7 +2,7 @@
 """Gate B (IMPLEMENTATION-v3 S18, check C7): the C engine, run on the host, must match the float golden model
 (tools/rhodes_model.py) note for note: residual energy <= -60 dB of the signal.
 
-Each case plays one note over USB-MIDI into the host build of the firmware (build/host/frodhes) and the same note
+Each case plays one note over USB-MIDI into the host build of the firmware (build/host/bark-ep) and the same note
 through the golden model with the same generated parameters (docs/model/data/rhodes_spec.json). The host build here
 has -DRH_NO_S4: S4 (amplitude -> pitch in the bass, rhodes.c rh_s4_e) is a deliberate nonlinearity the golden model
 does not have (it moves keys 21-47 a few cents at the strike: -25 dB residual at key 28 v100); tests/py/
@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import dry_dist  # noqa: E402
 import rhodes_model as gm  # noqa: E402
 
-BIN = os.path.join(ROOT, "build", "gate_b", "frodhes")   # the host build without S4 (exe())
+BIN = os.path.join(ROOT, "build", "gate_b", "bark-ep")   # the host build without S4 (exe())
 SPEC = json.load(open(os.path.join(ROOT, "docs", "model", "data", "rhodes_spec.json")))
 KEYS = {k["midi"]: k for k in SPEC["keys"]}
 
@@ -37,7 +37,7 @@ def exe():
         subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', "-DRH_NO_S4",
                         "-DRH_NO_DRV_MK", "-DRH_NO_DYN", "-DRH_NO_HD", "-DRH_NO_TOP", "-DRH_ATK_A=0u",   # (0.9.10: the output-gain stages, the attack lift and the glide)
                         "-I" + os.path.join(ROOT, "firmware", "src"), "-I" + os.path.join(ROOT, "firmware", "gen"),
-                        "-o", p, os.path.join(ROOT, "firmware", "src", "frodhes.c"), "-lm"], check=True)
+                        "-o", p, os.path.join(ROOT, "firmware", "src", "bark-ep.c"), "-lm"], check=True)
     return hostrun.once(BIN, make)
 
 
@@ -82,7 +82,7 @@ def residual_db(c, g):
 
 @pytest.fixture(scope="module", autouse=True)
 def host_build():
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
 
 
 @pytest.mark.parametrize("note,vel", [(28, 100), (45, 64), (52, 100), (55, 100), (57, 100), (60, 100), (69, 127),

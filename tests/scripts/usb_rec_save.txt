@@ -1,4 +1,4 @@
-# The automatic settings save goes while a computer reads the USB audio, as without a stream (frodhes.c): the HAL
+# The automatic settings save goes while a computer reads the USB audio, as without a stream (bark-ep.c): the HAL
 # splits the flash erase / program into slices of ~0.5 ms with the interrupts off (fm1_flash.h fl_split_op), so the
 # stream is not disturbed and no recording rule holds the save back. 2 s after the last setup change (here USB VOL,
 # CC 114; a sound change saves nothing: tests/scripts/autosave_setup.txt), once silent.

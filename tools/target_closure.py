@@ -10,11 +10,11 @@ the table in private/plans/05-move-implementation.md section 3.3 cannot go stale
 A file in more than one target's closure is shared code: a change to it is classified by the plan's section 3.5
 (S-DSP, S-APP, ...). A file in none (tools/, tests/ but tests/host.c, the CI) affects the host tier only.
 
- fm1    ./build.sh: frodhes.c and the loader with the build's defines, the startup, the link scripts, the packaging
+ fm1    ./build.sh: bark-ep.c and the loader with the build's defines, the startup, the link scripts, the packaging
  smk    ./build.sh --board smk37: the same with BOARD_SMK37=1 FR_VOICES=10u
- host   make test: frodhes.c with DINGHY_HOST (platform.c -> tests/host.c), the Makefile, the test scripts
+ host   make test: bark-ep.c with DINGHY_HOST (platform.c -> tests/host.c), the Makefile, the test scripts
  web    web/build.sh: DINGHY_HOST DINGHY_WEB (platform.c -> web/web_hal.c), the page
- move   make move: move/move_plugin.c (or, until it exists, frodhes.c) with DINGHY_HOST DINGHY_WEB DINGHY_MOVE
+ move   make move: move/move_plugin.c (or, until it exists, bark-ep.c) with DINGHY_HOST DINGHY_WEB DINGHY_MOVE
         FR_VOICES=16u, and everything under move/
  hq     what the Move compiles with FR_HQ=1 and not without it, and firmware/src/hq/, firmware/gen/hq/
  docs   README.md, docs/, the other *.md at the top, and the sources the doc tests and the screenshots read
@@ -81,7 +81,7 @@ def doc_sources():
 
 def closures():
     """target -> the set of files (relative to ROOT)"""
-    fw = "firmware/src/frodhes.c"
+    fw = "firmware/src/bark-ep.c"
     ldr = "firmware/loader/loader.c"
     c = {}
     c["fm1"] = run_m(fw, INC + APP) | run_m(ldr, ["-Ifirmware/hal", "-Ifirmware/src"]) | existing(FIRMWARE_FILES)

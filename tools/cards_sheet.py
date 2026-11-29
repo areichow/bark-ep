@@ -45,7 +45,7 @@ def font(px):
 def host(px, breathe=1):
     b = os.path.join(ROOT, "build", "host", f"frodhes_v{px}" + ("" if breathe else "_tight"))
     subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", "-DAPP_VER=\"dev\"", f"-DUI_VAL_PX={px}",
-                    f"-DUI_BREATHE={breathe}", "-Ifirmware/src", "-Ifirmware/gen", "-o", b, "firmware/src/frodhes.c",
+                    f"-DUI_BREATHE={breathe}", "-Ifirmware/src", "-Ifirmware/gen", "-o", b, "firmware/src/bark-ep.c",
                     "-lm"], cwd=ROOT, check=True)
     return b
 
@@ -98,7 +98,7 @@ def fill(dst):
     for i, (t, defs) in enumerate(FILLS):
         b = os.path.join(ROOT, "build", "host", f"frodhes_fill{i}")
         subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", "-DAPP_VER=\"dev\""] + defs +
-                       ["-Ifirmware/src", "-Ifirmware/gen", "-o", b, "firmware/src/frodhes.c", "-lm"], cwd=ROOT, check=True)
+                       ["-Ifirmware/src", "-Ifirmware/gen", "-o", b, "firmware/src/bark-ep.c", "-lm"], cwd=ROOT, check=True)
         out = os.path.join(ROOT, "build", "design", f"fill{i}")
         subprocess.run([sys.executable, os.path.join(ROOT, "tools", "manual_shots.py"), "--cards", "3", "--out", out],
                        check=True, capture_output=True, env=dict(os.environ, FRODHES_HOST_BIN=b))

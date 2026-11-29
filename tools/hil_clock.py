@@ -140,7 +140,7 @@ def _src(name):
 
 
 def cc_for(param, idx):
-    """(cc, value) selecting index idx of params.c's P_<param> (frodhes.c midi_cc: index = v * (hi + 1) >> 7)"""
+    """(cc, value) selecting index idx of params.c's P_<param> (bark-ep.c midi_cc: index = v * (hi + 1) >> 7)"""
     m = re.search(r'\[P_%s\] = \{"[^"]*", (\d+), \d+, F_\w+, (\d+)' % param, _src("params.c"))
     hi, cc = int(m.group(1)), int(m.group(2))
     v = min(127, (idx * 128 + 64) // (hi + 1))

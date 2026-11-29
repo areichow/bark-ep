@@ -11,7 +11,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 def test_web_sources_compile():
     cmd = [os.environ.get("CC", "cc"), "-fsyntax-only", "-DDINGHY_HOST", "-DDINGHY_WEB", "-DHOST_SAVE_MS=1u",
            '-DAPP_VER="dev"', "-Itests/web_stub", "-Ifirmware/src", "-Ifirmware/gen", "-Wno-unused-function",
-           "-Wno-unused-variable", "-Wno-macro-redefined", "firmware/src/frodhes.c"]
+           "-Wno-unused-variable", "-Wno-macro-redefined", "firmware/src/bark-ep.c"]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-2000:]
 
@@ -26,12 +26,12 @@ def build_sh_defs():
 
 def test_web_is_the_two_core_image():
     """2026-11-15 (the user): the emulator plays the FM-1's package, the two-core image (14 voices, the full-rate
-    reverb): web/build.sh builds FR_C1 + FR_C1_LAT, and frodhes.c allows it; the sources compile with those flags"""
+    reverb): web/build.sh builds FR_C1 + FR_C1_LAT, and bark-ep.c allows it; the sources compile with those flags"""
     d = build_sh_defs()
     assert "-DFR_C1=1" in d and "-DFR_C1_LAT=1" in d and "-DDINGHY_WEB" in d, d
     cmd = [os.environ.get("CC", "cc"), "-fsyntax-only", *[x for x in d if not x.startswith("-DAPP_VER")],
            "-DHOST_SAVE_MS=1u", '-DAPP_VER="dev"', "-Itests/web_stub", "-Ifirmware/src", "-Ifirmware/gen",
-           "-Wno-unused-function", "-Wno-unused-variable", "-Wno-macro-redefined", "firmware/src/frodhes.c"]
+           "-Wno-unused-function", "-Wno-unused-variable", "-Wno-macro-redefined", "firmware/src/bark-ep.c"]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-2000:]
 

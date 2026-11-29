@@ -7,7 +7,7 @@
  * configuration walked descriptor by descriptor (each bLength, the sum = wTotalLength = sizeof = CFG_LEN, the
  * interface count), the MIDI streaming jacks (four, the embedded pair tied to the bulk endpoints, iJack the product
  * string in the app and 0 in the loader), every string (bLength = its size, type 3, UTF-16LE, the language 0x0409) and
- * every index the descriptors name resolves. The app: "Hügelton Instruments" / "Frodhes FM-1" ("Frodhes SMK-37 Pro"
+ * every index the descriptors name resolves. The app: "Hügelton Instruments" / "Bark-EP FM-1" ("Bark-EP SMK-37 Pro"
  * ...: the model in the name since 0.9.7, GitHub #21; "Frodhes" 0x0005 in 0.9.5-0.9.6); the loader: "Felucca
  * Update", its descriptors as before the PID change (iJack 0, PID 0x0002).
  *
@@ -64,7 +64,7 @@ int main(void)
     const char *want_prod = WANT_PROD;
 #else
     const unsigned want_pid = 0x0006, want_ijack = 2;     /* the FM-1 */
-    const char *want_prod = "Frodhes FM-1";
+    const char *want_prod = "Bark-EP FM-1";
 #endif
 
     CHECK(get_desc(0x0100, &dd, &dl), "no device descriptor");

@@ -83,9 +83,7 @@ def test_mix_sweep_does_not_zipper(what, setup, cc_n):
     assert z < 1.5, f"{what} MIX sweep: largest jump {z:.2f}x the statics'"
 
 
-COLOR_ACC = [0xE3C1, 0xFD0E, 0xFC50, 0xFCB5, 0xFCB9, 0xFCDC, 0xFCFF, 0xED1F, 0xDD1F, 0xC53F, 0xACFF, 0x94FF, 0x957F,
-             0x8E1F, 0x8EFF, 0x8FBE, 0x8F9B, 0x8777, 0x8774, 0x8790, 0x9F90, 0xB7AF, 0xD7AF, 0xF7CF, 0xFF0F, 0xFE2F,
-             0xF8C3]                                   # ui.c COLOR_ACC
+COLOR_ACC = [0xF1C9, 0xF6F8, 0x6F96, 0xF624, 0x6BDF, 0xFA53, 0xAD33, 0xF2C4]   # ui.c COLOR_ACC
 
 
 def rgb565(r, g, b):
@@ -111,7 +109,7 @@ def count(im, c):
 
 
 def test_mix_card_on_every_palette():
-    """per palette: DISPLAY's COLOR one step on, HOME, 7 SELECT detents to DRIVE, DRIVE MIX 32 then 96"""
+    """per palette: DISPLAY's COLOR one step on, HOME, 9 SELECT detents to DRIVE, DRIVE MIX 32 then 96"""
     import test_ui_meters as M
     ls, t, shots = [cc(100, 84, 127), cc(100, 81, 60)], 300, []
     for i in range(len(COLOR_ACC)):
@@ -121,8 +119,8 @@ def test_mix_card_on_every_palette():
             ls.append(f"{t} turn 2 1")
         ls.append(f"{t + 100} btn 8")
         t += 200
-        ls += [f"{t + 20 * k} turn 0 1" for k in range(7)]
-        t += 200
+        ls += [f"{t + 20 * k} turn 0 1" for k in range(9)]
+        t += 240
         ls += [f"{t} expect state page DRIVE", cc(t, 83, 32), f"{t + 400} shot", cc(t + 450, 83, 96), f"{t + 850} shot"]
         shots.append((i, t + 400, t + 850))
         ls.append(f"{t + 900} btn 8")

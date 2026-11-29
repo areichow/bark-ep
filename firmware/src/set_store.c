@@ -9,7 +9,7 @@
  *   +12+n [seq][~seq]                               programmed with the data, before the header
  *
  * The load takes the valid sector with the newer seq (serial order: the 32-bit wrap is fine; equal: A); a record of
- * another n is not this one (0.9.5's 256 bytes: settings_load_old reads them, once, for the migration; frodhes.c). A
+ * another n is not this one (0.9.5's 256 bytes: settings_load_old reads them, once, for the migration; bark-ep.c). A
  * valid record without a seq (0.9.4's, the tail erased) counts as seq 0. SETTINGS_B unset: B is A, one sector. Needs
  * crc32, area_load, st_read, fl_op_start / fl_op_poll, fm1_wdt_feed, flash_ok */
 #include "fr_cold.h"   /* FR_COLD (the cold code: minsize on the firmware) */
@@ -58,7 +58,7 @@ FR_COLD static int settings_load(void *p, uint32_t n)
     return 0;
 }
 #ifdef OLD_SET_A
-/* the settings before 0.9.6 (OLD_SET_A / B, 256 bytes, no tail), once, at the first boot (frodhes.c): the next save
+/* the settings before 0.9.6 (OLD_SET_A / B, 256 bytes, no tail), once, at the first boot (bark-ep.c): the next save
  * goes to the sector other than the one it came from (on the FM-1 the same pair: its newest copy stays) */
 FR_COLD static int settings_load_old(void *p, uint32_t n)
 {
@@ -68,7 +68,7 @@ FR_COLD static int settings_load_old(void *p, uint32_t n)
     return 0;
 }
 /* an id of what is at a place before 0.9.6 (its data's crc and its seq; never 0, 0 is "nothing there"): the record
- * keeps the ids it has taken in (frodhes.c st_old_scan), so a later 0.9.5 save there is told from what was taken */
+ * keeps the ids it has taken in (bark-ep.c st_old_scan), so a later 0.9.5 save there is told from what was taken */
 FR_COLD static __attribute__((unused)) uint32_t st_id(uint32_t crc, uint32_t seq)
 {
     uint32_t v = crc ^ (seq * 0x9E3779B1u);

@@ -25,7 +25,7 @@ import wave
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 FS = 44100
 TYPES = ["STAGE77", "SUITCASE", "FELT", "DYNO"]          # CC 80 = index * 32
 TYPE_KEYS = (48, 72, 84)                                   # C3, C5, C6
@@ -148,7 +148,7 @@ def main():
     if a.bin:
         BIN = os.path.abspath(a.bin)
     else:
-        subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+        subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
     R = measure(a.out)
     B = json.load(open(os.path.join(a.compare, "report.json"))) if a.compare else None
     txt = report(R, B)

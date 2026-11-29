@@ -4,7 +4,7 @@
 step every 20 ms) under a held chord whose tail rings, measured against static renders of the same control. Host
 build only (tests/host.c renders the firmware's own code); tests/py/test_control_sweep.py runs it in `make pytest`.
 
-    python3 tools/control_sweep.py [NAME ...] [--bin build/host/frodhes] [-j 2] [--json FILE]
+    python3 tools/control_sweep.py [NAME ...] [--bin build/host/bark-ep] [-j 2] [--json FILE]
 
 NAME selects cases by substring (none: all). It prints one row per case: every check's value, its limit, and OK /
 FLAG. The checks (each against static renders at 0, 32, 64, 96 and 127, or at an enum's band centres):
@@ -77,7 +77,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 CACHE = os.path.join(ROOT, "build", "host", "ctl_sweep")
 FS = 44100
 CHORD = [48, 64, 67, 69, 72]
@@ -103,7 +103,7 @@ ENGINE = {"rhodes": [], "vibes": [(79, 0), (47, 0)], "marimba": [(79, 127)]}   #
 
 
 def bands(hi):
-    """the CC values at the band centres of an enum 0..hi (frodhes.c midi_cc: x = v * (hi + 1) >> 7)"""
+    """the CC values at the band centres of an enum 0..hi (bark-ep.c midi_cc: x = v * (hi + 1) >> 7)"""
     return [min(127, (k * 128 + 64) // (hi + 1)) for k in range(hi + 1)]
 
 
@@ -659,7 +659,7 @@ def main():
     ap.add_argument("--json")
     a = ap.parse_args()
     if not os.path.exists(a.bin):
-        subprocess.run(["make", "-s", "-C", ROOT, "build/host/frodhes"], check=True)
+        subprocess.run(["make", "-s", "-C", ROOT, "build/host/bark-ep"], check=True)
     cs = [c for c in CASES if not a.names or any(n in c.name for n in a.names)]
     with ThreadPoolExecutor(a.j) as ex:
         res = list(ex.map(lambda c: (c, measure(c, a.bin)), cs))

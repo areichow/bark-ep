@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Frodhes as an Akai MPC plugin (docs/MPC.md): the desktop plugin's engine (plugin/src/bridge.c over the slots of
- * plugin/src/engine_unit.c, the app firmware/src/frodhes.c unchanged) behind the MPC Plugin SDK's VST 2.4 framework
+ * plugin/src/engine_unit.c, the app firmware/src/bark-ep.c unchanged) behind the MPC Plugin SDK's VST 2.4 framework
  * (mpc/sdk/mpc_plugin.h, class mpc::Plugin). Nothing of the engine is forked: this file is what
- * plugin/src/frodhes_clap.c is for CLAP, without the window (the MPC draws its own pages from
+ * plugin/src/bark-ep_clap.c is for CLAP, without the window (the MPC draws its own pages from
  * "Plugin Skins": mpc/skins/, drawn by mpc/tools/make_skin.py).
  *
  *   audio        no input, one stereo output; 44.1 kHz on the MPC (the bridge's own rate: its samples as they are),
@@ -59,8 +59,8 @@ int versionNumber()
 mpc::PluginInfo makeInfo()
 {
     mpc::PluginInfo info;
-    info.name = "Frodhes-Bark";
-    info.vendor = "Frodhes-Bark";                    /* distinct from stock Frodhes so both can coexist */
+    info.name = "Bark EP";
+    info.vendor = "Bark EP";                    /* distinct from stock Frodhes so both can coexist */
     info.uniqueId = MPC_FOURCC('F', 'r', 'd', 'B');  /* = mpc/plugin.json "uid" */
     info.version = versionNumber();
     info.isInstrument = true;
@@ -243,7 +243,7 @@ private:
                id == FRP_ID_SUSTAIN ? s.sustain : id == FRP_ID_VRESP ? s.vresp :
                id == FRP_ID_VCURVE ? s.vcurve : s.bypass;
     }
-    /* the app's own changes into the host's values (frodhes_clap.c p_out: a value that moved and is not what the host
+    /* the app's own changes into the host's values (bark-ep_clap.c p_out: a value that moved and is not what the host
      * last wrote); while forcing (after a state or a program), every value the app holds */
     void echo(bool forcing)
     {

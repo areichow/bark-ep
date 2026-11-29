@@ -1,24 +1,28 @@
-# Frodhes: user manual
+# Bark EP: user manual
 
 **A physically modelled electric piano, vibraphone and marimba for the M-VAVE FM-1, the Ableton Move, the Akai MPC
-and your computer.**
+and your computer — featuring calibrated Rhodes bark, Wurlitzer 140B & 200A electrostatic reed models, studio stereo
+effects and a 6-point velocity curve editor.**
 
-Frodhes is free firmware that turns the M-VAVE FM-1 into an electric piano, a vibraphone and a marimba. Every note
+Bark EP (forked from [Frodhes](https://github.com/leonardoMirabal/frodhes)) is free firmware that turns the M-VAVE FM-1 into six electric pianos, a vibraphone and a marimba. Every note
 is computed live from the physics of the instrument: no recordings are played back. Around the instrument is a stage
-effects chain (compressor, EQ, drive, filter, tremolo or wah, phaser, chorus, delay, reverb), and for playing there
-are chords, an arpeggiator, a pattern recorder, scales and tap tempo.
+effects chain (compressor, EQ, drive, filter, tremolo or wah, stereo phaser, true-stereo chorus, stereo ping-pong delay,
+reverb), and for playing there are chords, an arpeggiator, a pattern recorder, scales, tap tempo, a 6-point velocity
+curve editor and black-key velocity compensation.
 
-On the electric piano, the hammer strikes a tine, the tine rings against its tonebar, and a magnetic pickup turns the
-motion into sound. As on a real instrument, no two keys are quite the same: each one rings a little longer or
-shorter and a little louder or softer than its neighbours, and every key stays exactly in tune. A held note from E2
-to C6 has the tine's slow whirl: its level wobbles gently, about 2 dB, once or twice a second. Struck hard, the bass
-goes a touch sharp and settles as it rings. The vibraphone and the marimba are computed the same way (section 5).
+On the Rhodes electric pianos, the hammer strikes a tine, the tine rings against its tonebar, and a magnetic pickup turns
+the motion into sound. On the **Wurlitzer 140B & 200A** models, a hammer strikes a flat steel reed vibrating inside an
+electrostatic comb pickup, producing the Wurlitzer's natural reed bark, negative bass attack pitch dip, and solid-state
+preamp punch. As on a real instrument, no two keys are quite the same: each one rings a little longer or shorter and a
+little louder or softer than its neighbours, and every key stays exactly in tune. A held Rhodes note from E2 to C6 has
+the tine's slow whirl: its level wobbles gently, about 2 dB, once or twice a second. Struck hard, the Rhodes bass goes
+a touch sharp and settles as it rings. The vibraphone and the marimba are computed the same way (section 5).
 
-Frodhes is an independent open-source project, not affiliated with or endorsed by M-VAVE,
-the Rhodes or Fender trademark owners or any instrument maker. It comes with no warranty: install it at your own risk. The original
+Bark EP is an independent open-source project, not affiliated with or endorsed by M-VAVE,
+the Rhodes, Wurlitzer or Fender trademark owners or any instrument maker. It comes with no warranty: install it at your own risk. The original
 firmware can always be put back ([how](#going-back-to-the-original-firmware)). See [LICENSING.md](../LICENSING.md).
 
-![The FRODHES page: TYPE (here BELL DYNO), TONE and BELL](manual/img/piano.png?v=d41944c5)
+![The BARK EP page: TYPE (here BELL DYNO), TONE and BELL](manual/img/piano.png?v=361f5df2)
 
 ## Contents
 
@@ -50,12 +54,12 @@ firmware can always be put back ([how](#going-back-to-the-original-firmware)). S
 You need the FM-1, a USB cable and a computer with Chrome or Edge.
 
 1. Connect the FM-1 to the computer with USB.
-2. Open [the emulator page](https://leonardomirabal.github.io/frodhes/#install) and go to **Install on your FM-1 or
+2. Open [the emulator page](https://areichow.github.io/bark-ep/#install) and go to **Install on your FM-1 or
    SMK-37**.
 3. Press **Find my FM-1 or SMK-37**. When the browser asks, allow MIDI with SysEx.
 4. Press the install button that appears. The page fetches the latest release's package for your model, shows its
    version and sha256, and checks both before it writes anything.
-5. Keep the FM-1 connected until the page says **Done**. The FM-1 restarts into Frodhes. If it does not, switch it
+5. Keep the FM-1 connected until the page says **Done**. The FM-1 restarts into Bark EP. If it does not, switch it
    off and on.
 
 While it installs, the FM-1 shows **WRITING** and a bar with the percent. Do not switch it off. If an install is cut
@@ -65,20 +69,18 @@ until you install again: connect it and open the page, which offers **Resume the
 Safari and Firefox cannot install, because they cannot send SysEx. Use Chrome or Edge, or the terminal installer
 (see [Updating](#updating)). An SMK-37: see [SMK37.md](SMK37.md).
 
-**Both cores.** Frodhes uses both of the FM-1's processor cores: the voices run on one and the effects on the
+**Both cores.** Bark EP uses both of the FM-1's processor cores: the voices run on one and the effects on the
 other. That gives 14 voices on every instrument, the reverb types at the full sample rate (as on the Move), and a
-quick answer to a note: about 6.5 ms from a MIDI note to the headphone jack. `frodhes.fwsc` is the FM-1's only
-package. (0.9.10 and 0.9.11 also had a one-core package with 10 voices; installing `frodhes.fwsc` replaces it, and
-your settings, presets and pattern stay.)
+quick answer to a note: about 6.5 ms from a MIDI note to the headphone jack. [`bark-ep.fwsc`](https://github.com/areichow/bark-ep/releases/latest/download/bark-ep.fwsc) (also published as `bark-ep-<version>-c1.fwsc` on GitHub releases) is the FM-1's package, using permanent identity `FM-1_1968`; installing it preserves your existing settings, user presets (including migrating from 19-preset Frodhes banks) and pattern.
 
 **On a computer.** The same engine runs as a plugin in music software (CLAP, VST3, Audio Unit) on macOS, Windows and
 Linux: [PLUGIN.md](PLUGIN.md#packages).
 
 ### Your first sound
 
-<img src="manual/img/splash.png?v=86b49529" alt="The start screen: FRODHES, ELECTRIC PIANO + VIBES + MARIMBA" width="240" align="right">
+<img src="manual/img/splash.png?v=004125c9" alt="The start screen: Bark EP Tine and Comb logo, BARK EP, ELECTRIC PIANO + VIBES + MARIMBA" width="240" align="right">
 
-Frodhes starts with its own screen: the name, its three instruments and the version installed. After a moment, or
+Bark EP starts with its animated start screen: the Diagonal Chevron Shield (tine &amp; comb crest), **BARK EP**, its three instrument families and the version installed. After a moment, or
 as soon as you touch a button or a knob, it opens the **PERFORM** page. Play the keys: the first time, you hear
 **F01 STAGE 77**, a stage electric piano.
 
@@ -95,10 +97,10 @@ The screen shows one page with four cards. **K1-K4** always change the four card
 - Turn **SELECT** to go to the next or previous page. The page name is at top left, its place in the order at top
   right.
 - Turn a knob quickly to move in bigger steps; turn it slowly for fine steps.
-- The buttons jump to pages: **HOME** to PERFORM (press again for the FRODHES page), **EDIT** to CHORD, **ENV** to
+- The buttons jump to pages: **HOME** to PERFORM (press again for the BARK EP page), **EDIT** to CHORD, **ENV** to
   PHASER, **LFO** to TREM/WAH, **SEL** to DELAY, **ARP** to ARPEGGIO, **SEQ** to SEQUENCER, **GLO** to TEMPO and
   the setup pages. On its own page, the button switches that effect or tool on and off.
-- **ALGORITHM** changes the instrument (TYPE) from any page: four electric pianos, VIBES and MARIMBA.
+- **ALGORITHM** changes the instrument (TYPE) from any page: six electric pianos (`STAGE 77`, `SUITCASE`, `EARLY FELT`, `BELL DYNO`, `WURLI 140B`, `WURLI 200A`), `VIBES` and `MARIMBA`.
 - **FX** switches all effects but the compressor off and on, to compare with the dry instrument.
 
 On PERFORM the four knobs are DRIVE, FILTER, DELAY and REVERB. Turning one up switches that effect on. You can put
@@ -106,7 +108,7 @@ other controls on these knobs on the ASSIGN page.
 
 ### Presets
 
-Turn **PRESETS** to browse. **F01-F19** are the factory sounds; **U01-U16** are your own. A preset loads when you
+Turn **PRESETS** to browse. **F01-F31** are the factory sounds (including F20–F31 Wurlitzer 200A &amp; 140B presets); **U01-U16** are your own. A preset loads when you
 stop turning.
 
 Loaded one by mistake? Hold **SAVE** for a moment to go back to the sound you had. Hold it again to return.
@@ -123,17 +125,17 @@ A preset you had just turned to when you pressed SAVE the first time does not lo
 saved (or, after HOME, the sound you had) keeps playing.
 
 The bottom line shows **SAVING...** until the sound has died away, then **SAVED**. Settings such as the MIDI
-channel, the tempo and the display are kept by themselves: let the FM-1 rest silent for two seconds before you
+channel, the velocity curve, black-key velocity offset, the tempo and the display theme are kept by themselves: let the FM-1 rest silent for two seconds before you
 switch it off.
 
 ### How do I ...
 
-- Play softer or harder: KEY VEL and TOUCH for the FM-1's keys, RESPONSE for the sound ([the velocity page](#voice-33-velocity)).
-- Change the instrument's character: the [VOICE pages](#voice-13-and-23), right after the FRODHES page.
+- Play softer or harder: KEY VEL and TOUCH for the FM-1's keys, RESPONSE for the sound ([the velocity page](#voice-33-velocity)), plus the 6-point velocity curve ([VELOCITY](#velocity)) and black-key velocity compensation ([KEY OFFSET](#key-offset)).
+- Change the instrument's character: the [VOICE pages](#voice-13-and-23), right after the BARK EP page.
 - Shape the tone: the [EQ](#eq) page. Add grit: the [DRIVE](#drive) page.
 - Make a pattern vary from pass to pass: CHANCE on the [SEQUENCER 2](#sequencer-2) page.
 - Sync to a computer or a drum machine: MIDI clock, [section 8](#8-tempo-and-sync).
-- Record into a computer: choose **Frodhes FM-1** as the audio input in your recording software.
+- Record into a computer: choose **Bark-EP FM-1** as the audio input in your recording software.
 - Use a sustain pedal: send CC 64 over MIDI ([section 10](#10-sustain-and-polyphony)).
 - Get back to the dry sound: **FX** ([section 7](#7-effects-on-and-off)).
 - Fix a problem: [section 13](#13-if-something-goes-wrong).
@@ -146,12 +148,11 @@ are kept. The factory presets can change from one version to the next; a user pr
 From a terminal, with the installer in this repository (it needs `pip install mido python-rtmidi`):
 
 ```sh
-python3 tools/fm1_install.py frodhes.fwsc
+python3 tools/fm1_install.py bark-ep.fwsc
 ```
 
-Download [`frodhes.fwsc`](https://github.com/leonardoMirabal/frodhes/releases/latest/download/frodhes.fwsc) first:
-that link always gives the latest release. Use the installer as it is in this repository now: an old copy may not
-find an FM-1 that runs Frodhes.
+Download [`bark-ep.fwsc`](https://github.com/areichow/bark-ep/releases/latest/download/bark-ep.fwsc) (or the versioned `bark-ep-<version>-c1.fwsc` from [releases/latest](https://github.com/areichow/bark-ep/releases/latest)) first:
+that link always gives the latest release. Use the installer as it is in this repository now.
 
 ### Going back to the original firmware
 
@@ -162,46 +163,46 @@ m-vave.com. If the original firmware behaves oddly afterwards, use its own Syste
 
 The screen shows **one page at a time**, with **four cards**, one per knob, drawn as rows from K1 at the top to K4
 at the bottom: **K1–K4 always turn the four cards you see**. Under the top line, the page's name is on the left in
-amber and its place in the SELECT order on the right (3/27). Turn **SELECT** to move between pages, or press a
+the active accent colour (Stage Red by default) and its place in the SELECT order on the right (3/29). Turn **SELECT** to move between pages, or press a
 page's button to jump straight there. The pages, in SELECT order:
 
-PERFORM · FRODHES (main) · VOICE 1/3 · VOICE 2/3 · VOICE 3/3 · COMPRESSOR · EQ · DRIVE · FILTER · TREM/WAH · PHASER · CHORUS ·
+PERFORM · BARK EP (main) · VOICE 1/3 · VOICE 2/3 · VOICE 3/3 · VELOCITY · KEY OFFSET · COMPRESSOR · EQ · DRIVE · FILTER · TREM/WAH · PHASER · CHORUS ·
 DELAY · REVERB · REVERB 2 · TEMPO · SCALE · CHORD · ARPEGGIO · LFO · SEQUENCER · SEQUENCER 2 · ASSIGN · SETUP · MIDI ·
 DISPLAY · DISPLAY 2
 
 **The VOICE pages belong to the instrument.** Each TYPE brings its own controls, four to a page: the electric piano
-types have two (VOICE 1/3: TONE, BARK, BELL, HAMMER; VOICE 2/3: DECAY, RELEASE, NOISE, TUNE), VIBES three
+types (Rhodes and Wurlitzer) have two (VOICE 1/3: TONE, BARK, BELL, HAMMER; VOICE 2/3: DECAY, RELEASE, NOISE, TUNE), VIBES three
 (VOICE 1/4: STRIKE, MALLET, TUBE, WEIGHT; 2/4: RING, DAMPER, NOISE, TUNE; 3/4: the motor), MARIMBA two (VOICE 1/3:
 STRIKE, MALLET, TUBE, WEIGHT; 2/3: RING, MUTE, NOISE, TUNE). The last VOICE page is the same on every TYPE: the
-[velocity page](#voice-33-velocity) (RESPONSE, TOUCH, KEY VEL). SELECT walks them in order; changing the TYPE
+[velocity page](#voice-33-velocity) (RESPONSE, TOUCH, KEY VEL), followed by the global [VELOCITY](#velocity) curve editor and [KEY OFFSET](#key-offset) pages. SELECT walks them in order; changing the TYPE
 changes the pages with it.
 
 **Reading a card.** Each card shows its knob (K1–K4, small), the control's name, and its value on the right in large
 figures, every value the same size and ending at the same place. Most values have their unit beside them in small
 letters (Hz, kHz, ms, s, dB, c for cents, %); the EQ's cards show the number only. What is drawn behind the value tells you at a glance what kind of control it is:
 
-- **An amount** (DEPTH, MIX, a time, a frequency ...): the card is a fader. It fills with warm amber from the left up
-  to the value, with a bright amber edge where the fill ends (the edge stops short of the letters, so it never cuts a
+- **An amount** (DEPTH, MIX, a time, a frequency ...): the card is a fader. It fills in a deeper shade of the accent colour from the left up
+  to the value, with a bright accent edge where the fill ends (the edge stops short of the letters, so it never cuts a
   number): empty at 0, full at the top.
 - **A MIX** (DELAY MIX, DRIVE MIX, REVERB MIX): a fader in two colours, split by a thin grey line at the middle (64).
   Up to the line it fills in the accent colour (the dry sound whole, the effect coming in); past it, in the accent's
   opposite colour (the effect whole, the dry going out). The card reads **DRY** at 0, **50/50** at 64 and **WET** at
   127, and shows the bar alone in between.
 - **A selector** (TYPE, EFFECT DIG / ANA / TAPE, a filter type, a note value, a scale, a chord type ...): the card is cut
-  into one block per option, and the blocks light up to the option it is on, each with a small cap at its foot (amber
-  lit, grey not); the option is written out in full (**STAGE 77**, **LP18**, **1/16**). An option called OFF lights no
+  into one block per option, and the blocks light up to the option it is on, each with a small cap at its foot (accent
+  lit, grey not); the option is written out in full (**STAGE 77**, **WURLI 200A**, **LP18**, **1/16**). An option called OFF lights no
   block. With more than 16 options (MIDI CHANNEL, ASSIGN) only the caps are drawn, as a ruler. A rate or a time synced
   to the tempo is a selector too: its note value.
-- **A switch** (ON / OFF: an effect on its page, the motor, TRS IN): a round light before the word, amber when ON, an
+- **A switch** (ON / OFF: an effect on its page, the motor, TRS IN): a round light before the word, accent colour when ON, an
   empty ring when OFF.
 - **A knob with named spots** (the bar instruments' STRIKE: CENTRE, L/3, EDGE; MALLET on VIBES: SOFT, YARN, CORD,
   RUBBER, on MARIMBA: SOFT, MED, HARD, RUBBER): a fader, with the name when the knob is on one, else the number
   between two of them.
 
-A few names too long for their card are written shorter, in the same large letters: on ASSIGN **TRM/WAH**, **TRM
+A few names too long for their card are written shorter, in the same large letters: on TYPE **W140** (`WURLI 140B`) and **W200** (`WURLI 200A`), and on ASSIGN **TRM/WAH**, **TRM
 RATE**, **TRM SHP**, **PHA SPD**, **PHA FDBK**, **CHO SPD**, **DLY FDBK**, **CMP GAIN** (the compressor's make-up).
 
-**The card you are turning** gets a thin amber frame and its name turns amber (white where it sits on the fill), for about a second after you stop.
+**The card you are turning** gets a thin frame and its name turns to the accent colour (white where it sits on the fill), for about a second after you stop.
 The numbers are rounded to what fits on the card (1.486 s shows 1.5 s, +11.8 dB shows +12 dB).
 
 The top line shows the preset, the octave (O+1, O−2...), **SUS** while the sustain is held, **BYP** while the effects
@@ -216,10 +217,10 @@ preset or switch an effect it briefly shows what happened, in large letters.
 | --- | --- |
 | **SELECT** (knob) | Next / previous page |
 | **K1 K2 K3 K4** | The four cards on the current page |
-| **ALGORITHM** (knob) | The TYPE (the four electric pianos, VIBES and MARIMBA), from any page (on SEQUENCER: the step cursor) |
-| **PRESETS** (knob) | Browse the sounds F01–F19 and your U01–U16 (loads when you stop turning; on SEQUENCER: bar by bar) |
+| **ALGORITHM** (knob) | The TYPE (four Rhodes pianos, VIBES, MARIMBA, and WURLI 140B / 200A), from any page (on SEQUENCER: the step cursor) |
+| **PRESETS** (knob) | Browse the sounds F01–F31 and your U01–U16 (loads when you stop turning; on SEQUENCER: bar by bar) |
 | **MASTER** (knob) | Volume (it glides as you turn it, without steps) |
-| **HOME** | PERFORM page; press again for the main page (titled FRODHES), and back |
+| **HOME** | PERFORM page; press again for the main page (titled BARK EP), and back |
 | **EDIT** | CHORD page; press again there to switch chord mode on / off (it comes back with the last chord type) |
 | **ENV** | PHASER page; press again there to switch the phaser on / off |
 | **LFO** | TREM/WAH page; press again there to switch it on / off |
@@ -253,7 +254,7 @@ stays dark; see LEDS on the DISPLAY page, and SUSTAIN LEDS on DISPLAY 2).
 
 ### PERFORM
 
-![PERFORM](manual/img/perform.png?v=f156e86f)
+![PERFORM](manual/img/perform.png?v=8fc9432d)
 
 The first page, made for playing: four knobs for the sound while you play. Out of the box they follow the effects
 chain from left to right: the drive, the filter's cutoff, and the dry / wet of the delay and the reverb:
@@ -271,17 +272,17 @@ The tremolo / wah, phaser and chorus have their own buttons and pages, and any o
 Turning an effect up from here **switches it on**, so you can go from dry to wet with one knob; its light comes on.
 Turning it back to 0 makes it dry again (the effect stays switched on; its button switches it off). **FX** still bypasses all of them at once.
 
-### FRODHES (the main page)
+### BARK EP (the main page)
 
-The page after PERFORM (press **HOME** twice) carries the instrument's name as its title and holds the essentials.
+The page after PERFORM (press **HOME** twice) carries Bark EP's title and holds the instrument essentials.
 
-![The main page](manual/img/piano.png?v=d41944c5)
+![The main page](manual/img/piano.png?v=361f5df2)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
-| K1 | **TYPE** | The instrument: **STAGE 77** (the classic stage piano), **SUITCASE** (clean and round, with no bark, through its own amp and four 12-inch speakers in a closed cabinet: warm lows, a rolled-off treble), **EARLY FELT** (early felt hammers: rounder, darker), **BELL DYNO** (a modified, bell-like voicing: glassy), **VIBES**, the vibraphone (see [VIBES](#vibes-the-vibraphone)), or **MARIMBA** (see [MARIMBA](#marimba)). Applies to the next notes. |
-| K2 | **TONE** | Where the tine sits against the pickup: lower is rounder and warmer, higher is more bell and midrange (the same as VOICE 1/3's TONE). On VIBES and MARIMBA: **MALLET** |
-| K3 | **BELL** | The bright metallic overtone at the start of each note (the same as VOICE 1/3's BELL). On VIBES: **MOTOR** on / off; on MARIMBA: **TUBE** |
+| K1 | **TYPE** | The instrument: **STAGE 77** (the classic stage Rhodes piano), **SUITCASE** (clean and round, with no bark, through its own amp and four 12-inch speakers in a closed cabinet: warm lows, a rolled-off treble), **EARLY FELT** (early felt hammers: rounder, darker), **BELL DYNO** (a modified, bell-like voicing: glassy), **VIBES** (the vibraphone, see [VIBES](#vibes-the-vibraphone)), **MARIMBA** (see [MARIMBA](#marimba)), **WURLI 140B** (1960s solid-state electrostatic reed piano: warm low-mid body and smooth bark), or **WURLI 200A** (1970s reed piano: crisp treble bite, snappy reed attack, and reedy bark). Applies to the next notes. |
+| K2 | **TONE** | On Rhodes/Wurlitzer: overall brightness and midrange/pickup voicing (the same as VOICE 1/3's TONE). On VIBES and MARIMBA: **MALLET** |
+| K3 | **BELL** | On Rhodes/Wurlitzer: the metallic overtone / reed clank at the start of each note (the same as VOICE 1/3's BELL). On VIBES: **MOTOR** on / off; on MARIMBA: **TUBE** |
 
 ### VOICE 1/3 and 2/3
 
@@ -289,7 +290,7 @@ The instrument's own pages: on an electric piano type there are two, right after
 [velocity page](#voice-33-velocity) (VOICE 3/3). On **VIBES** there are three, with the vibraphone's controls: see
 [VIBES](#vibes-the-vibraphone). On **MARIMBA** there are two, with the marimba's controls: see [MARIMBA](#marimba).
 
-![VOICE 1/3](manual/img/voice1.png?v=bfbe1360)
+![VOICE 1/3](manual/img/voice1.png?v=17759b4a)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -298,7 +299,7 @@ The instrument's own pages: on an electric piano type there are two, right after
 | K3 | **BELL** | The bright metallic overtone at the start of each note. Over 5.0 it adds more bell from C4 down, less toward C5 and none above, so the top keys stay clean; under 5.0 it takes the bell away on every key |
 | K4 | **HAMMER** | Hammer hardness: softer is darker, harder is brighter |
 
-![VOICE 2/3](manual/img/voice2.png?v=55550a06)
+![VOICE 2/3](manual/img/voice2.png?v=6318c449)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -319,7 +320,7 @@ velocity settings. They work in two separate layers:
   arpeggiator, the sequencer. It changes the sound only, never the velocity: the notes sent out over USB-MIDI, the
   sequencer's recording and the arpeggiator keep the velocity played.
 
-![VOICE 3/3: RESPONSE, TOUCH, KEY VEL](manual/img/voice3.png?v=2c3f1cf3)
+![VOICE 3/3: RESPONSE, TOUCH, KEY VEL](manual/img/voice3.png?v=ab3aaa1a)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -329,19 +330,45 @@ velocity settings. They work in two separate layers:
 
 The same page on VIBES (VOICE 4/4, after the motor) and on MARIMBA (VOICE 3/3):
 
-![VOICE 4/4 on VIBES: the velocity page](manual/img/voice4-vibes.png?v=b887dd82)
-![VOICE 3/3 on MARIMBA: the velocity page](manual/img/voice3-marimba.png?v=0ccb1d48)
+![VOICE 4/4 on VIBES: the velocity page](manual/img/voice4-vibes.png?v=68ce2672)
+![VOICE 3/3 on MARIMBA: the velocity page](manual/img/voice3-marimba.png?v=e2dcfb66)
 
 **Which keys sense velocity.** The keys are rubber domes; the FM-1 reads how firmly each one lands. The 20 keys **F3
 to C5** do this. The top 7 keys (**C#5 to G5**) have no way to measure it: they play the average of your recent
 presses, so they follow how you are playing (after 5 s without a press, KEY VEL again). A note starts a few
 milliseconds after the key closes, while the reading comes in. The notes the keys send over USB-MIDI carry the same
-velocity. Each key learns how firmly you can press it: a press as firm as your firmest so far plays a little under 127 (119 at KEY VEL 96, 122 from KEY VEL 107 up), and only a clearly firmer one reaches 127, so velocity 127 stays for the hardest hits. TOUCH and KEY VEL belong to the FM-1, not to a preset (a preset does not change them). The browser
-emulator has no velocity: its keys play at KEY VEL.
+velocity. Each key learns how firmly you can press it: a press as firm as your firmest so far plays a little under 127 (119 at KEY VEL 96, 122 from KEY VEL 107 up), and only a clearly firmer one reaches 127, so velocity 127 stays for the hardest hits. TOUCH and KEY VEL belong to the FM-1, not to a preset (a preset does not change them). The browser emulator has no velocity: its keys play at KEY VEL.
+
+### VELOCITY
+
+![VELOCITY](manual/img/velocity.png?v=41ff1dd4)
+
+A global 6-point piecewise-linear velocity curve editor with a live MIDI velocity monitor (`ppp` to `fff` on the Y-axis, input `0` to `127` on the X-axis). Every note played (from the FM-1's keys, USB/TRS MIDI, the arpeggiator, or the sequencer) shows as a live vertical line on the graph with a white dot marking the mapped output velocity on the curve; releasing a note fades the line out over 600 ms.
+
+| Knob | Card | What it does |
+| --- | --- | --- |
+| K1 | **POINT** | Selects one of the 6 breakpoints (**P1**–**P6**) highlighted on the curve |
+| K2 | **IN** | Moves the selected breakpoint's input velocity (`0–127`, bounded by adjacent points) |
+| K3 | **OUT** | Sets the output velocity (`0–127`, shown with dynamic marking **PPP**–**FFF**) at the selected breakpoint |
+| K4 | **CURVE** | Picks a curve preset: **LIN** (1:1 linear default), **BARK** (convex curve that pushes mid/upper strikes into bark), **HVY** (bows up for heavy-action controllers), **LGT** (concave, bows down for light-action controllers), **SOFT** (mellow dynamic cap at 96), or **CUST** (shown automatically when points are edited by hand) |
+
+The curve belongs to the global settings (saved automatically after 2 s when silent, shared across all presets).
+
+### KEY OFFSET
+
+![KEY OFFSET](manual/img/keyoff.png?v=575919d3)
+
+Compensates for MIDI keyboards whose black keys have shorter pivot arms and play hotter or softer than the white keys.
+
+| Knob | Card | What it does |
+| --- | --- | --- |
+| K1 | **BLACK KEYS** | Signed velocity offset (**−64** to **+64**, default **0**) added to the five black keys (`C#`, `D#`, `F#`, `G#`, `A#`) before the 6-point velocity curve (clamped `1–127`). White keys are unchanged |
+
+KEY OFFSET is kept in global settings, not inside a preset.
 
 ### COMPRESSOR
 
-![COMPRESSOR](manual/img/comp.png?v=bcdebf1d)
+![COMPRESSOR](manual/img/comp.png?v=a72df02a)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -369,7 +396,7 @@ speed.
 
 ### EQ
 
-![EQ](manual/img/eq.png?v=080fc740)
+![EQ](manual/img/eq.png?v=9995245c)
 
 A three-band equaliser between the compressor and the drive, so it shapes what the drive hears: more bass into the
 drive makes it break up thicker, less makes it tighter; a mid boost makes it sing. With the drive off it is simply an
@@ -390,10 +417,10 @@ LOW, 35 MID, 36 MID FREQ, 37 HIGH (64 = +0.0 dB).
 
 ### DRIVE
 
-![DRIVE](manual/img/drive.png?v=3ff0b9f8)
+![DRIVE](manual/img/drive.png?v=a5dfc02c)
 
 The amp drive, right after the compressor and the EQ (before the filter). AMOUNT can also be put on a PERFORM knob (DRIVE on ASSIGN). There are five drives, all
-overdrive types (none of them a fuzz): **FDRV** is the original Frodhes drive, and the other
+overdrive types (none of them a fuzz): **FDRV** is Bark EP's built-in amp overdrive, and the other
 four each follow a classic overdrive circuit type faithfully (its filters, its clipping and its tone stage, computed
 live like the instruments, never sampled).
 
@@ -408,7 +435,7 @@ The types:
 
 | Type | The sound | AMOUNT | TONE |
 | --- | --- | --- | --- |
-| **FDRV** | The original Frodhes drive: a warm amp-like overdrive. Its clipping runs at twice the sample rate, so hard-driven high notes bring very little of the folded, out-of-tune tones a plain clipper makes | Low settings warm the sound a little, above the middle a single note starts to break up, the top is a full, compressed overdrive. It changes the tone, not the volume (big chords come out a little lower at the top, as an amp squashes them) | Darker (down to the highs gone) or brighter (up to +6 dB of treble); the middle (+0.0) leaves it as it is |
+| **FDRV** | Bark EP's warm amp-like overdrive. Its clipping runs at twice the sample rate, so hard-driven high notes bring very little of the folded, out-of-tune tones a plain clipper makes | Low settings warm the sound a little, above the middle a single note starts to break up, the top is a full, compressed overdrive. It changes the tone, not the volume (big chords come out a little lower at the top, as an amp squashes them) | Darker (down to the highs gone) or brighter (up to +6 dB of treble); the middle (+0.0) leaves it as it is |
 | **KHLON** | A clean-blend overdrive: clean paths run beside the clipped one (soft germanium-style diodes), so the notes keep their body and the low end stays mostly clean until AMOUNT is high | Low: a clean boost, the sound a little thicker, hardly any grit; the middle: a light edge on the attacks; the top: a full overdrive, the bass breaking up too. Turning AMOUNT onto its last step (10.0), or back off it, passes briefly through the clean sound, without a click | An active treble control from about 400 Hz up: a cut at the bottom, a little lift at the middle, a strong treble boost at the top. With AMOUNT and TONE both near the top the high notes turn bright and edgy; its clipper is anti-aliased, so they bring very little fizz of folded tones |
 | **TSH8** | A mid-hump overdrive: the clean sound plus a clipped, mid-focused copy (soft, symmetric clipping). The bass is driven less than the mids, so chords stay clear and single notes sing. Set for a soft input, so it stays smooth | Low: a light edge in the mids; the middle: a warm crunch; the top: a singing, compressed overdrive | Dark through most of its travel; the highs open in the last quarter. It never lifts the treble above flat |
 | **OHCD** | A MOSFET overdrive: a firmer edge (a sharper clipping knee) and a mid-focused sound. AMOUNT covers the circuit's own drive knob over its whole range | Low: nearly clean with a little bite; the middle: a crunchy but still open overdrive; the top: a thick, saturated drive | A treble cut: darker counter-clockwise, brightest at the top |
@@ -435,7 +462,7 @@ knobs glides, so you can turn them while you play. Over MIDI: CC 81 AMOUNT, 82 T
 
 ### FILTER
 
-![FILTER](manual/img/filter.png?v=ff9471b8)
+![FILTER](manual/img/filter.png?v=352c937e)
 
 A resonant filter right after the drive (before the tremolo and the other effects), moved by its own LFO. It
 filters the driven sound: a low-pass after the drive smooths its edge, a resonant sweep stays clean of the drive's
@@ -456,7 +483,7 @@ sound the FM-1 was left on. Over MIDI: CC 70 TYPE, 74 cutoff, 71 resonance, 72 L
 
 ### TREM/WAH
 
-![TREM/WAH](manual/img/trem.png?v=d042b926)
+![TREM/WAH](manual/img/trem.png?v=c85b3d68)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -469,7 +496,7 @@ sound the FM-1 was left on. Over MIDI: CC 70 TYPE, 74 cutoff, 71 resonance, 72 L
 On **VIBES** the vibraphone's motor is not here but on its last VOICE page, VOICE 3/4 (see [the motor: on and off](#the-motor-on-and-off)); TREM/WAH can run on top of it.
 ### PHASER
 
-![PHASER](manual/img/phaser.png?v=efa59556)
+![PHASER](manual/img/phaser.png?v=f205fd55)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -480,7 +507,7 @@ On **VIBES** the vibraphone's motor is not here but on its last VOICE page, VOIC
 
 ### CHORUS
 
-![CHORUS](manual/img/chorus.png?v=76f56dd3)
+![CHORUS](manual/img/chorus.png?v=603dec38)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -500,11 +527,11 @@ their weight.
 
 ### DELAY
 
-![DELAY](manual/img/delay.png?v=44b267de)
+![DELAY](manual/img/delay.png?v=adac9f95)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
-| K1 | **EFFECT** | **OFF**, **DIG** (clean digital), **ANA** (darker, with a little wow and flutter), **TAPE** (a tape echo: one playback head, warm saturating repeats, playback-head EQ, wow and flutter) |
+| K1 | **EFFECT** | **OFF**, **DIG** (clean digital), **ANA** (darker, with a little wow and flutter), **TAPE** (a tape echo: one playback head, warm saturating repeats, playback-head EQ, wow and flutter). From ~12 ms up, the right channel adds a half-delay stereo ping-pong tap (`~0.85x`) for natural stereo bouncing |
 | K2 | **MIX** | Dry / echoes: from 0 (**DRY**, no echoes) to the middle the dry sound stays whole and the echoes come up; at the middle (**50/50**) the first echo is as loud as the dry sound; from there to the top the echoes stay whole and the dry sound goes out, so at 127 (**WET**) only the echoes play |
 | K3 | **TIME** | Echo time, free in milliseconds; when DLY SYNC is set on TEMPO it shows and steps note values |
 | K4 | **FEEDBK** | How many echoes, the same at any MIX. On ANA and TAPE the top of the knob (from about 115) lets the echoes build up on their own (below) |
@@ -530,7 +557,7 @@ back on to the type it last used (TAPE too). Over MIDI, CC 88 picks the type in 
 
 ### REVERB
 
-![REVERB](manual/img/reverb.png?v=d4bb9255)
+![REVERB](manual/img/reverb.png?v=1d8d3ae8)
 
 The reverb, the last effect. It has three types: **HALL**, **PLATE** and **INFINITE**. Its second page, **REVERB 2**, has the pre-delay and three more controls. MIX can also be put on a
 PERFORM knob (REVERB on ASSIGN).
@@ -550,7 +577,7 @@ The types:
 | **PLATE** | A studio plate: dense from the first moment, bright, with no echoes you can pick out. Good for a ballad or a close, polished sound |
 | **INFINITE** | A huge space that no room has: very long, slowly moving tails that pile up into a pad. At DECAY SUSTAIN (120–126) the tail no longer fades: every note adds to it, up to a ceiling. At FREEZE (127) what is ringing holds, without growing or fading, while you play on top of it dry (the dry sound whole at any MIX, so it is heard even at WET). Turn DECAY down from either and the tail dies away again |
 
-![REVERB on INFINITE: DECAY at the top reads FREEZE (120–126 read SUSTAIN)](manual/img/reverb-inf.png?v=ebfd1068)
+![REVERB on INFINITE: DECAY at the top reads FREEZE (120–126 read SUSTAIN)](manual/img/reverb-inf.png?v=e36db899)
 
 When the reverb is OFF, a REVERB knob on PERFORM shows **OFF**; turning it up there switches the reverb on with the
 type you used last.
@@ -564,7 +591,7 @@ TONE glide when moved; MIX moves in small steps (every 32 samples, too small to 
 
 ### REVERB 2
 
-![REVERB 2](manual/img/reverb2.png?v=e67bf0d3)
+![REVERB 2](manual/img/reverb2.png?v=93d0be4f)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -578,7 +605,7 @@ Over MIDI: CC 94 PRE-DELAY, 73 SIZE (0 = AUTO), 68 MOD,
 
 ### TEMPO
 
-![TEMPO](manual/img/tempo.png?v=2ccf67c6)
+![TEMPO](manual/img/tempo.png?v=88381cee)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -589,7 +616,7 @@ Over MIDI: CC 94 PRE-DELAY, 73 SIZE (0 = AUTO), 68 MOD,
 
 ### SCALE
 
-![SCALE](manual/img/scale.png?v=ed65bf4e)
+![SCALE](manual/img/scale.png?v=8d18d466)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -604,7 +631,7 @@ scale from any source, so a MIDI note out of the scale plays the chord of the ne
 
 ### CHORD
 
-![CHORD](manual/img/chord.png?v=31fa1d31)
+![CHORD](manual/img/chord.png?v=f768ebfd)
 
 Chord mode: **one key plays a whole chord**. Press **EDIT** to come here, and **EDIT** again to switch chord mode
 on / off (it comes back with the last chord type, MAJ the first time; the EDIT light shows it).
@@ -621,7 +648,7 @@ arpeggiator (which then arpeggiates the chord) and with the sequencer (which rec
 
 ### ARPEGGIO
 
-![ARPEGGIO](manual/img/arp.png?v=fc1370ea)
+![ARPEGGIO](manual/img/arp.png?v=055a8f1a)
 
 Hold a chord and the arpeggiator plays its notes one at a time, in time with the tempo (tap tempo and MIDI clock
 too). Press **ARP** to come here, and **ARP** again to switch it on / off (the ARP light shows it).
@@ -647,7 +674,7 @@ settings belong to the FM-1, not to a preset; ARP RATE and ARP GATE can also be 
 
 ### LFO
 
-![LFO](manual/img/lfo.png?v=b524f232)
+![LFO](manual/img/lfo.png?v=0a306999)
 
 The filter's LFO (it moves FREQ by the FILTER page's LFO amount).
 
@@ -660,7 +687,7 @@ The filter's LFO (it moves FREQ by the FILTER page's LFO amount).
 
 ### SEQUENCER
 
-![SEQUENCER](manual/img/seq.png?v=c0faf5f4)
+![SEQUENCER](manual/img/seq.png?v=fdea51c1)
 
 A **pattern recorder**: play notes or chords (chord mode too) and they loop, quantized, while you keep adding and
 editing. The screen is made to be read at a glance: the top line shows where the loop is (**BAR 2/4 . 3** = bar 2
@@ -702,7 +729,7 @@ stored when the loop is stopped). Its second page, **SEQUENCER 2**, sets how oft
 
 ### SEQUENCER 2
 
-![SEQUENCER 2](manual/img/seq2.png?v=9e3c85ed)
+![SEQUENCER 2](manual/img/seq2.png?v=b6e49575)
 
 The sequencer's second page, right after SEQUENCER (turn **SELECT** one page on). It makes a pattern change from pass
 to pass: each step can play every time, or only now and then.
@@ -722,7 +749,7 @@ to pass: each step can play every time, or only now and then.
 
 ### ASSIGN
 
-![ASSIGN](manual/img/assign.png?v=6086a4b6)
+![ASSIGN](manual/img/assign.png?v=26beb7d6)
 
 Choose what each PERFORM knob plays: K1 here sets what K1 on PERFORM does, and so on. ASSIGN sits near the end of
 the pages, just before SETUP (the hint on PERFORM says so). Each knob can play any of:
@@ -734,7 +761,7 @@ DRIVE, FILTER, DELAY and REVERB.
 
 ### SETUP
 
-![SETUP](manual/img/setup.png?v=b10197f2)
+![SETUP](manual/img/setup.png?v=9eca32ee)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -748,25 +775,25 @@ report).
 
 ### MIDI
 
-![MIDI](manual/img/midi.png?v=3806bd7d)
+![MIDI](manual/img/midi.png?v=27c27839)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
 | K1 | **CHANNEL** | **ALL** (the default: every channel is played) or **1–16**: only that channel is heard (notes, CCs and program changes; clock, Start and Stop always are), from USB-MIDI and from the TRS jack alike, and the FM-1 sends its notes on it (on ALL it sends on 1) |
 | K2 | **TRS IN** | **ON** / **OFF**: MIDI from the 3.5 mm TRS MIDI input (for a DAWless setup: a keyboard, a sequencer, a drum machine's clock) |
 | K3 | **CLOCK** | **INT**: its own tempo. **EXT** (the default): follows MIDI clock from USB or the TRS jack when it comes (the tempo and the beats: section 8), and a MIDI **Start** / **Continue** starts the sequencer, **Stop** stops it |
-| K4 | **VERSION** | The Frodhes version installed (a release's number, such as 0.9.10; a development build shows **DEV** and the first digits of its commit). Read only: turning K4 does nothing |
+| K4 | **VERSION** | The Bark EP version installed (a rolling date release such as 20261129.0; a development build shows **DEV** and the first digits of its commit). Read only: turning K4 does nothing |
 
 Press **GLO** three times to come here (TEMPO, SETUP, MIDI). Everything MIDI does, it does the same from USB and from
 the TRS jack: notes, every CC in the table below, program changes, clock, start and stop.
 
 ### DISPLAY
 
-![DISPLAY](manual/img/display.png?v=a29720d6)
+![DISPLAY](manual/img/display.png?v=592a4574)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
-| K1 | **COLOR** | The screen's colour, 27 steps: **AMBER** (the default), then 25 pastel hues around the colour wheel: PEACH, CORAL, ROSE, PINK, ORCHID, MAUVE, PURPLE, VIOLET, LILAC, IRIS, BLUE, DENIM, SKY, OCEAN, CYAN, AQUA, MINT, JADE, GREEN, LEAF, LIME, PEAR, LEMON, GOLD, MANGO, and last a full **RED**. Every page is drawn in it: the title, the fader fills and edges, the lit selector blocks |
+| K1 | **COLOR** | The screen's colour theme, 8 curated stage palettes: **RED** (Stage Red, the default), **CREAM**, **MINT**, **GOLD**, **INDIGO**, **ROSE**, **SLATE**, and **COPPER**. Every page is drawn in it: the title, the fader fills and edges, the lit selector blocks |
 | K2 | **BRIGHTNESS** | For a dark room: **10** (full) to **1** dims the whole panel together, the screen (its colours and its text alike) and every light, keys and buttons alike (10 is full brightness; below it the keys sit a little under the buttons, and every step changes both). The backlight itself is fixed, so black stays as it is and the screen's contrast falls at the low steps |
 | K3 | **LEDS** | Which keys light: **OFF** none; **PLAYED** a key while its note sounds; **ROOTS** (the default) the played keys, and while a scale is on its root keys glowing faintly as landmarks, never brighter than a played key; **ALL** every key lit, a light for playing in the dark; a key goes dark while its note sounds; **SCALE** as ALL, but only the keys of the scale lit (SCALE page): the keys, white and black, whose own note is in the scale, in SNAP and DEGREE alike; a played scale key goes dark, and the keys outside the scale stay dark even when pressed; with no scale on it looks as ALL |
 | K4 | **PLAY LED** | **BEAT** (the default): PLAY blinks on the beat (synced effects, the arpeggiator, the sequencer, MIDI clock). **OFF**: PLAY's light stays dark, for a dark stage; everything else lights as before (SEQ still blinks while the sequencer records). Turn left for OFF, right for BEAT |
@@ -777,7 +804,7 @@ under the sustain.
 
 ### DISPLAY 2
 
-![DISPLAY 2](manual/img/display2.png?v=f648cb52)
+![DISPLAY 2](manual/img/display2.png?v=1a3193ea)
 
 The key lights' second page, right after DISPLAY (turn **SELECT** one page on; it is the last page).
 
@@ -802,7 +829,7 @@ times higher), the tube that takes a moment to build up under the bar, and the m
 electric piano type and VIBES fades out what is still ringing, held notes too; a note still held plays again on the new type
 the next time it is struck (a MIDI note-on, or a key on the same note).
 
-![The main page on VIBES](manual/img/piano-vibes.png?v=38ae6bed)
+![The main page on VIBES](manual/img/piano-vibes.png?v=48a9a74d)
 
 The main page's middle cards belong to the engine: on VIBES they are **MALLET** (the same as VOICE 1/4's MALLET)
 and **MOTOR** (on / off, the same as VOICE 3/4's first card); on an electric piano type they are **TONE** and **BELL** (DRIVE
@@ -825,7 +852,7 @@ VIBES has its own VOICE pages, three of them: **VOICE 1/4** (the strike), **VOIC
 and **VOICE 3/4** (the motor), then the [velocity page](#voice-33-velocity), VOICE 4/4. VOICE 1/4 acts on the next strike (a ringing bar keeps the strike that started it, as
 a real one does).
 
-![VOICE 1/4 on VIBES](manual/img/voice1-vibes.png?v=c6b46b88)
+![VOICE 1/4 on VIBES](manual/img/voice1-vibes.png?v=967c1275)
 
 | Knob | Card | What it does on VIBES |
 | --- | --- | --- |
@@ -834,7 +861,7 @@ a real one does).
 | K3 | **TUBE** | How much the tube rings with the bar: 0 is a bare bar (about 6-7 dB quieter than the middle, thin, rings longer, no bloom); up is a fuller, warmer, louder note that blooms just after the strike and dies sooner, as on a real vibraphone (the right end about 3-4 dB over the middle) |
 | K4 | **WEIGHT** | The mallet's weight: light is brighter, quicker and quieter; heavy is darker, with more body (about 6 dB louder at the top than at the bottom). How hard you play (KEY VEL, MIDI velocity) stays the strike's speed: a harder strike is louder and brighter (the overtones come up), a soft one round |
 
-![VOICE 2/4 on VIBES](manual/img/voice2-vibes.png?v=be7f6eae)
+![VOICE 2/4 on VIBES](manual/img/voice2-vibes.png?v=452dc348)
 
 | Knob | Card | What it does on VIBES |
 | --- | --- | --- |
@@ -866,7 +893,7 @@ types SELECT goes from VOICE 2/3 to the velocity page, VOICE 3/3).
 - **TREM/WAH** (the LFO button) is the same effect on VIBES as on the electric pianos and can run on top of the motor.
 - **Over MIDI:** CC 47 ON (≥ 64), 48 DEPTH, 49 SPEED, 50 SHAPE, 51 SYNC.
 
-![VOICE 3/4 on VIBES: the motor](manual/img/voice3-vibes.png?v=40a3ef98)
+![VOICE 3/4 on VIBES: the motor](manual/img/voice3-vibes.png?v=ecbd2499)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
@@ -876,7 +903,7 @@ types SELECT goes from VOICE 2/3 to the velocity page, VOICE 3/3).
 | K4 | **SHAPE** | How sharply the discs open: soft is a smooth pulse, sharp a shorter, more pointed one |
 
 As on a real vibraphone the motor works on the tubes, so it pulses the ringing note and leaves the high overtones
-and the strike alone. (Real discs held closed also let a bar ring longer; Frodhes keeps the ring the same with the
+and the strike alone. (Real discs held closed also let a bar ring longer; Bark EP keeps the ring the same with the
 motor on, so turning it on or off never changes the level or the length of a note.)
 
 ### Range, presets, polyphony
@@ -902,13 +929,13 @@ C5 up the note starts at its loudest. A marimba has **no damper and no motor**: 
 player stops it with a hand. Switching between VIBES and MARIMBA (or an electric piano type) fades out what is still ringing,
 held notes too; a note still held plays again on the new type the next time it is struck.
 
-![The main page on MARIMBA](manual/img/piano-marimba.png?v=22a5f94c)
+![The main page on MARIMBA](manual/img/piano-marimba.png?v=e901924d)
 
 The main page's middle cards on MARIMBA are **MALLET** (the same as VOICE 1/3's MALLET) and **TUBE** (VOICE 1/3's
 TUBE). MARIMBA has two VOICE pages, **VOICE 1/3** (the strike) and **VOICE 2/3** (how the bars ring and stop), and no
 motor page: SELECT goes from VOICE 2/3 to the [velocity page](#voice-33-velocity), VOICE 3/3. VOICE 1/3 acts on the next strike.
 
-![VOICE 1/3 on MARIMBA](manual/img/voice1-marimba.png?v=63ef1121)
+![VOICE 1/3 on MARIMBA](manual/img/voice1-marimba.png?v=5620ed7e)
 
 | Knob | Card | What it does on MARIMBA |
 | --- | --- | --- |
@@ -917,7 +944,7 @@ motor page: SELECT goes from VOICE 2/3 to the [velocity page](#voice-33-velocity
 | K3 | **TUBE** | How much the tube rings with the bar: 0 is a bare bar (quieter and thinner, no bloom); up is a fuller, louder note. Below C4 the tube also makes the note ring longer and bloom just after the strike; higher up, as on a vibraphone, it makes the note louder and shorter (at the top about a third shorter) |
 | K4 | **WEIGHT** | The mallet's weight: light is quieter, heavy louder, with more body. How hard you play (KEY VEL, MIDI velocity) stays the strike's speed: a harder strike is louder and brings the overtones up |
 
-![VOICE 2/3 on MARIMBA](manual/img/voice2-marimba.png?v=5f1a4009)
+![VOICE 2/3 on MARIMBA](manual/img/voice2-marimba.png?v=b93bd8a8)
 
 | Knob | Card | What it does on MARIMBA |
 | --- | --- | --- |
@@ -953,11 +980,11 @@ MARIMBA (0–95 VIBES); Program Change 14 / 15 loads F15 / F16. **Polyphony:** 1
 
 ## 6. Presets
 
-![Browsing presets](manual/img/browse.png?v=0757e8ef)
+![Browsing presets](manual/img/browse.png?v=f7e03336)
 
-Turn **PRESETS** to browse: **F01–F19** are the factory sounds (F13 and F14 are VIBES, F15 and F16 MARIMBA), **U01–U16** your own, after F19. A preset loads when you stop
+Turn **PRESETS** to browse: **F01–F31** are the factory sounds (`F13` and `F14` are VIBES, `F15` and `F16` MARIMBA, `F20–F31` Wurlitzer 200A &amp; 140B, and the rest Rhodes), **U01–U16** your own, after F31. A preset loads when you stop
 turning (after 0.4 s). If you did not mean to, **hold SAVE** (0.7 s) to go back to the sound you had before the
-last load (the top line names it again); hold it again to return (redo). The first time Frodhes
+last load (the top line names it again); hold it again to return (redo). The first time Bark EP
 starts (or if its settings are ever lost), it plays **F01 STAGE 77**.
 
 | | | | |
@@ -966,7 +993,10 @@ starts (or if its settings are ever lost), it plays **F01 STAGE 77**.
 | F05 WARM 77 | F06 PUNCH 77 | F07 BALLAD | F08 SUIT TREM |
 | F09 70S PHASER | F10 FUNK WAH | F11 RESO SWEEP | F12 LUSH CHO |
 | F13 VIBES | F14 VIBES ECHO | F15 MARIMBA | F16 WOOD ECHO |
-| F17 TAPE ECHO | F18 DREAM | F19 WARM DRIVE | |
+| F17 TAPE ECHO | F18 DREAM | F19 WARM DRIVE | F20 WURLI 200A |
+| F21 WURLI 140B | F22 WARM 140B | F23 PUNCH 200A | F24 WURLI BLD |
+| F25 WURLI TREM | F26 200A PHASE | F27 WURLI WAH | F28 WURLI SWP |
+| F29 WURLI CHO | F30 WURLI TAPE | F31 WURLI DRV | |
 
 **New in 0.9.10: the factory presets changed, and so did some of their numbers.** Every electric piano preset was
 voiced again (its tone, bark, bell, hammer and decay, its compressor and its reverb), and four are new: F05 WARM 77,
@@ -982,7 +1012,7 @@ the tail.
 
 | Preset | What it is |
 | --- | --- |
-| F01 STAGE 77 | The stage piano: a bright tone, the bell full, the bark lower, a trace of hall (the sound Frodhes starts with) |
+| F01 STAGE 77 | The stage piano: a bright tone, the bell full, the bark lower, a trace of hall (the sound Bark EP starts with) |
 | F02 SUITCASE | The suitcase piano: its cabinet, no vibrato, a gentle compressor, the TONE up for brightness over its round voice, a soft hammer, a trace of hall |
 | F03 EARLY FELT | The early felt-hammer piano: its soft onset, a bright tone, a gentle compressor, a trace of hall |
 | F04 BELL DYNO | The bell voicing as it is, a short plate |
@@ -1001,6 +1031,18 @@ the tail.
 | F17 TAPE ECHO | A bright piano (the bark low) into the tape echo, dotted 1/8 on the tempo, a plate |
 | F18 DREAM | Felt hammers, a slow stereo pan, chorus, a quarter-note analog echo and a long, dark, moving hall |
 | F19 WARM DRIVE | A warm KHLON drive under a chorus, a dotted-1/8 tape echo on the tempo and a plate |
+| F20 WURLI 200A | Dry 1970s Wurlitzer 200A electrostatic reed piano: crisp treble bite, natural reed bark, gentle 1.5:1 compressor and a trace of hall |
+| F21 WURLI 140B | Warm dry 1960s Wurlitzer 140B electrostatic reed piano: fuller low-mid body, rounder treble, gentle 1.5:1 compressor and a trace of hall |
+| F22 WARM 140B | Rounder Wurlitzer 140B: warmer tone, mild bark, longer decay, gentle compressor and a trace of hall |
+| F23 PUNCH 200A | Punchy, barky Wurlitzer 200A: hard hammer, bark and bell up, bright tone, fast 1.5:1 compressor and a hall |
+| F24 WURLI BLD | Round 140B ballad: softer tone and bell, slow chorus, quarter-note digital echo on the tempo and a long plate behind a pre-delay |
+| F25 WURLI TREM | Classic Wurlitzer 200A with its AM vibrato (`TREM`), subtle amp warmth, 4:1 compressor and a vintage plate |
+| F26 200A PHASE | 1970s phased Wurlitzer 200A: slow, deep stereo phaser with feedback over a light BHLUE breakup, dark quarter-note analog echo and a plate |
+| F27 WURLI WAH | Funky Wurlitzer 200A: TSH8 mid-hump drive into the touch wah (`WAH`), bark up and a tight room |
+| F28 WURLI SWP | Wurlitzer 200A driven through OHCD into the resonant LP12 filter swept by a 2-bar triangle LFO, quarter-note digital echo and a hall |
+| F29 WURLI CHO | Wurlitzer 140B with lush stereo chorus, dotted-1/8 tape echo on the tempo and a plate |
+| F30 WURLI TAPE | Crisp Wurlitzer 200A with subtle drive into the saturating tape echo (dotted-1/8 on the tempo) and a plate |
+| F31 WURLI DRV | Singing Wurlitzer 200A through KHLON clean-blend overdrive, stereo chorus, dotted-1/8 tape echo and a plate |
 
 The echoes and sweeps marked "on the tempo" follow the TEMPO page's BPM (120 when you start; PLAY taps it), so they
 fit what you play. Each factory preset is as loud as 0.9.9's preset of the same name, measured by its loudness across
@@ -1032,10 +1074,10 @@ The first save writes them to the FM-1 with your preset; from then on they are u
 again to store it, or **HOME** (or **OCT−**) to cancel. The name is made from the type and the effects that are on
 ("SUIT TRM PHA").
 
-![Save mode](manual/img/save.png?v=9673d68e)
+![Save mode](manual/img/save.png?v=6cac6a67)
 
 The save waits for silence: the bottom line says **SAVING...** until the sound has died away, then **SAVED**. INFINITE's SUSTAIN and FREEZE hold their tail without end, so while one of them is on the save waits and the bottom line says **SAVE WAITS: SUSTAIN ON** or **SAVE WAITS: FREEZE ON**; turn DECAY down (or change the type, or switch the reverb OFF), let the tail die away, and the save goes through. The settings are saved the same way, once it is quiet. A user
-preset can be overwritten but not deleted, and browsing skips the empty ones. There is no factory reset: F01–F19 are
+preset can be overwritten but not deleted, and browsing skips the empty ones. There is no factory reset: F01–F31 are
 always there to start again from.
 
 **What is kept, and when:**
@@ -1070,7 +1112,7 @@ crossfade), without changing any setting: compare the dry piano with your sound.
 piano's dynamics and level do not change: with the effects' depths at 0, FX on and off sound the same. The header shows **BYP** while they are off. It is not saved, so the FM-1 always starts with the effects
 on.
 
-![FX bypass](manual/img/bypass.png?v=cc3f23b4)
+![FX bypass](manual/img/bypass.png?v=357cccfc)
 
 The order of the chain: **COMP → EQ → DRIVE → FILTER → TREM/WAH → PHASER → CHORUS → DELAY → REVERB → limiter.** The limiter at the
 end keeps even big chords of ten notes from ever clipping.
@@ -1078,7 +1120,7 @@ end keeps even big chords of ten notes from ever clipping.
 ## 8. Tempo and sync
 
 Tap **PLAY** three times or more in time to set the tempo, or set **BPM** on the TEMPO page. With **CLOCK** on EXT
-(the default; MIDI page), Frodhes follows MIDI clock from USB or the TRS jack, and an external Start / Stop starts and
+(the default; MIDI page), Bark EP follows MIDI clock from USB or the TRS jack, and an external Start / Stop starts and
 stops the sequencer (with a clock on both, the first one to run is followed and the other is ignored until the first
 has been silent for half a second). The tremolo, phaser and
 delay can each lock to the tempo on the TEMPO page (TREM SYNC, PHA SYNC, DLY SYNC), and the filter's LFO on the LFO
@@ -1119,7 +1161,7 @@ where it was). With CLOCK on EXT and a clock coming in:
 - While a clock leads, tapping **PLAY** and turning **BPM** change nothing (no jump in the tempo); **BPM** shows the
   clock's tempo. The clock's tempo is not saved as a setting: back on CLOCK INT, the FM-1's own BPM is used again.
   If the clock drops out for a moment (under 2 s), the sequencer waits and goes on with the song when it comes back.
-  Frodhes does not send MIDI clock.
+  Bark EP does not send MIDI clock.
 The tempo also drives the arpeggiator and the sequencer. The tempo you set by hand (TAP or BPM) is kept when you
 switch off; the one a MIDI clock sets is not, and a clock never causes a save.
 
@@ -1162,14 +1204,14 @@ the guard never acts.
 
 ## 12. MIDI
 
-Frodhes is a class-compliant USB-MIDI device and also listens to the FM-1's **TRS MIDI input** (3.5 mm; MIDI page:
+Bark EP is a class-compliant USB-MIDI device and also listens to the FM-1's **TRS MIDI input** (3.5 mm; MIDI page:
 TRS IN, CHANNEL). Notes play with their velocity (and go through the arpeggiator when it runs); the FM-1's keys
 also send their notes to the computer.
 
 **MIDI out is USB only:** the FM-1's keys, chord mode, the arpeggiator and the sequencer send their notes on CHANNEL
 (channel 1 when ALL). Notes that come in over MIDI are not sent back, but what the arpeggiator or the sequencer
 makes from them is, so switch MIDI thru off in your computer's software. No clock, CCs or program changes are sent.
-The TRS jack is MIDI in only. **Program Change** 0–15 loads F01–F16, 16–31 loads U01–U16, and 32–34 loads F17–F19.
+The TRS jack is MIDI in only. **Program Change** 0–15 loads F01–F16, 16–31 loads U01–U16, and 32–46 loads F17–F31.
 
 **Pitch bend** (the pitch wheel, USB or TRS, on CHANNEL) bends the electric piano types ±2 semitones: every note that sounds
 glides with the wheel and a note struck while the wheel is moved starts at the bent pitch; every sounding note moves
@@ -1201,7 +1243,8 @@ the FILTER, TREM and the delay reach it too), and it fades out while SPREAD is a
 
 | CC | Parameter | CC | Parameter |
 | --- | --- | --- | --- |
-| 79 | TYPE of the bar instruments: 0–95 VIBES, 96–127 MARIMBA | 80 | TYPE of the electric pianos (0–31 STAGE, 32–63 SUITCASE, 64–95 FELT, 96–127 DYNO) |
+| 33 | Direct TYPE select across all 8 instruments (0–7 direct index, or 0–127 in 8 bands: STAGE 77, SUITCASE, EARLY FELT, BELL DYNO, VIBES, MARIMBA, WURLI 140B, WURLI 200A) | | |
+| 79 | TYPE of the bar instruments: 0–95 VIBES, 96–127 MARIMBA | 80 | TYPE of the Rhodes electric pianos (0–31 STAGE, 32–63 SUITCASE, 64–95 FELT, 96–127 DYNO) |
 | 28–31 | TONE / BARK / BELL / HAMMER | 102 / 103 / 104 | DECAY / RELEASE (VIBES: DAMPER; MARIMBA: MUTE) / NOISE |
 | 47 / 48 | VIBES MOTOR on (≥ 64) / DEPTH (no effect on MARIMBA) | 49 / 50 / 51 | VIBES MOTOR SPEED / SHAPE / SYNC |
 | 105 | SPREAD: the electric piano across the stereo field by key (0 mono, the default; saved with the preset) | 64 | Sustain (half-pedal) |
@@ -1244,16 +1287,16 @@ what each one does.
 | 117 / 118 | Extra work added to the first / second core, to find the two-core load limit (fault-test builds only; the released images ignore them) |
 | 119 | Raw voice: every effect and the limiter bypassed (≥ 64) |
 
-On the Move the same CCs reach Frodhes through Schwung's track, except the sequencer's and the chords'
+On the Move the same CCs reach Bark EP through Schwung's track, except the sequencer's and the chords'
 (43–46, 56–63), which do nothing there ([MOVE.md](MOVE.md), "MIDI and tempo").
 
-On the computer the FM-1 is called **Frodhes FM-1** (an SMK-37 running Frodhes: **Frodhes SMK-37 Pro**, Frodhes
-SMK-37 Elite or Frodhes MKE-P37): its MIDI port, its audio input and the USB device list all carry that name. During
-an install it shows up under another name for a moment; that is normal. After an update from an older Frodhes, a DAW
-may list it as a new device: switch the Frodhes FM-1 port on once in its MIDI preferences. A Mac may keep the old
+On the computer the FM-1 is called **Bark-EP FM-1** (an SMK-37 running Bark EP: **Bark-EP SMK-37 Pro**, Bark-EP
+SMK-37 Elite or Bark-EP MKE-P37): its MIDI port, its audio input and the USB device list all carry that name. During
+an install it shows up under another name for a moment; that is normal. After an update from an older version or upstream Frodhes, a DAW
+may list it as a new device: switch the Bark-EP FM-1 port on once in its MIDI preferences. A Mac may keep the old
 entry in Audio MIDI Setup, greyed out; nothing needs deleting.
 
-**USB audio:** class-compliant stereo, 16-bit, 44.1 or 48 kHz. It records exactly what Frodhes plays, digitally,
+**USB audio:** class-compliant stereo, 16-bit, 44.1 or 48 kHz. It records exactly what Bark EP plays, digitally,
 without the headphone jack's hiss. It does not play audio from the computer. Saving the settings while you record
 does not disturb the recording (section 6, "What is kept, and when"). The USB audio comes a few milliseconds later
 than the jack; a DAW's latency compensation takes care of it when you record. It works with phones and tablets as
@@ -1267,8 +1310,8 @@ an uneven stream record it cleanly.
 - **Keys play odd notes or keep playing:** chord mode (CHORD page), the arpeggiator with HOLD (ARPEGGIO) or the
   sequencer may be on; the EDIT, ARP and SEQ lights show it.
 - **The sound is thin or quiet:** raise KEY VEL, or try TOUCH **LIGHT** or RESPONSE **LIGHT** ([VOICE 3/3](#voice-33-velocity)).
-- **A crash** shows FRODHES CRASH and three numbers for 8 s, then the FM-1 restarts. Please report all three.
-- **At power-on** Frodhes comes back as you left it, on the PERFORM page: the sound, octave, tempo, scale, chord mode,
+- **A crash** shows BARK EP CRASH and three numbers for 8 s, then the FM-1 restarts. Please report all three.
+- **At power-on** Bark EP comes back as you left it, on the PERFORM page: the sound, octave, tempo, scale, chord mode,
   arpeggiator (HOLD too) and MIDI settings, with the effects on and the sustain off. So if keys play chords or an
   arpeggio right away, check the CHORD and ARPEGGIO pages.
   The setup and your user presets are kept together in two places in the flash and a save writes the older one, so
@@ -1284,10 +1327,10 @@ an uneven stream record it cleanly.
 
 | | |
 | --- | --- |
-| **Sound** | A physical model computed live, no samples. Electric pianos: hammer, tine, tonebar and pickup, every key a little different, the tine's slow whirl on E2–C6, SPREAD across the stereo field (CC 105); 4 types (STAGE 77, SUITCASE, EARLY FELT, BELL DYNO). VIBES: a vibraphone, mallet, bar modes, tuned tube and motor. MARIMBA: rosewood bars, mallet, bar modes and tuned tube, no damper or motor (C2–C7 authentic) |
+| **Sound** | A physical model computed live, no samples. Rhodes electric pianos: hammer, tine, tonebar and pickup, every key a little different, the tine's slow whirl on E2–C6, SPREAD across the stereo field (CC 105); 4 types (STAGE 77, SUITCASE, EARLY FELT, BELL DYNO). Wurlitzer electric pianos: flat steel reed, electrostatic comb pickup, asymmetric reed bark and solid-state preamp; 2 types (WURLI 140B, WURLI 200A). VIBES: a vibraphone, mallet, bar modes, tuned tube and motor. MARIMBA: rosewood bars, mallet, bar modes and tuned tube, no damper or motor (C2–C7 authentic) |
 | **Polyphony** | 14 voices (the electric pianos, VIBES and MARIMBA); a 15th note takes over the quietest released note (else the oldest held one) with a 1.5 ms fade |
 | **Range** | 88 notes, A0–C8 over MIDI (notes outside play the nearest end); the 27 keys play F3–G5, OCT ±2 octaves, TRANSP ±24 semitones, TUNE ±50 cents |
-| **Velocity** | MIDI 1–127. The FM-1's keys: F3–C5 sense how firmly they land (TOUCH LIGHT / MEDIUM / HEAVY, KEY VEL the velocity of a medium press, default 96), C#5–G5 play the recent average; TOUCH FIXED: every key at KEY VEL (1–127) |
+| **Velocity** | MIDI 1–127, with a global 6-point piecewise-linear velocity curve (`VELOCITY`) and black-key velocity offset (`KEY OFFSET`, −64..+64). The FM-1's keys: F3–C5 sense how firmly they land (TOUCH LIGHT / MEDIUM / HEAVY, KEY VEL the velocity of a medium press, default 96), C#5–G5 play the recent average; TOUCH FIXED: every key at KEY VEL (1–127) |
 | **Audio** | 44.1 kHz, integer processing, 256-frame blocks (5.8 ms) played in two halves of 2.9 ms (a note starts at the next half), the voices on one core and the effects on the other; output limiter; silent between notes (no hiss on the USB audio) |
 | **Latency** | From a MIDI note (USB) to the headphone jack: about 6.5 ms (9 in 10 notes within 8 ms, the slowest 8.5 ms). To the USB audio, including the computer's buffers: about 10.5 ms |
 | **Outputs** | Stereo headphone jack (MASTER); USB audio to the computer, stereo 16-bit, 44.1 or 48 kHz, following MASTER or fixed (USB VOL) |
@@ -1295,7 +1338,7 @@ an uneven stream record it cleanly.
 | **MIDI out** | USB only: notes from the keys, chord mode, arpeggiator and sequencer. No clock, CC or program change out |
 | **Clock** | CLOCK INT or EXT: 24 PPQN in from USB or TRS, 40–240 BPM; the synced effects, the arpeggiator and the sequencer locked to its pulses; Start plays from bar 1, Continue from where Stop left it, Stop stops |
 | **Tempo** | 40–240 BPM; tap tempo on PLAY |
-| **Presets** | 19 factory (F01–F19) + 16 user (U01–U16); Program Change 0–15 (F01–F16), 16–31 (U01–U16), 32–34 (F17–F19) |
+| **Presets** | 31 factory (F01–F31, including F20–F31 Wurlitzer) + 16 user (U01–U16); Program Change 0–15 (F01–F16), 16–31 (U01–U16), 32–46 (F17–F31) |
 | **Effects** | COMP → EQ → DRIVE → FILTER → TREM/WAH → PHASER → CHORUS → DELAY → REVERB → limiter |
 | Compressor | Threshold 0 to −40 dB, ratio 1.5:1–20:1, attack 0.1–50 ms, release 20 ms–1.5 s (CC 109), makeup 0 to +24 dB |
 | EQ | LOW shelf 120 Hz, MID bell (Q 0.9) 200 Hz–5 kHz, HIGH shelf 5 kHz; each ±15 dB; CC 34–37 |
@@ -1313,57 +1356,57 @@ an uneven stream record it cleanly.
 
 ## 15. Appendix: the SMK-37
 
-Frodhes also builds for the SMK-37 (SMK-37 Pro, SMK-37 Elite, MKE-P37), the same chip as the FM-1, from the same
-source: one package per model on the [release page](https://github.com/leonardoMirabal/frodhes/releases/latest).
+Bark EP also builds for the SMK-37 (SMK-37 Pro, SMK-37 Elite, MKE-P37), the same chip as the FM-1, from the same
+source: one package per model on the [release page](https://github.com/areichow/bark-ep/releases/latest).
 Everything in this manual applies to the
 sound and the pages; the SMK-37 reaches them with its own buttons, its eight knobs (K5..K8 are the four cards), its
 pads, faders and wheels. Its manual has the files, the flash backup to make first, the install, the way back to stock,
 the controls and what differs: **[SMK37.md](SMK37.md)**.
 
-![The FRODHES page on the SMK-37: the cards on K5..K8](manual/img/smk/smk-frodhes.png?v=c80c649f)
+![The BARK EP page on the SMK-37: the cards on K5..K8](manual/img/smk/smk-frodhes.png?v=051334dd)
 
 ## 16. Appendix: the Ableton Move
 
-Frodhes also runs on the Move, a standalone groove box, as a sound generator of Schwung, the community module host
+Bark EP (and upstream Frodhes) also runs on the Move, a standalone groove box, as a sound generator of Schwung, the community module host
 on it: the same instruments and effects as on the FM-1, in their higher-quality version, with 16 voices on every instrument and
 the reverb at the full sample rate. It
-installs and updates through Schwung Manager. Everything in this manual applies to the sound; Frodhes draws its own
+installs and updates through Schwung Manager. Everything in this manual applies to the sound; it draws its own
 screen on the Move, the eight knobs as eight cards a page at a time. Its manual has the install, the screen, every
 page and what differs: **[MOVE.md](MOVE.md)**.
 
-![Frodhes' screen on the Move: the DRIVE/FILTER page, eight knobs as eight cards](manual/img/move/move-drive-filter.png?v=18fa53cf)
+![The DRIVE/FILTER page on the Move: eight knobs as eight cards](manual/img/move/move-drive-filter.png?v=18fa53cf)
 
 ## 17. Appendix: the desktop plugin
 
-Frodhes also runs in your music software as an instrument plugin: CLAP and VST3 on macOS, Windows and Linux, and an
+Bark EP also runs in your music software as an instrument plugin: CLAP and VST3 on macOS, Windows and Linux, and an
 Audio Unit on macOS. It has the same instruments, effects and factory sounds as the FM-1, computed by the same code,
 in the higher-quality version, with 24 voices. Everything in this manual applies to the sound. Its own window shows the pages as cards
 with knobs, with the presets, MIDI learn, the effects' bypass and the sustain latch; your host saves everything with
 the project. The host's tempo drives the synced effects; the FM-1's sequencer, arpeggiator and chord mode are not in
-the plugin. When a newer Frodhes is out, the plugin downloads its package into Downloads and shows an INSTALL key on
+the plugin. When a newer release is out, the plugin downloads its package into Downloads and shows an INSTALL key on
 the window that opens it; close your music software, then install (it asks GitHub at most once a day; SETTINGS >
 UPDATES OFF turns it off:
 [PLUGIN.md](PLUGIN.md#check-for-updates)). The downloads, the install and the first-open steps for a plugin that is
-not signed yet: [the README](../README.md#on-your-computer-the-desktop-plugin).
+not signed yet: [the plugin doc](PLUGIN.md#try-it-in-a-daw).
 
 ![The desktop plugin's window: the VOICE knobs, two effect sections and a keyboard](manual/img/plugin/plugin-main.png?v=a6729600)
 
 ## 18. Appendix: the Akai MPC
 
-Frodhes also runs on Akai MPC standalone hardware as a plugin (MPC OS 3.10.1 or later, External Plugin Support on):
+Bark EP also runs on Akai MPC standalone hardware as a plugin (MPC OS 3.10.1 or later, External Plugin Support on):
 the desktop plugin's engine in the higher-quality version, 16 voices on every instrument, and the factory presets
-F01-F57 as its programs. Everything in this manual applies to the sound. Its pages on the MPC's screen show the
+F01–F69 (Rhodes, vibes, marimba, Wurlitzer, and Move variants) as its programs. Everything in this manual applies to the sound. Its pages on the MPC's screen show the
 plugin's look: eight pages of large knobs in panels of four, each panel one Q-Link group; touching a panel brings it
 under the Q-Links. The MPC's tempo drives the synced effects; the FM-1's sequencer, arpeggiator and chord mode are not
 in the plugin. The download, the install (by hand, or from the Open MPC catalogue with its Plugin Manager) and the page list:
 [docs/MPC.md](MPC.md).
 
-![Frodhes on the Akai MPC: the VOICE page](manual/img/mpc/mpc-voice.png?v=ab028bbc)
+![Bark EP on the Akai MPC: the VOICE page](manual/img/mpc/mpc-voice.png?v=ab028bbc)
 
 ---
 
-Frodhes is free software under the GPL-3.0 licence, built on [Dinghy](https://github.com/zvenson/dinghy),
+Bark EP is free software under the GPL-3.0 licence, forked from **Leonardo Mirabal's** [Frodhes](https://github.com/leonardoMirabal/frodhes), built on [Dinghy](https://github.com/zvenson/dinghy),
 [Felucca](https://github.com/hugelton/Felucca) and [SLOOP](https://github.com/isod89/sloop-fm1). MIDI pitch bend is
 genkigenki's work; key velocity on the FM-1's keys follows Charles Vestal's
 [fm1-velocity](https://github.com/charlesvestal/fm1-velocity). Source and issues:
-[github.com/leonardoMirabal/frodhes](https://github.com/leonardoMirabal/frodhes).
+[github.com/areichow/bark-ep](https://github.com/areichow/bark-ep).

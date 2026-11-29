@@ -54,8 +54,8 @@ def test_burst_faster():
 
 
 def test_main_loop_polls():
-    """the main loop runs rh_cc_poll every pass (frodhes.c), so a knob change reaches the cache"""
-    src = open(os.path.join(ROOT, "firmware", "src", "frodhes.c")).read()
+    """the main loop runs rh_cc_poll every pass (bark-ep.c), so a knob change reaches the cache"""
+    src = open(os.path.join(ROOT, "firmware", "src", "bark-ep.c")).read()
     loop = src[src.index("    for (;;) {", src.index("static void app_main(void)")):]
     assert re.search(r"^\s+rh_cc_poll\(\);", loop[:loop.index("\n    }\n}")], re.M)
 
@@ -71,7 +71,7 @@ def test_pickup_ram_probe():
             os.makedirs(os.path.dirname(p), exist_ok=True)
             subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', *defs,
                             "-I" + os.path.join(ROOT, "firmware", "src"), "-I" + os.path.join(ROOT, "firmware", "gen"),
-                            "-o", p, os.path.join(ROOT, "firmware", "src", "frodhes.c"), "-lm"], check=True)
+                            "-o", p, os.path.join(ROOT, "firmware", "src", "bark-ep.c"), "-lm"], check=True)
         return hostrun.once(path, make)
     os.makedirs(OUT, exist_ok=True)
     scr = os.path.join(OUT, "pu.txt")

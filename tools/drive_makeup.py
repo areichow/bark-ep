@@ -44,7 +44,8 @@ CFLAGS = ["-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="d
 def build(name, src, extra=()):
     b = os.path.join(OUT, name)
     os.makedirs(OUT, exist_ok=True)
-    subprocess.run(["cc", *CFLAGS, *extra, "-o", b, "firmware/src/frodhes.c", "-lm"], cwd=src, check=True)
+    csrc = "firmware/src/bark-ep.c" if os.path.exists(os.path.join(src, "firmware/src/bark-ep.c")) else "firmware/src/frodhes.c"
+    subprocess.run(["cc", *CFLAGS, *extra, "-o", b, csrc, "-lm"], cwd=src, check=True)
     return b
 
 

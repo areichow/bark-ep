@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""LCD_IDLE (frodhes.c FR_LCD_IDLE, app_idle; lcd.c calls it while a strip's DMA runs): the notes, from the keys and
+"""LCD_IDLE (bark-ep.c FR_LCD_IDLE, app_idle; lcd.c calls it while a strip's DMA runs): the notes, from the keys and
 MIDI, go to the engine during a screen draw, the rest waits for the main loop.
 
 tests/host.c FRODHES_LCDMS=N: each lcd_sync lasts N ms (the clock, the script and the audio run on), as the FM-1's
@@ -20,8 +20,8 @@ LCDMS = 8
 
 
 def bins():
-    return (build(os.path.join(ROOT, "build", "host", "idle1", "frodhes"), ["-DFR_LCD_IDLE=1"]),
-            build(os.path.join(ROOT, "build", "host", "idle0", "frodhes"), ["-DFR_LCD_IDLE=0"]))
+    return (build(os.path.join(ROOT, "build", "host", "idle1, "bark-ep"), ["-DFR_LCD_IDLE=1"]),
+            build(os.path.join(ROOT, "build", "host", "idle0, "bark-ep"), ["-DFR_LCD_IDLE=0"]))
 
 
 def take():

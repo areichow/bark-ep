@@ -1,7 +1,7 @@
 # SMK-37 build only (make test-smk): the wheels (raw readings as the HAL gives them: pitch at rest 535, mod 620).
 # The pitch wheel bends as MIDI pitch bend does ("bend": -8192 .. 8191, the Rhodes +-2 semitones), through an IIR and a
 # hysteresis of one count; at rest it is exactly 0, a wobble of one count moves nothing. The readings count after
-# ~300 scan frames (frodhes_smk.h SMK_SETTLE).
+# ~300 scan frames (bark-ep_smk.h SMK_SETTLE).
 400 expect state bend 0
 500 keys 0x80
 600 wheel 0 1000

@@ -30,9 +30,9 @@
  * lengths x 0.5 .. x 1 (glides one step a block); MOD 0..127 = the modulated allpasses' excursion, 0 .. +-11.9
  * samples (64 = +-6, the paper's +-8 at 29.76 kHz), a 1 Hz sine, the two halves in quadrature.
  *
- * Cost (REV_US_PLATE): see the table at its #define (compiled pi32v2 -Os, loop counts from build/frodhes.dis). */
+ * Cost (REV_US_PLATE): see the table at its #define (compiled pi32v2 -Os, loop counts from build/bark-ep.dis). */
 
-/* The cost, instructions per control block (16 half-rate samples; compiled pi32v2 -Os, build/frodhes.dis, every
+/* The cost, instructions per control block (16 half-rate samples; compiled pi32v2 -Os, build/bark-ep.dis, every
  * instruction outside the loops counted as run once: an upper bound):
  *   pl_in        67 x 16 (+ 25)           1097   the bandwidth one-pole + the 4 input allpasses (62 before 0.9.6's
  *                                                 64-bit one-pole, BUGHUNT #22: + 80)
@@ -52,10 +52,10 @@
  * reverb); PLATE + rev_dec at 5693 / 5864 of it = 204 -> REV_US_PLATE 194 -> 200 (+ REV_US_DEC 10). (The rule of
  * thumb, 0.8 us per instruction per half-rate sample, reads both ~1.3x high against the FM-1: 262 us for 5241.) */
 #ifndef FR_RAM
-#define FR_RAM                                  /* (frodhes.c: the audio hot loops in RAM) */
+#define FR_RAM                                  /* (bark-ep.c: the audio hot loops in RAM) */
 #define FR_FAR(fn) fn
 #endif
-#ifndef FX_RAM                                  /* (frodhes.c: FR_RAM, or flash in FR_C1 builds: core 1 runs the effects from XIP) */
+#ifndef FX_RAM                                  /* (bark-ep.c: FR_RAM, or flash in FR_C1 builds: core 1 runs the effects from XIP) */
 #define FX_RAM FR_RAM
 #endif
 #define REV_US_PLATE 200u

@@ -39,7 +39,7 @@ import subprocess
 import sys
 
 PREFER = "frodhes"
-PORT_KEYS = ("frodhes", "felucca", "fm-1")   # Frodhes since the rename; Felucca before; fm-1 the stock name
+PORT_KEYS = ("frodhes", "felucca", "fm-1", "bark")   # Bark EP / Frodhes / Felucca / stock fm-1
 NEVER = ("textura",)                         # another unit's firmware: never opened, never probed
 
 
@@ -60,7 +60,7 @@ def lat_half():
 
 
 def image_voices(src_count):
-    """the voices of the image under test: frodhes.c FR_VOICES 14 on the two-core image, else rhodes.c's count"""
+    """the voices of the image under test: bark-ep.c FR_VOICES 14 on the two-core image, else rhodes.c's count"""
     return 14 if image() == "c1" else src_count
 
 

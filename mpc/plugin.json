@@ -1,16 +1,16 @@
 {
-  "name": "Frodhes-Bark",
-  "manufacturer": "Frodhes-Bark",
-  "version": "20261122.0",
+  "name": "Bark EP",
+  "manufacturer": "Bark EP",
+  "version": "20261129.0",
   "format": "vst2",
   "kind": "instrument",
   "uid": "FrdB",
   "numInputs": 0,
   "numOutputs": 2,
   "category": "Synth",
-  "file32": "frodhes-arm32.so",
-  "file64": "frodhes-arm64.so",
-  "description": "Physical-model Rhodes (Stage 73 bark), Wurlitzer 140B/200A, vibraphone and marimba: the Frodhes-Bark engine (HQ, 16 voices) with velocity curves and effects.",
-  "url": "https://github.com/areichow/frodhes-bark",
+  "file32": "bark-ep-arm32.so",
+  "file64": "bark-ep-arm64.so",
+  "description": "Bark EP: physical-model Rhodes (calibrated bark), Wurlitzer 140B/200A, vibraphone and marimba (HQ, 16 voices) with velocity curves, black-key offset, and stereo effects.",
+  "url": "https://github.com/areichow/bark-ep",
   "license": "GPL-3.0-only"
 }

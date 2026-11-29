@@ -50,7 +50,7 @@ def pytest_configure(config):
     (2026-10-19). macOS numpy uses Accelerate, which this leaves alone (the generators' byte-exact tables)"""
     if getattr(config.option, "numprocesses", None) and not hasattr(config, "workerinput"):
         os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")          # (the workers inherit the environment)
-        subprocess.run(["make", "-s", "-C", ROOT, "build/host/frodhes"], check=True)
+        subprocess.run(["make", "-s", "-C", ROOT, "build/host/bark-ep"], check=True)
 
 
 FIRST = ("test_gen_bars.py", "test_bars_calib.py")  # the longest (160 s each): handed out first, not last

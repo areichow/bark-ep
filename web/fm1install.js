@@ -17,16 +17,16 @@
   const FINISH_CHECK = 0xE0000000, FINISH_WRITE = 0xF0000000;
   const MAXDATA = 512, BLOCKS = 20, BLK = 0x30, KEEP = 0x2F, MAX_BLOCKS = 64;
   const LOADER_MARK = "FELUCCA-LOADER-1";
-  const PRODUCT = "FM-1_958";                         // the FM-1's package
+  const PRODUCT = "FM-1_1968";                         // the FM-1's package
   // the packages this page installs, by the device's model (the identity before the "_"). file: the fixed name next
   // to the page (tools/web_firmware.sh)
   const PRODUCTS = [
-    { model: "FM-1", product: "FM-1_958", file: "frodhes.fwsc" },
-    { model: "SMK-37 Pro", product: "SMK-37 Pro_470", file: "frodhes-smk37-pro.fwsc" },
-    { model: "SMK-37 Elite", product: "SMK-37 Elite_470", file: "frodhes-smk37-elite.fwsc" },
-    { model: "MKE-P37", product: "MKE-P37_470", file: "frodhes-mke-p37.fwsc" },
+    { model: "FM-1", product: "FM-1_1968", file: "bark-ep.fwsc" },
+    { model: "SMK-37 Pro", product: "SMK-37 Pro_1968", file: "bark-ep-smk37-pro.fwsc" },
+    { model: "SMK-37 Elite", product: "SMK-37 Elite_1968", file: "bark-ep-smk37-elite.fwsc" },
+    { model: "MKE-P37", product: "MKE-P37_1968", file: "bark-ep-mke-p37.fwsc" },
   ];
-  const PORT_RE = /fm-1|frodhes|smk|elite|mke-p37|felucca|sloop|ota|usb-midi/i;   // never ask other gear
+  const PORT_RE = /fm-1|bark|frodhes|smk|elite|mke-p37|felucca|sloop|ota|usb-midi/i;   // never ask other gear
   const OWN_LOADER_RE = /^ota-(FM-1|SMK-37 Pro|SMK-37 Elite|MKE-P37)_9\d\d$/i;   // our update loader (an install not finished)
   // ms; the tests shorten them
   const DELAY = { start: 2000, reply: 10, loader: 3000, reboot: 3000, retry: 1000, poll: 1000, hs: 1000,
@@ -116,7 +116,7 @@
     return [image, n];
   }
   function productOf(raw) {
-    if (raw.length < BLOCKS * BLK) throw new InstallError("badpkg", "not a Frodhes package (too short)");
+    if (raw.length < BLOCKS * BLK) throw new InstallError("badpkg", "not a Bark EP package (too short)");
     const ib = identityBlocks(raw), n = ib === BLOCKS ? BLOCKS : Math.min(ib, deinterleave(raw)[1]);
     let s = "";
     for (let i = 0; i < n; i++) { const m = raw[i * BLK + KEEP]; if (m !== 0x7D) s += String.fromCharCode((m - i - 1) & 0xFF); }
@@ -178,7 +178,7 @@
       throw new InstallError("badpkg", `the package's sha256 is ${sha}, not the published ${wantSha}: download it again`);
     const product = productOf(raw);
     if (!PRODUCTS.some((p) => p.product === product))
-      throw new InstallError("badpkg", `this package is ${product || "not a Frodhes package"}; this page installs ${PRODUCTS.map((p) => p.product).join(", ")} only`);
+      throw new InstallError("badpkg", `this package is ${product || "not a Bark EP package"}; this page installs ${PRODUCTS.map((p) => p.product).join(", ")} only`);
     if (!hasMark(raw)) throw new InstallError("badpkg", "no Felucca update loader in this package");
     const [image] = deinterleave(raw);
     const bad = packageDamage(image);

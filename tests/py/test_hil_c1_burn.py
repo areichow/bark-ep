@@ -85,11 +85,11 @@ def test_sweep_over_fake_run(tmp_path, monkeypatch, fail_at, expect_steps, why):
 
 
 def test_fault_code_only_in_diag_builds():
-    """FR_FAULT (frodhes.c flt_burn, CC 117 / 118) is in no build the tools make: only APP_DEFS=-DFR_FAULT; never on
+    """FR_FAULT (bark-ep.c flt_burn, CC 117 / 118) is in no build the tools make: only APP_DEFS=-DFR_FAULT; never on
     the host. Core 1's work items 48 / 49 are every two-core build's since 07d68ed3 (no longer FR_FAULT's), so the
     check is on what the guards hold, not on how many there are: every line outside an FR_FAULT guard's true branch
     is free of the burn (its table, its CCs, a direct flt_burn call), and FLT_BURN is a no-op there."""
-    src = open(os.path.join(ROOT, "firmware", "src", "frodhes.c")).read()
+    src = open(os.path.join(ROOT, "firmware", "src", "bark-ep.c")).read()
     import re
     FAULT = "#if defined(FR_FAULT) && FR_C1 && !defined(DINGHY_HOST)"
     guards = re.findall(r"^#.*FR_FAULT.*$", src, re.M)
@@ -131,11 +131,11 @@ def test_fault_code_only_in_diag_builds():
 def test_fault_image_burns_on_both_cores(defs):
     """K6c (2026-11-15): the two-core package (FR_C1_LAT: tools/build.py --c1) had the CCs but no burn: its app_audio
     and c1_lat_job never called FLT_BURN (only the 256-frame build's did), so the FM-1 sweep read every step as step
-    0. The app as an FR_FAULT --c1 image's compiler sees it (frodhes.c preprocessed with the device's defines) burns
+    0. The app as an FR_FAULT --c1 image's compiler sees it (bark-ep.c preprocessed with the device's defines) burns
     on core 0 and on core 1, on the package's build and on the 256-frame one"""
     import subprocess
     r = subprocess.run([os.environ.get("CC", "cc"), "-E", "-P", "-Ifirmware/hal", "-Ifirmware/src", "-Ifirmware/gen",
-                        '-DFELUCCA_ID="FM-1_958"', '-DAPP_VER="0.0"', *defs, "-DFR_FAULT=1", "firmware/src/frodhes.c"],
+                        '-DFELUCCA_ID="FM-1_958"', '-DAPP_VER="0.0"', *defs, "-DFR_FAULT=1", "firmware/src/bark-ep.c"],
                        cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-2000:]
     assert "flt_burn(flt_c0)" in r.stdout and "flt_burn(flt_c1)" in r.stdout, defs

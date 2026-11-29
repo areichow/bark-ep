@@ -229,7 +229,7 @@ FR_COLD static uint32_t kv_exp2n(uint32_t a)    /* 2^(-a / 65536) in Q15 */
     v = KV_EXP2T[i] - (((uint32_t)(KV_EXP2T[i] - KV_EXP2T[i + 1u]) * r + 1024u) >> 11);
     return (v + (k ? 1u << (k - 1u) : 0u)) >> k;
 }
-/* the curve's two halves, shared with the SMK-37 (frodhes_smk.h smk_vel: its keybed's velocity is the strength):
+/* the curve's two halves, shared with the SMK-37 (bark-ep_smk.h smk_vel: its keybed's velocity is the strength):
  * u = s ^ gamma at TOUCH touch (LIGHT..HEAVY), s and u in Q15 */
 FR_COLD static uint32_t kv_upow(uint32_t s, uint32_t touch)
 {

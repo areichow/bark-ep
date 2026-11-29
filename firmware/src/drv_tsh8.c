@@ -27,10 +27,10 @@
  * table whole (505 x 31, ~98 us) is built at boot (drv_boot), never in an audio block.
  * TSH8_AA 0 (the plain kernel): HP 8.5 + branch 15 + table 23 + tone 17.5 = 64 = 102.4 us, +3.4 us a block: 106. */
 #ifndef FR_RAM
-#define FR_RAM                                  /* (frodhes.c: the audio hot loops in RAM) */
+#define FR_RAM                                  /* (bark-ep.c: the audio hot loops in RAM) */
 #define FR_FAR(fn) fn
 #endif
-#ifndef FX_RAM                                  /* (frodhes.c: FR_RAM, or flash in FR_C1 builds: core 1 runs the effects from XIP) */
+#ifndef FX_RAM                                  /* (bark-ep.c: FR_RAM, or flash in FR_C1 builds: core 1 runs the effects from XIP) */
 #define FX_RAM FR_RAM
 #endif
 #if TSH8_AA

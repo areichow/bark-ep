@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """DISPLAY PLAY LED (issue #29): settings_t.play_off, 0 BEAT (the PLAY button's light blinks with the beat) or 1 OFF (dark).
-A former reserved byte, so every older record reads 0 = BEAT; anything above 1 is sanitized to BEAT (frodhes.c app_main).
+A former reserved byte, so every older record reads 0 = BEAT; anything above 1 is sanitized to BEAT (bark-ep.c app_main).
 Saved with the settings and back after a power cycle (FRODHES_FLASH); the record stays 256 B, and on the SMK-37 build
 smk_mst keeps its place (offset 235) with play_off after it. The blink itself: tests/scripts/play_led.txt."""
 import os
@@ -30,7 +30,7 @@ def offsets(defs, fields):
     os.makedirs(tmp, exist_ok=True)
     tag = "smk" if defs else "fm1"
     src = os.path.join(tmp, f"play-led-off-{tag}.c")
-    open(src, "w").write("#define main host_main\n#include \"frodhes.c\"\n#undef main\n#include <stddef.h>\n"
+    open(src, "w").write("#define main host_main\n#include \"bark-ep.c\"\n#undef main\n#include <stddef.h>\n"
                          "int main(void) {\n" + "".join(f'printf("{f} %zu\\n", offsetof(settings_t, {f}));\n'
                                                         for f in fields) +
                          'printf("size %zu\\n", sizeof(settings_t)); return 0; }\n')

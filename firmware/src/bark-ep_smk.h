@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * SMK-37 port: Copyright (C) 2026 M. Geisler (genkigenki/makkuro) */
 /* Frodhes on the M-Vave SMK-37 (BOARD_SMK37; docs/SMK37.md): the app layer of the SMK build, after genkigenki's
- * frodhes_smk.h of PR #3 (the pads, the fader banks, the wheels, the pedal, the panel check are his design), rewritten
+ * bark-ep_smk.h of PR #3 (the pads, the fader banks, the wheels, the pedal, the panel check are his design), rewritten
  * for today's Frodhes (six TYPEs and two engines, the engine-neutral sustain, the DRIVE switch, the filter, the
- * vibraphone's motor, DISPLAY). frodhes.c includes it before app_main, on the SMK only: the FM-1 build never sees this
+ * vibraphone's motor, DISPLAY). bark-ep.c includes it before app_main, on the SMK only: the FM-1 build never sees this
  * file. Main loop only: nothing here runs in the audio ISR.
  *
  * The FM-1's panel keeps its jobs (platform.c maps the 14 buttons by printed name, ui.c the knobs: K1 MASTER, K2
@@ -29,7 +29,7 @@
 #include "fr_cold.h"   /* FR_COLD (the cold code: minsize on the firmware) */
 #pragma once
 #if !BOARD_SMK37
-#error "frodhes_smk.h is the SMK-37's (BOARD_SMK37)"
+#error "bark-ep_smk.h is the SMK-37's (BOARD_SMK37)"
 #endif
 #include "smk_wheel.h"
 
@@ -59,7 +59,7 @@ static struct {
                                                 * the value it was on (1 below, 2 above, 0 not known); the value it set */
 } smk_fad[4];
 static uint32_t smk_pad_t[16];                 /* when each pad last acted (a press counts once) */
-static uint8_t smk_sus_pad, smk_sus_was, smk_pedal;   /* (the latch: frodhes.c sus_latched, shared with REC) */
+static uint8_t smk_sus_pad, smk_sus_was, smk_pedal;   /* (the latch: bark-ep.c sus_latched, shared with REC) */
 static uint32_t smk_sus_t;
 static uint8_t smk_mem_cmp = 64, smk_mem_flt = 2;   /* COMP's THRESH, the FILTER's type, to come back on with */
 static int32_t smk_bend16, smk_modw = -1;      /* the wheels: the bend (1/4096 semitone), the mod wheel 0..127 */
@@ -170,7 +170,7 @@ FR_COLD static void smk_pads(void)
     while ((e = smk_pad_take()) >= 0) {
         uint32_t p = ((uint32_t)e >> 8) & 15u, vel = (uint32_t)e & 0xFFu;
         if (p == SP_SUS) {                     /* SUSTAIN: held, or a tap flips the latch; the latch is REC's own
-                                                * (frodhes.c sus_latched: either one's tap flips what sounds, a hold
+                                                * (bark-ep.c sus_latched: either one's tap flips what sounds, a hold
                                                 * on either is momentary and its release clears it, CC 64 up too) */
             if (vel && !smk_sus_pad) { smk_sus_pad = 1; smk_sus_t = fm1_ms; smk_sus_was = sus_latched; }
             else if (!vel && smk_sus_pad) {

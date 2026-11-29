@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* One slot of the desktop plugin (plugin/src/bridge.h): the app, firmware/src/frodhes.c unchanged, through the
+/* One slot of the desktop plugin (plugin/src/bridge.h): the app, firmware/src/bark-ep.c unchanged, through the
  * browser HAL (web/web_hal.c: DINGHY_HOST + DINGHY_WEB, as move/move_plugin.c), then this slot's glue
  * (slot_bridge.h). Compiled FRP_SLOTS times with -DFRP_SLOT=0..15 (plugin/cmake/slots.cmake): every symbol of the
  * unit is static except the slot's table frp_slot_<FRP_SLOT>, which the build checks with nm (no other global), so
@@ -24,7 +24,7 @@
 #define fprintf(...) ((void)0)
 #define getenv(name) ((char *)0)
 
-#include "../../firmware/src/frodhes.c"
+#include "../../firmware/src/bark-ep.c"
 
 #undef main
 #undef printf

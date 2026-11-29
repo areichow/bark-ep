@@ -179,7 +179,7 @@ def test_c_table_compiles_against_the_firmware():
     with tempfile.TemporaryDirectory() as d:
         probe = os.path.join(d, "probe.c")
         with open(probe, "w") as f:
-            f.write('#include "firmware/src/frodhes.c"\n#include "move/module/move_ui.h"\n'
+            f.write('#include "firmware/src/bark-ep.c"\n#include "move/module/move_ui.h"\n'
                     "int move_ui_probe(void) { return (int)MOVE_NKEYS + MOVE_KEYS[0].slot + "
                     "(int)sizeof MOVE_UI_HIERARCHY + (int)sizeof MOVE_CHAIN_PARAMS; }\n")
         r = subprocess.run(["cc", "-fsyntax-only", "-DDINGHY_HOST", "-I" + ROOT, "-I" + os.path.join(ROOT, "firmware", "src"),

@@ -19,7 +19,7 @@
  * so a voice never re-strikes with another type's tables and bar_sub is constant while any bar voice lives. A session
  * that never leaves VIBES never takes this path. */
 #include "rhodes.c"
-#include "bars.h"     /* the bar engine's state; its code (bars.c) comes last, in frodhes.c */
+#include "bars.h"     /* the bar engine's state; its code (bars.c) comes last, in bark-ep.c */
 
 #define ENG_HAS_BARS 1                         /* params.c: the engine hooks below replace its stubs */
 #define ENG_RHODES 0u
@@ -49,7 +49,7 @@ static volatile uint32_t eng_mid_at;            /* ISR: the frame a note started
                                                 * interrupt's first frame), 0 = none; fx.c's silence gate opens from
                                                 * there, as one core's opens from the block's start for a note there */
 #endif
-static uint8_t eng_shed_req;                   /* ISR (frodhes.c app_audio): shed a voice of the running engine */
+static uint8_t eng_shed_req;                   /* ISR (bark-ep.c app_audio): shed a voice of the running engine */
 static uint8_t eng_pedal_cc;                   /* ISR: the last pedal level (handed to the new engine at a change) */
 
 /* the ring has a section of its own (firmware only) so the compiler's global merge leaves it out: merged in, it pushed
@@ -294,7 +294,7 @@ static void eng_render(int32_t *mono, uint32_t n)
 }
 
 #if FR_CHUNK
-/* FR_C1 (frodhes.c app_audio): the block in chunks, the voices of chunk [o, e) at a time: eng_begin, eng_chunk for
+/* FR_C1 (bark-ep.c app_audio): the block in chunks, the voices of chunk [o, e) at a time: eng_begin, eng_chunk for
  * each chunk in order, eng_end give eng_render's integers exactly (mono and rh_side). eng_begin does what eng_render
  * does before the render (the TYPE change, the ring, the shed) and the engine's own block start (rh_begin / bar_begin:
  * rh_side_on is settled there); eng_chunk writes mono[o, e) and rh_side[o, e) only; eng_end the engine's end of block,
@@ -390,7 +390,7 @@ static void eng_end(int32_t *mono, uint32_t n)
     if (eng_swapping) eng_switch(engc_want);
 }
 #if FR_LAT_EV
-/* FR_LAT_EV (frodhes.c FR_LAT_HALF): between two interrupts of a block, the note-ons at the ring's head that the Rhodes
+/* FR_LAT_EV (bark-ep.c FR_LAT_HALF): between two interrupts of a block, the note-ons at the ring's head that the Rhodes
  * can start mid-block (rhodes.c rh_mid_strike), and VIBES / MARIMBA's on a free voice (bars.c bar_mid_one); anything
  * else at the next block's start */
 static void bar_mid(uint32_t o, int last);

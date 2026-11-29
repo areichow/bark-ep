@@ -8,7 +8,7 @@ assets/fonts/Terminus-LICENSE.txt): Felucca's tools/gen_font.py BDF path, kept f
   gen_font.py --full OUT.h     every glyph of FONT_S (the header before the font diet: for comparisons)
 
   FONT_S  16 px, ASCII 32..126: the update, crash, UBOOT and USB rescue screens (platform.c, recovery.c) and the
-          SMK-37's panel check (frodhes_smk.h). Only the glyphs tools/font_chars.py finds in those texts are stored
+          SMK-37's panel check (bark-ep_smk.h). Only the glyphs tools/font_chars.py finds in those texts are stored
           (the font diet, 2026-10-24); every other code points at the '?' glyph, which is what gfx.c glyph() draws
           for a character outside the font, so gfx.c (Dinghy's) is unchanged.
   FONT_L  the same glyphs at x2, ASCII 32..95 (no code draws it, so it is not in the image).

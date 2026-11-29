@@ -83,7 +83,7 @@ def make(builds):
     ps = []
     for b in builds:
         cmd = ["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', "-Ifirmware/src",
-               "-Ifirmware/gen", *BUILD_DEFS[b], "-o", os.path.join(OUT, b + ".tmp"), "firmware/src/frodhes.c", "-lm"]
+               "-Ifirmware/gen", *BUILD_DEFS[b], "-o", os.path.join(OUT, b + ".tmp"), "firmware/src/bark-ep.c", "-lm"]
         ps.append((b, subprocess.Popen(cmd, cwd=ROOT)))
     for b, p in ps:
         assert p.wait() == 0, b

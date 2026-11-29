@@ -62,7 +62,7 @@ def binary(px):
     def make(b):
         if not os.path.exists(b) or os.path.getmtime(b) < newest:
             subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"',
-                            f"-DUI_VAL_PX={px}", "-Ifirmware/src", "-Ifirmware/gen", "-o", b, "firmware/src/frodhes.c",
+                            f"-DUI_VAL_PX={px}", "-Ifirmware/src", "-Ifirmware/gen", "-o", b, "firmware/src/bark-ep.c",
                             "-lm"], cwd=hostrun.ROOT, check=True)
     return hostrun.once(b, make)          # (pytest-xdist: one worker builds it)
 

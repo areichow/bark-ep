@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The plugin window as CLAP's gui extension (gui_clap.c). The plugin (plugin/src/frodhes_clap.c) makes one
+/* The plugin window as CLAP's gui extension (gui_clap.c). The plugin (plugin/src/bark-ep_clap.c) makes one
  * frp_gui_clap_t per instance and keeps it in frp_ui_gui_data; the window reaches the plugin core only through
  * frp_ui_iface.h's calls. */
 #ifndef FRP_GUI_CLAP_H

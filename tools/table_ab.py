@@ -196,9 +196,9 @@ def build(tag, header):
     inc = d / "gen"
     inc.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(header, inc / "bars_tables.h")
-    binary = d / "frodhes"
+    binary = d / "bark-ep"
     subprocess.run([os.environ.get("CC", "cc"), "-I" + str(inc)] + gate_r.CFLAGS +
-                   ["-o", str(binary), "firmware/src/frodhes.c", "-lm"], cwd=ROOT, check=True)
+                   ["-o", str(binary), "firmware/src/bark-ep.c", "-lm"], cwd=ROOT, check=True)
     return binary
 
 
@@ -278,7 +278,7 @@ def bar_script(text):
 
 def rhodes_jobs(quick=False):
     """Rhodes-only material: never selects a bar type"""
-    j = {"gate/host/frodhes": None}
+    j = {"gate/host/bark-ep": None}
     for name, text in list(gate_r.fx_scripts().items()) + list(gate_r.calib_scripts().items()):
         if not name.startswith("fx/v_"):
             j["gate/" + name] = text

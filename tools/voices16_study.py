@@ -29,9 +29,9 @@ OUT = ROOT / "build" / "voices16"
 
 
 def build(tag, defs):
-    b = OUT / tag / "frodhes"
+    b = OUT / tag / "bark-ep"
     b.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["cc", *gate_r.CFLAGS, *defs, "-o", str(b), "firmware/src/frodhes.c", "-lm"], cwd=ROOT, check=True)
+    subprocess.run(["cc", *gate_r.CFLAGS, *defs, "-o", str(b), "firmware/src/bark-ep.c", "-lm"], cwd=ROOT, check=True)
     return b
 
 

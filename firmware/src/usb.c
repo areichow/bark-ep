@@ -21,7 +21,7 @@
  * 12 taps a phase, Q15, Felucca's 24 x Q30 made smaller) into the ring. 44.1 kHz, the rate until a host asks
  * for another, sends the samples as before, bit for bit. */
 #ifndef FR_RAM
-#define FR_RAM                                  /* (frodhes.c: the audio hot loops in RAM) */
+#define FR_RAM                                  /* (bark-ep.c: the audio hot loops in RAM) */
 #define FR_FAR(fn) fn
 #endif
 #include "../hal/fm1_usb.h"   /* registers; relative, so the loader and the host tests find it too */
@@ -463,11 +463,11 @@ static const uint8_t STR2[] = {30, 3, 'F', 0, 'e', 0, 'l', 0, 'u', 0, 'c', 0, 'c
 #ifndef SMK_MODEL
 #define SMK_MODEL "SMK-37 Pro"                                  /* (fm1_cc.h) */
 #endif
-#define USB_PRODUCT "Frodhes-Bark " SMK_MODEL
+#define USB_PRODUCT "Bark-EP " SMK_MODEL
 #elif !defined(USB_PRODUCT)                     /* (tools/build.py --usb-name: a test unit's own name) */
-#define USB_PRODUCT "Frodhes-Bark FM-1"
+#define USB_PRODUCT "Bark-EP FM-1"
 #endif
-/* the product, so the MIDI port and the audio input: "Frodhes" and the model (0.9.7, GitHub #21), UTF-16LE, written
+/* the product, so the MIDI port and the audio input: "Bark-EP" and the model (UTF-16LE, written
  * from USB_PRODUCT at the first request (a string literal cannot be spread into an initializer) */
 static uint8_t STR2[2u + 2u * (sizeof USB_PRODUCT - 1u)];
 static void str2_fill(void)

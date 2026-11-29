@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The REVERB's TYPEs measured on the firmware's own code (tests/c/rev_scan.c: frodhes.c whole, fx_reverb on a stereo
+"""The REVERB's TYPEs measured on the firmware's own code (tests/c/rev_scan.c: bark-ep.c whole, fx_reverb on a stereo
 signal, 256 frames a call as fx_process calls it; integer-exact, deterministic). Shared by tests/py/test_rev_types.py
 and the kernels' own checks.
 

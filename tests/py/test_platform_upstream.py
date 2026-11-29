@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Dinghy 0.4's platform tests (tests/*.c, tests/install_test.py; tests/run_tests.sh runs them all after a firmware
 build): the SMK-37 flash map, the pitch wheel, the update loader's screen and the installer always; the M-UPGRADE
-entry (ota.c) and the update loader on the FM-1 package when there is a build (build/frodhes.fwsc + the AC79 SDK)."""
+entry (ota.c) and the update loader on the FM-1 package when there is a build (build/bark-ep*.fwsc + the AC79 SDK)."""
 import os
 import subprocess
 from pathlib import Path
@@ -42,14 +42,23 @@ def test_installer():
     assert r.returncode == 0 and "install tests passed" in r.stdout, r.stdout + r.stderr
 
 
+def fm1_pkg():
+    ver = (ROOT / "VERSION").read_text().strip()
+    for name in (f"bark-ep-{ver}-c1.fwsc", f"bark-ep-{ver}.fwsc", "bark-ep-c1.fwsc", "bark-ep.fwsc"):
+        p = ROOT / "build" / name
+        if p.exists():
+            return p
+    return None
+
+
 def built():
-    if not (ROOT / "build" / "frodhes.fwsc").exists() or not (SDK / "cpu").exists():
-        pytest.skip("needs build/frodhes.fwsc (./build.sh) and the AC79 SDK")
+    if fm1_pkg() is None or not (SDK / "cpu").exists():
+        pytest.skip("needs build/bark-ep*.fwsc (./build.sh) and the AC79 SDK")
 
 
 def test_ota_entry_on_the_package(tmp_path):
     built()
-    out = run_c(tmp_path, "tests/ota_test.c", "build/frodhes.fwsc")
+    out = run_c(tmp_path, "tests/ota_test.c", str(fm1_pkg()))
     assert " ok" in out          # (the return code says it passed: run_c)
 
 
@@ -57,10 +66,10 @@ def test_loader_installs_the_package(tmp_path):
     """the update loader takes another app's package to this build (ldr_test.c, as run_tests.sh)"""
     built()
     old = tmp_path / "old_app.bin"
-    old.write_bytes((ROOT / "build" / "frodhes.bin").read_bytes()[:60000])
+    old.write_bytes((ROOT / "build" / "bark-ep.bin").read_bytes()[:60000])
     subprocess.run(["python3", "tools/fm1pkg_make.py", str(old), "build/loader/ota.bin", str(tmp_path / "old.fwsc")],
                    cwd=ROOT, check=True, capture_output=True, env={**os.environ, "AC79_SDK": str(SDK)})
-    out = run_c(tmp_path, "tests/ldr_test.c", str(tmp_path / "old.fwsc"), "build/frodhes.fwsc")
+    out = run_c(tmp_path, "tests/ldr_test.c", str(tmp_path / "old.fwsc"), str(fm1_pkg()))
     assert " ok" in out          # (the return code says it passed: run_c)
 
 

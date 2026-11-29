@@ -1,4 +1,4 @@
-# Contributing to Frodhes
+# Contributing to Bark EP
 
 Thank you for helping. A pull request is easiest to merge when it touches only its own files, so two pull requests
 never fight over the same lines. The version lives in one place, the GitHub release (its tag, page, notes and
@@ -28,7 +28,7 @@ download), and the release tool fills in everything that depends on it.
   ```
 
   The release's summary line is one fragment of its own, usually `docs/changes/00-summary.md`: a `## Summary`
-  section with one plain paragraph that continues "**Frodhes X.Y.Z**" ("adds ... and ..."). Without one, the notes
+  section with one plain paragraph that continues "**Bark EP X.Y.Z**" ("adds ... and ..."). Without one, the notes
   open with the instrument line from the manual.
 
   `tools/changes.py` checks the fragments and `tools/changes.py --preview` shows the notes they make. At release time

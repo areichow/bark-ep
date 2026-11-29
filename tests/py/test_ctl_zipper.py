@@ -124,9 +124,9 @@ def test_type_change_fades_to_zero(binary):
 # test_control_sweep.py's BASE bound for the case). 0.9.10: PLATE SIZE's wet bent 6.3 cents p90 there, its jump 3.3
 # (PL_XS 32); with the modulated reads mended and the 1 s fade (PL_XS 8) 1.3 cents, 0.7
 BUILDS = {
-    "hq": ("build/host-hq/frodhes", ["make", "-C", hostrun.ROOT, "build/host-hq/frodhes"]),
-    "c1": ("build/host-c1/frodhes", ["make", "-C", hostrun.ROOT, "build/host-c1/frodhes",
-                                     "HOSTBIN=build/host-c1/frodhes", "HOST_DEFS=-DFR_C1=1"]),
+    "hq": ("build/host-hq/bark-ep", ["make", "-C", hostrun.ROOT, "build/host-hq/bark-ep"]),
+    "c1": ("build/host-c1/bark-ep", ["make", "-C", hostrun.ROOT, "build/host-c1/bark-ep",
+                                     "HOSTBIN=build/host-c1/bark-ep", "HOST_DEFS=-DFR_C1=1"]),
 }
 REV_CASES = ["rev HALL SIZE", "rev PLATE SIZE", "rev INF SIZE", "rev TYPE"]
 # THRESHOLD (2026-11-10, rc4): the two-core build's PLATE SIZE zipper_wet bounded at 2.1 (LIMITS 2.0); reason: 2.03 is

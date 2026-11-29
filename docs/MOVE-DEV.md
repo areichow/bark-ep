@@ -102,7 +102,7 @@ names the Move (default `ableton@move.local`).
   install falls back to `releases/latest/download/frodhes-module.tar.gz` and the GitHub URL install refuses the
   repository, and a placeholder would point at a file that does not exist. The catalog entry
   (`module-catalog.json` in Schwung's repository, `asset_name` `frodhes-module.tar.gz`) waits for that release.
-- **`make quick` covers the Move too** (`tools/quick.py`, on the HQ host build `build/host-hq/frodhes`, which is
+- **`make quick` covers the Move too** (`tools/quick.py`, on the HQ host build `build/host-hq/bark-ep`, which is
   `MOVE_DEFS` with the HQ Rhodes on, as the plugin loads): `move-dry` (`tools/dry_dist.py --hq` against 0.9.11's Move
   build, `tests/baselines/dry_dist_0911_hq.json`), `move-fx` (`tools/fx_pristine.py --builds hq`: every effect but
   DRIVE at 0 / 64 / 127), `move-byp` (`tests/py/test_move_bypass_comp.py`), `move-lvl` (every TYPE and F01..F19,
@@ -115,7 +115,7 @@ names the Move (default `ableton@move.local`).
   unchanged by the Move work) complete it. `tools/test_map.py` names the gates and device tiers a change needs, per
   target.
 - **After an intended sound change** (an engine's sound, as 0.9.10's Rhodes work; the Move build compiles
-  `firmware/src/frodhes.c`, so it gets every engine change, at 16 voices and with HQ). Gate M will DIFF on purpose.
+  `firmware/src/bark-ep.c`, so it gets every engine change, at 16 voices and with HQ). Gate M will DIFF on purpose.
   In the same commit as the change:
   1. `tools/gate_r.py --save` (the 10-voice references, `renders.sha256`: Gate M's references for the renders the
      Move's 16 voices do not change).

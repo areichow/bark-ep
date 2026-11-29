@@ -14,7 +14,7 @@
 # Phase 1B (Stage 73 bark calibration, F01 P_BARK 64): more H2..H5 at v100 lowers C4's fundamental gain ~4 dB for
 # the same v100 RMS, so C4's linear release tail sits ~4.5 dB lower (neutral -58.0, quick -66.0, slow -49.8, FM-1
 # key -58.4); the order and the +-8 dB gaps are unchanged.
-# Run: build/host/frodhes build/host/release_vel tests/scripts/release_vel.txt
+# Run: build/host/bark-ep build/host/release_vel tests/scripts/release_vel.txt
 40 midi 0xB0 119 127
 100 midi 0x90 60 100
 600 midi 0x80 60 0

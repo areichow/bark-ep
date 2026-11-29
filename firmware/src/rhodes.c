@@ -10,17 +10,17 @@
  * (tools/gen_rhodes.py -> firmware/gen/rhodes_tables.h) (the flux table is stored as a bias minus Phi~, every word exact and out of the
  * chip-ROM window: the pickup loops take the difference the other way round, the bias cancels).
  *
- * Main loop interface (unchanged for frodhes.c):
+ * Main loop interface (unchanged for bark-ep.c):
  *   rh_note_on(note, vel), rh_note_off(note, rvel), rh_pedal(on) / rh_pedal_level(cc)   post events
  *   rh_quiet(), rh_lit(base, n), rh_hold                                            read summaries
  * ISR: rh_render(mono, n) writes n mono samples (Q15) for the effects chain.
  * The ISR owns every voice; the main loop only posts 32-bit events into a single-producer ring (P1). */
 #ifndef FR_RAM
-#define FR_RAM                                  /* (frodhes.c: the audio hot loops in RAM) */
+#define FR_RAM                                  /* (bark-ep.c: the audio hot loops in RAM) */
 #define FR_FAR(fn) fn
 #endif
 #ifndef FR_RAM2
-#define FR_RAM2                                 /* (frodhes.c: more of them, the one-core FM-1 image) */
+#define FR_RAM2                                 /* (bark-ep.c: more of them, the one-core FM-1 image) */
 #define FR_FAR2(fn) fn
 #endif
 #include "fxp.h"
@@ -196,7 +196,7 @@ typedef struct {
     uint16_t pdly;                             /* the plugin: samples before the pulse starts (fr_ofs_apply) */
 #endif
 #if defined(DINGHY_HOST) && !defined(DINGHY_WEB)
-    int32_t tb;                                /* (host: the bend the voice is tuned to; frodhes.c "rtbend") */
+    int32_t tb;                                /* (host: the bend the voice is tuned to; bark-ep.c "rtbend") */
 #endif
 } rh_voice_t;
 #ifdef RH_VMAP
@@ -243,7 +243,7 @@ static uint32_t rh_ages;
 #ifdef DINGHY_HOST
 static uint32_t rh_h_steals;                   /* host: the steals (engine.c eng_host_report, tools/engine_ab.py) */
 static int32_t rh_h_kth = -1, rh_h_kfelt = -1;  /* host: the last key-up's knock force and felt noise gain (bars.c
-                                                 * too; frodhes.c host_state "keyup", tests/py/test_half_pedal.py) */
+                                                 * too; bark-ep.c host_state "keyup", tests/py/test_half_pedal.py) */
 #endif
 static int32_t rh_pedal_w = 32768;             /* ISR copy: damper weight for keys that are up */
 static int32_t rh_st[3][5];                    /* the pickup RLC's and the TYPE's body biquads' states (m1 m2 o1 o2 e) */
@@ -527,7 +527,7 @@ static void rh_coef(const rh_mode_t *m, int32_t d30, int32_t t30, int32_t k16, i
  * rh_coef as before: the same integers either way (Gate R; tests/py/test_rh_cc.py). 2 x 88 x 4 x 16 B in the pool */
 typedef struct { int32_t e0, eps0, e1, eps1; } rh_cc_t;
 #ifndef RH_CC_SEC
-#define RH_CC_SEC ".pool.rh_cc"                 /* (FR_C1 builds, frodhes.c: .ramx) */
+#define RH_CC_SEC ".pool.rh_cc"                 /* (FR_C1 builds, bark-ep.c: .ramx) */
 #endif
 static rh_cc_t rh_cc[2][RH_NKEY][RH_NM] RH_OWN_SECTION(RH_CC_SEC);
 static volatile int32_t rh_cc_st[2][3] RH_OWN_SECTION(".bss.rh_cc_st");   /* each buffer's TUNE t, DECAY k, RELEASE k */
@@ -1646,11 +1646,11 @@ static void rh_start_pend(rh_voice_t *v)                /* a stolen voice is gon
 }
 
 #ifndef RH_NA
-#define RH_NA RH_NV                                     /* the voices a strike may take (FR_C1 builds, frodhes.c: fewer
+#define RH_NA RH_NV                                     /* the voices a strike may take (FR_C1 builds, bark-ep.c: fewer
                                                          * once core 1 is held: the one-core fallback) */
 #endif
 #ifdef RH_START_MAX
-static uint32_t rh_starts;                              /* the strikes this interrupt (frodhes.c FR_LAT_HALF: at most
+static uint32_t rh_starts;                              /* the strikes this interrupt (bark-ep.c FR_LAT_HALF: at most
                                                          * RH_START_MAX; the rest wait, in order) */
 #endif
 static int rh_strike(uint32_t note, uint32_t vel)      /* 0: every voice already waits for a note; try next block */
@@ -1663,7 +1663,7 @@ static int rh_strike(uint32_t note, uint32_t vel)      /* 0: every voice already
     rh_starts++;
 #endif
 #ifdef DINGHY_HOST
-    rh_host_vel = (uint8_t)vel;                         /* (host: the velocity that reached the engine, frodhes.c
+    rh_host_vel = (uint8_t)vel;                         /* (host: the velocity that reached the engine, bark-ep.c
                                                          * "engvel"; RESPONSE never rewrites it, tests/py/test_vel_layers.py) */
 #endif
     rh_knock_strike(note, vel);
@@ -2495,7 +2495,7 @@ static __attribute__((noinline)) void rh_render(int32_t *mono_out, uint32_t n)  
     rh_active_bits = act;
 }
 #if defined(FR_CHUNK) && FR_CHUNK
-/* FR_C1 (engine.c eng_begin / eng_chunk / eng_end, frodhes.c app_audio): the block in chunks of frames [o, e), every
+/* FR_C1 (engine.c eng_begin / eng_chunk / eng_end, bark-ep.c app_audio): the block in chunks of frames [o, e), every
  * voice's frames of a chunk, then that chunk's post chain (the noises, RLC, body, Q15, the side), so core 1 runs one
  * chunk's effects while core 0 renders the next. The same integers as rh_render over the block: rh_voice_sub is per
  * voice and per 32-frame sub-block already (its state is the voice's), the filters and the dithers carry their state
@@ -2657,7 +2657,7 @@ static void rh_end(void)                        /* after the block's last chunk:
     rh_active_bits = act;
 }
 #if FR_LAT_EV
-/* FR_LAT_EV (frodhes.c FR_LAT_HALF): a note-on between two interrupts of a block starts at the next one's first frame,
+/* FR_LAT_EV (bark-ep.c FR_LAT_HALF): a note-on between two interrupts of a block starts at the next one's first frame,
  * where the block's plan (rh_begin) stays true: a free voice, a re-strike of the note still sounding, or a steal whose
  * voice has no felt noise running (rh_begin planned the felt's LFSR to the block's end: a steal's fade would end it
  * sooner); the TYPE the block started with, and with SPREAD only while the side runs. Else it waits for the block's

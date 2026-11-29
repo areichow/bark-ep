@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The REVERB (every TYPE: HALL, PLATE, INFINITE, and OFF) measured on the firmware's own code: frodhes.c is included
+/* The REVERB (every TYPE: HALL, PLATE, INFINITE, and OFF) measured on the firmware's own code: bark-ep.c is included
  * whole (as tests/c/rev_fuzz.c does) and fx_reverb runs on a stereo signal, 256 frames per call as fx_process calls it.
  * Integer-exact and deterministic. tools/rev_scan.py writes the signals, runs this and analyses the output
  * (tests/py/test_rev_types.py).
@@ -21,7 +21,7 @@
  * Prints "cost_us N peak N blocks N last_nonzero N" at the end (fx_cost_us() after the last block, the largest |out|,
  * the last block whose wet was not exactly 0, -1 for none). */
 #define main host_main
-#include "frodhes.c"
+#include "bark-ep.c"
 #undef main
 
 static int set_one(const char *s)                     /* "#ID=V" */

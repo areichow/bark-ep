@@ -65,7 +65,7 @@ def test_the_tree_header_is_read():
 
 
 def test_profile():
-    """the profile selects TYPE 5 with a CC 79 value in MARIMBA's band (frodhes.c: 96..127), the bar_measure helper
+    """the profile selects TYPE 5 with a CC 79 value in MARIMBA's band (bark-ep.c: 96..127), the bar_measure helper
     agrees, and every card names its CC from params.c"""
     import re
     t = ms.PROFILE["types"][0]

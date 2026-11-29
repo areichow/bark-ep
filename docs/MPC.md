@@ -1,12 +1,12 @@
-# Frodhes on the Akai MPC
+# Bark EP on the Akai MPC
 
-Frodhes runs on Akai MPC standalone hardware as an instrument plugin: the desktop plugin's engine (the same
+Bark EP runs on Akai MPC standalone hardware as an instrument plugin (forked from [Frodhes](https://github.com/leonardoMirabal/frodhes)): the desktop plugin's engine (the same
 electric piano, vibraphone and marimba as on the FM-1, the same effects, the higher-quality version of each) in the
 MPC's plugin format, a VST 2.4 plugin for its 32-bit and 64-bit ARM models, built with the
 [MPC Plugin SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk). It plays 16 voices on every instrument
-(as on the Move) and has the factory presets F01-F57 as its programs.
+(as on the Move) and has the 69 factory presets `F01-F69` (including 12 Wurlitzer 140B/200A presets) as its programs.
 
-**Status: runs on an Akai MPC** (checked by a tester on their MPC: it loads, plays and its pages and Q-Links work).
+**Status: runs on an Akai MPC** (checked by a tester on upstream Frodhes: it loads, plays and its pages and Q-Links work).
 Everything below is also tested on a computer: in the SDK's host simulator (a host that behaves like the MPC's), in
 our own VST 2.4 host, and on Linux ARM in Docker. If you try it on an MPC, please report back (the list is in the
 zip's `INSTALL.txt` and [below](#what-to-report-back)).
@@ -28,29 +28,21 @@ zip's `INSTALL.txt` and [below](#what-to-report-back)).
 ## What you need
 
 - A standalone MPC: the 32-bit models (MPC X, X SE, Live, Live II, One, One+, Key 61, Key 37, and the Force) load
-  `frodhes-arm32.so` (checked by a tester on an MPC Live); the 64-bit models (MPC Live III, MPC XL) load
-  `frodhes-arm64.so`. The MPC Studio and the desktop MPC software are not targets.
+  `bark-ep-arm32.so` (checked by a tester on an MPC Live); the 64-bit models (MPC Live III, MPC XL) load
+  `bark-ep-arm64.so`. The MPC Studio and the desktop MPC software are not targets.
 - MPC OS 3.10.1 or later.
 - **Preferences > Enhancements (Beta)**: switch on **Enable Enhancements** and **External Plugin Support**.
 - A USB drive, an SD card or the MPC's internal drive.
 
 ## Install and remove
 
-**From the catalogue:** Frodhes is listed in the community's [Open MPC plugin catalogue](https://open-mpc.github.io).
-With its Plugin Manager on the MPC ([how to set it up](https://open-mpc.github.io/install.html)), find Frodhes in the
-catalogue and install or update it from there, on the MPC's screen or from a phone or computer; the Plugin Manager
-picks the build for your MPC (32-bit or 64-bit ARM) and puts it in `VST2 Plugins` for you. Then go on at step 3 below.
-
-**By hand:**
-
-1. Download
-   [`frodhes-mpc.zip`](https://github.com/leonardoMirabal/frodhes/releases/latest/download/frodhes-mpc.zip) and
-   unzip it. Copy the folder `Frodhes - VST - Frodhes` into a folder named `VST2 Plugins` at the top level of the
+1. Download `bark-ep-<version>-mpc.zip` from the [latest release](https://github.com/areichow/bark-ep/releases/latest) (or build locally with `make mpc` -> `build/mpc/bark-ep-mpc.zip`) and
+   unzip it. Copy the folder `Bark EP - VST - Bark EP` into a folder named `VST2 Plugins` at the top level of the
    drive (create it if needed):
-   `<drive>/VST2 Plugins/Frodhes - VST - Frodhes/plugin.json`. Keep the folder's name as it is: the MPC finds the
-   plugin's pages by it.
-2. Insert the drive; if Frodhes does not show, restart the MPC (it scans at start).
-3. Make a plugin program or track and choose **Frodhes** under the external plugins.
+   `<drive>/VST2 Plugins/Bark EP - VST - Bark EP/plugin.json`. Keep the folder's name as it is: the MPC finds the
+   plugin's pages by it. Bark EP uses a distinct plugin name (`Bark EP`), so it can coexist alongside upstream Frodhes.
+2. Insert the drive; if Bark EP does not show, restart the MPC (it scans at start).
+3. Make a plugin program or track and choose **Bark EP** under the external plugins.
 
 To remove it, delete the folder and restart the MPC. If the MPC freezes when the plugin loads, power it off, take out
 the drive that holds the folder, start the MPC and delete the folder on a computer. Save your work before you try it:
@@ -58,7 +50,7 @@ a plugin runs inside the MPC software.
 
 ## The pages and the Q-Links
 
-The screen is the desktop plugin's look, drawn for the MPC: a rounded brushed-aluminium plate with the FRODHES
+The screen is the desktop plugin's look, drawn for the MPC: a rounded brushed-aluminium plate with the BARK EP
 wordmark and the page's name on its rail, round a black body that holds two panels, one above the other. Each panel
 is one group of four Q-Links: its title (with a lamp when the section has a switch), its switches in its header as on
 the plugin (touch them; a menu opens with a tap), and four cards in a row, each a large knob (the plugin's knob: a
@@ -117,7 +109,7 @@ VOICE page's 1280 x 640 crop for the plugin catalogue.
   app's 67 with their FM-1 values and texts, then TUNE, PRESET, SUSTAIN, EFFECTS BYPASS and VELOCITY RESPONSE. Their
   ids (`p<FM-1 id>`) are permanent, so saved projects stay valid. A change the app makes itself (a CC, a program
   change, a preset) moves the MPC's knob too.
-- **Programs**: F01-F57. The MPC's program select, a MIDI program change and the PRESET parameter load the same
+- **Programs**: F01-F69 (including 12 Wurlitzer 140B/200A presets). The MPC's program select, a MIDI program change and the PRESET parameter load the same
   preset.
 - **MIDI**: notes and velocity, the sustain pedal, pitch bend, the FM-1's CC map, program changes, each at its
   sample in the block.
@@ -134,7 +126,7 @@ VOICE page's 1280 x 640 crop for the plugin catalogue.
 ## Build it
 
 ```sh
-make mpc          # build/mpc: the plugin folder (both ARM builds, validated), frodhes-mpc.zip, the test build
+make mpc          # build/mpc: the plugin folder (both ARM builds, validated), bark-ep-mpc.zip, the test build
 make test-mpc     # + the desktop plugin, the 24-voice comparison build, tests/py/test_mpc.py
 ```
 
@@ -145,15 +137,15 @@ framework headers compiled into the plugin are vendored in `mpc/sdk/` (MIT, with
 `--version X.Y.Z`, `--voices N`, `--tools` (the ARM test hosts, for Docker), `-j N`.
 The skin in `mpc/skins/` is made separately (above) and committed.
 
-Outputs in `build/mpc/`: `Frodhes - VST - Frodhes/` (`plugin.json`, `version.xml`, `frodhes-arm32.so`,
-`frodhes-arm64.so`, `Plugin Skins/`), `frodhes-mpc.zip` (the folder, `INSTALL.txt`, `LICENSE.txt`,
+Outputs in `build/mpc/`: `Bark EP - VST - Bark EP/` (`plugin.json`, `version.xml`, `bark-ep-arm32.so`,
+`bark-ep-arm64.so`, `Plugin Skins/`), `bark-ep-mpc.zip` (and `bark-ep-<version>-mpc.zip` when versioned; the folder, `INSTALL.txt`, `LICENSE.txt`,
 `SOURCE.txt`, `THIRD-PARTY-NOTICES.txt`; the same inputs give the same zip, byte for byte), `native/` (this
 machine's build and test hosts) and `params.json`.
 
 ## How it is built
 
-The engine is not forked: `mpc/src/frodhes_mpc.cpp` wraps `plugin/src/bridge.c` and the 16 slots of
-`plugin/src/engine_unit.c` (the app `firmware/src/frodhes.c` unchanged) as `plugin/src/frodhes_clap.c` does for
+The engine is not forked: `mpc/src/bark-ep_mpc.cpp` wraps `plugin/src/bridge.c` and the 16 slots of
+`plugin/src/engine_unit.c` (the app `firmware/src/bark-ep.c` unchanged) as `plugin/src/bark-ep_clap.c` does for
 CLAP. The sources and flags are the Linux desktop plugin's (`plugin/cmake/slots.cmake`, `tools/plugin_linux.sh`):
 `-O2 -std=gnu11 -ffp-contract=off -fvisibility=hidden`, full LTO on the slots, glibc 2.31 (the libraries ask for
 2.29 at most), the C++ runtime linked in, `-z noexecstack`, one exported symbol (`VSTPluginMain`). Where the SDK
@@ -199,7 +191,7 @@ not built):
     MPC build as it ships (16 voices) = the host build at the Move's switches;
   - as they ship: the MPC build at 24 voices = the desktop plugin at 44.1 and at 48 kHz, also with random block
     sizes on the MPC;
-  - the shipped `frodhes-arm64.so` and `frodhes-arm32.so` on Linux (Docker; the 32-bit one under QEMU) = the host
+  - the shipped `bark-ep-arm64.so` and `bark-ep-arm32.so` on Linux (Docker; the 32-bit one under QEMU) = the host
     build.
 - **Soak** (`mpc/tests/soak.py`): 30 minutes of a seeded random stream (notes, chords, runs, lost note-offs, the
   pedal, pitch bend, every CC the app knows, program changes, the host's writes of every parameter) in 5-minute
@@ -222,7 +214,7 @@ its edge, on every TYPE and every reverb type, in 128-frame blocks at 44.1 kHz.
 | Where | Average load (the worst case) | Per call, p99.9 |
 |---|---|---|
 | macOS arm64 laptop (2024), this machine's build | 0.9 % of a core (1.05 % on a busy machine) | 115 us of the block's 2902 us (203 us busy) |
-| the shipped `frodhes-arm64.so`, Linux in Docker on that laptop | 1.0-1.1 % of a core | 335 us (Docker's scheduling noise in it) |
+| the shipped `bark-ep-arm64.so`, Linux in Docker on that laptop | 1.0-1.1 % of a core | 335 us (Docker's scheduling noise in it) |
 
 No MPC was measured. An estimate for the slowest one (the 32-bit models, Cortex-A17 class): the Move runs this
 engine at 16 voices on a Cortex-A72, where 0.9.9's worst 128-frame callback took 573 us (20 % of the block); a
@@ -237,11 +229,11 @@ slots, about 3 MB each, touched only when an instance takes its slot), as the de
 ## What to report back
 
 1. The MPC model and MPC OS version (Preferences > Info).
-2. Does Frodhes appear and load; do the pages show and the Q-Links move them?
-3. The CPU meter with one Frodhes: about 10 voices (a held chord), then 16 (the pedal down, 16 keys or more) with
-   REVERB TYPE HALL, the delay and the chorus on; if you can, 2 or 3 Frodhes at once.
+2. Does Bark EP appear and load; do the pages show and the Q-Links move them?
+3. The CPU meter with one Bark EP instance: about 10 voices (a held chord), then 16 (the pedal down, 16 keys or more) with
+   REVERB TYPE HALL, the delay and the chorus on; if you can, 2 or 3 instances at once.
 4. Any clicks, crackles, dropouts, hanging notes or freezes, and what was playing (the preset, the keys, the audio
    buffer size).
 5. Does a saved project bring the sound back exactly?
 
-Reports: [issues](https://github.com/leonardoMirabal/frodhes/issues).
+Reports: [issues](https://github.com/areichow/bark-ep/issues).

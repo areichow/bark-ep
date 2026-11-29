@@ -16,8 +16,8 @@
 _Static_assert(PR_NF == PR_NF_UI && PR_NF + PR_NU == PR_NALL_UI && PR_NF == PR_NF_SET, "ui.c / params.c preset counts");
 _Static_assert(PR_NF >= 16u && PR_NF <= 16u + 96u, "program changes 0..15: F01..F16, 16..31: U01..U16, 32..: F17..");
 /* 0.9.6: the user presets are the store's record tail (set_store.c: with the settings, one CRC, two copies). The bank
- * of the versions before (two sectors, PR_BANK_A / B = frodhes_store.h OLD_PR_A / B) is only read, once: the first
- * boot's migration (frodhes.c app_main) */
+ * of the versions before (two sectors, PR_BANK_A / B = bark-ep_store.h OLD_PR_A / B) is only read, once: the first
+ * boot's migration (bark-ep.c app_main) */
 #define PR_BANK_A OLD_PR_A
 #define PR_BANK_B OLD_PR_B
 #define PR_MAGIC 0x42505246u                    /* "FRPB" */
@@ -33,7 +33,7 @@ _Static_assert(sizeof(preset_v1_t) == 48, "old preset record is 48 B");
 typedef struct { uint32_t magic, seq, len, crc; } bank_hdr_t;
 
 static preset_t pr_user[PR_NU];
-_Static_assert(sizeof pr_user == ST_TAIL_N, "the user presets are the store record's tail (frodhes_store.h ST_TAIL_N)");
+_Static_assert(sizeof pr_user == ST_TAIL_N, "the user presets are the store record's tail (bark-ep_store.h ST_TAIL_N)");
 
 /* factory presets (0.9.5): (param id, value) pairs over the defaults, 0xFF ends. Two groups per engine (the user): DRY,
  * each instrument as the model plays it (F01..F04 the four Rhodes TYPEs, F13 VIBES, F15 MARIMBA: the compressor and a
@@ -363,7 +363,7 @@ FR_COLD static void presets_load_bank(void)
         set_pr_from_rc = 0;
     }
 }
-static uint8_t pr_old;                          /* the migration found a bank before 0.9.6's (frodhes.c) */
+static uint8_t pr_old;                          /* the migration found a bank before 0.9.6's (bark-ep.c) */
 FR_COLD static uint32_t pr_old_id(void)                 /* the bank before 0.9.6, the copy the load takes: its id (0: none) */
 {
     bank_hdr_t ha, hb;
@@ -413,7 +413,7 @@ FR_COLD static void presets_load_bank_in(void)
     }
 }
 
-static settings_t set_saved;                     /* (frodhes.c: the settings last written) */
+static settings_t set_saved;                     /* (bark-ep.c: the settings last written) */
 FR_COLD static int presets_save_bank(void)                 /* main loop, only when quiet (the erase stalls the audio): the
                                                     * record with the settings last written, then read back */
 {
@@ -462,7 +462,7 @@ FR_COLD static int preset_values(uint32_t idx, uint8_t *p)      /* the parameter
     return 0;
 }
 
-/* the boot (frodhes.c app_main): the preset the record names, played as it is stored, without an undo step (the
+/* the boot (bark-ep.c app_main): the preset the record names, played as it is stored, without an undo step (the
  * record's undo copy stays); 0 = done, -1 = it is not there (the record's sound plays: snd_base, params.c) */
 FR_COLD static int preset_boot(void)
 {

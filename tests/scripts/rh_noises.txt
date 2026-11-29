@@ -1,7 +1,7 @@
 # The Rhodes mechanical noises under NOISE (CC 104): the pedal's thud (S12) when the sustain goes down or up, on its
 # own at silence (10 ms, at the NOISE level), none at NOISE 0 or for a half pedal; the key-down knock (S11) is not on
 # STAGE 77 (tests/py/test_rh_noises.py measures both). The engine alone (CC 119 RAW: no reverb tail).
-# Run: build/host/frodhes build/host/rh_noises tests/scripts/rh_noises.txt
+# Run: build/host/bark-ep build/host/rh_noises tests/scripts/rh_noises.txt
 40 midi 0xB0 119 127
 50 midi 0xB0 104 127
 60 expect sound

@@ -12,7 +12,7 @@
  *   rev_plate_test fuzz SEED BLOCKS                          random controls, signals up to many times full scale:
  *                                                          the largest |mid| / |side|, a hash of every output */
 #define main host_main
-#include "frodhes.c"
+#include "bark-ep.c"
 #undef main
 #ifndef REV_US_PLATE                    /* the kernel alone (before the framework includes it) */
 typedef struct { int32_t decay, damp, size, mod, freeze; } rev_ctl_t;

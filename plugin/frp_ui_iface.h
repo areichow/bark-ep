@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The plugin core's interface for the plugin's own UI (the GUI extension, B-M2b): everything the window shows and
  * every action it takes, so the GUI code never touches the bridge, the slots or the app. Implemented by
- * plugin/src/frodhes_clap.c (the instance) over plugin/src/bridge.c (the slots).
+ * plugin/src/bark-ep_clap.c (the instance) over plugin/src/bridge.c (the slots).
  *
  * Threads: every function here is for the main thread (CLAP's GUI thread), except where it says otherwise. They never
  * block on the audio thread: reads come from what the audio side last published, writes go through a queue the audio

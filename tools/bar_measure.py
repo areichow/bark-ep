@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Shared pieces of the bar-engine scans (tools/bar_scan.py, tools/bar_freq_scan.py): rendering through the host build
-(build/host/frodhes, the tests/host.c script interface), the CC map, and the measurements (clicks, HP bursts,
+(build/host/bark-ep, the tests/host.c script interface), the CC map, and the measurements (clicks, HP bursts,
 loudness, band envelopes, frequency, T60, t_90, AM depth). Everything at the host's 44.1 kHz; nothing here reads
 recordings."""
 import os
@@ -13,10 +13,10 @@ import numpy as np
 import dry_dist  # noqa: E402  (tools/ is on the path)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 FS = 44100
 
-# parameter CCs (params.c PARAMS[].cc) and the fixed ones (frodhes.c midi_cc)
+# parameter CCs (params.c PARAMS[].cc) and the fixed ones (bark-ep.c midi_cc)
 CC = dict(TYPE=80, DRIVE=81, TW_SW=17, TW_DEPTH=18, TW_RATE=19, TW_SYNC=20, TW_MODE=21, TW_SHAPE=22, CP_SW=85,
           CP_DEPTH=86, CP_SPEED=87, DL_SW=88, DL_DEPTH=89, DL_TIME=90, DL_FDBK=26, REV=91, TONE=28, BARK=29, BELL=30,
           HAMMER=31, DECAY=102, RELEASE=103, NOISE=104, PH_SW=12, PH_DEPTH=13, PH_SPEED=14, PH_FDBK=16, CMP_SW=106,
@@ -35,7 +35,7 @@ def n_types():
 
 def type_cc(t):
     """the CC value selecting TYPE t on the CC that type_ccnum(t) names: CC 80 (by 32) for the Rhodes types 0..3 as
-    before, CC 79 for the bar types (frodhes.c midi_cc, params.c TYPE_CC79): VIBES 0..95, MARIMBA 96..127; VIBES is
+    before, CC 79 for the bar types (bark-ep.c midi_cc, params.c TYPE_CC79): VIBES 0..95, MARIMBA 96..127; VIBES is
     sent as 64 (its 0.9.3 value), MARIMBA as 127"""
     if t < 4:
         return t * 32 + 8
@@ -53,7 +53,7 @@ def type_name(t):
 
 
 def build():
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
 
 
 def tune_lines(t, cents):

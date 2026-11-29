@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """The SCAN of a bar TYPE (PLAN §9): every key, velocity, card, pedal, motor, effect, polyphony, sequencer / arp,
-engine-swap and long-run case rendered by the host build (build/host/frodhes, tests/host.c scripts), each render
+engine-swap and long-run case rendered by the host build (build/host/bark-ep, tests/host.c scripts), each render
 judged by the checks S1..S13 with their pass numbers. A type is done when --full reports 0 failures on S1..S10,
 S12, S13 (and S11 flags nothing the FM-1 does not clear) and the user has listened.
 

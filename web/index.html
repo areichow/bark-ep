@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Frodhes emulator</title>
-<meta name="description" content="Frodhes, a physically modelled electric piano, vibraphone and marimba for the M-VAVE FM-1, running in the browser: the same firmware code, compiled to WebAssembly.">
+<title>Bark EP emulator</title>
+<meta name="description" content="Bark EP, a physically modeled electric piano (Rhodes &amp; Wurlitzer), vibraphone and marimba for the M-VAVE FM-1 and SMK-37, running in the browser: the same firmware code, compiled to WebAssembly.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
 <style>
   :root { --page: #8e8c90; --body: #1c1c1e; --tray: #161618; --well: #121213; --knob: #2a2a2c; --knob-edge: #0e0e0f;
           --btn: #3a3a3c; --btn-ink: #e9e7e2; --lit: #fff4d6; --lit-ink: #151515; --key: #0d0d0e; --key-line: #c9c6bf;
-          --amber: #ffa63a; --ink: #f2f0ea; }
+          --amber: #f03848; --ink: #f2f0ea; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--page); color: #222; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
   body { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -19,7 +19,7 @@
          align-items: center; }
   .top h1 { font: 24px/1 "DotGothic16", system-ui, sans-serif; margin: 0; color: #111; letter-spacing: .06em; }
   .top h1 .ver { font-size: 14px; letter-spacing: .02em; color: #444; }
-  .top button { background: #111; color: #ffd18a; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 700;
+  .top button { background: #111; color: #ffb8c0; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 700;
                 cursor: pointer; }
   .top select { background: #eee; border: 1px solid #555; border-radius: 6px; padding: 5px; }
   #status { color: #111; font-size: 13px; flex: 1 1 260px; }
@@ -89,7 +89,7 @@
   .install dt { font-weight: 800; }
   .install dd { margin: 0; color: #444; overflow-wrap: anywhere; }
   .install code { font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
-  .install button { background: #111; color: #ffd18a; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 700; cursor: pointer; }
+  .install button { background: #111; color: #ffb8c0; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 700; cursor: pointer; }
   .install button:disabled { opacity: .45; cursor: default; }
   .install progress { width: 100%; height: 14px; margin: 10px 0 4px; }
   .install .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
@@ -99,7 +99,7 @@
 </head>
 <body>
 <div class="top">
-  <h1>FRODHES <span id="ver" class="ver">dev</span></h1>
+  <h1>BARK EP <span id="ver" class="ver">dev</span></h1>
   <button id="start">Start sound</button>
   <span id="status">Tap "Start sound" (browsers need a tap before they play audio).</span>
   <label>MIDI in <select id="midi"><option value="">none</option></select></label>
@@ -137,7 +137,7 @@
     <dt>REC</dt><dd>sustain</dd>
   </dl>
   <p>Press a button again on its page for its second job.</p>
-  <p><a href="https://github.com/leonardoMirabal/frodhes/blob/main/docs/MANUAL.md">Full manual</a></p>
+  <p><a href="https://github.com/areichow/bark-ep/blob/main/docs/MANUAL.md">Full manual</a></p>
 </details></aside>
 </div>
 
@@ -159,9 +159,9 @@
       An install that was cut off (UPDATE MODE on the screen) resumes from here.</p>
   </div>
   <p id="inst-none" hidden>This browser has no Web MIDI with SysEx (Safari, Firefox): install from Chrome or Edge, or with
-    <code>python3 tools/fm1_install.py frodhes.fwsc</code> (the package from the
-    <a href="https://github.com/leonardoMirabal/frodhes/releases/latest">latest release</a>; see the manual, section 1;
-    an SMK-37: the file for its model, see <a href="https://github.com/leonardoMirabal/frodhes/blob/main/docs/SMK37.md">docs/SMK37.md</a>).</p>
+    <code>python3 tools/fm1_install.py bark-ep.fwsc</code> (the package from the
+    <a href="https://github.com/areichow/bark-ep/releases/latest">latest release</a>; see the manual, section 1;
+    an SMK-37: the file for its model, see <a href="https://github.com/areichow/bark-ep/blob/main/docs/SMK37.md">docs/SMK37.md</a>).</p>
 </section>
 
 <div class="help">
@@ -170,18 +170,18 @@
   the keys play at KEY VEL (the last VOICE page; TOUCH needs the FM-1's keys), MIDI notes at their own velocity
 </div>
 <div class="foot">
-  Frodhes <span id="ver-foot">dev</span> ·
-  A physically modelled electric piano, vibraphone and marimba for the M-VAVE FM-1: the same firmware code, compiled to WebAssembly ·
-  <a href="https://github.com/leonardoMirabal/frodhes">Source</a> ·
-  <a href="https://github.com/leonardoMirabal/frodhes/blob/main/docs/MANUAL.md">Manual</a> ·
-  <a href="https://github.com/leonardoMirabal/frodhes/releases/latest">Firmware</a> · GPL-3.0 ·
-  built on Dinghy and Felucca · DotGothic16 font, SIL OFL 1.1
-  <br>An independent open-source project, not affiliated with or endorsed by M-VAVE, the Rhodes or Fender trademark owners or any instrument maker.
-  No warranty: install at your own risk; see <a href="https://github.com/leonardoMirabal/frodhes/blob/main/LICENSING.md">LICENSING.md</a>.
+  Bark EP <span id="ver-foot">dev</span> ·
+  A physically modeled electric piano (Rhodes &amp; Wurlitzer), vibraphone and marimba for the M-VAVE FM-1 and SMK-37: the same firmware code, compiled to WebAssembly ·
+  <a href="https://github.com/areichow/bark-ep">Source</a> ·
+  <a href="https://github.com/areichow/bark-ep/blob/main/docs/MANUAL.md">Manual</a> ·
+  <a href="https://github.com/areichow/bark-ep/releases/latest">Firmware</a> · GPL-3.0 ·
+  Forked from <a href="https://github.com/leonardoMirabal/frodhes">Frodhes</a> by Leonardo Mirabal · built on Dinghy and Felucca · DotGothic16 font, SIL OFL 1.1
+  <br>An independent open-source project, not affiliated with or endorsed by M-VAVE, the Rhodes, Wurlitzer or Fender trademark owners or any instrument maker.
+  No warranty: install at your own risk; see <a href="https://github.com/areichow/bark-ep/blob/main/LICENSING.md">LICENSING.md</a>.
 </div>
 <script src="version.js"></script>
 <script src="app.js"></script>
-<script src="frodhes.js"></script>
+<script src="bark-ep.js"></script>
 <script src="fm1install.js"></script>
 <script src="install.js"></script>
 </body>

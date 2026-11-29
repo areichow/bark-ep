@@ -28,7 +28,7 @@ def build(hq, path, extra=()):
     path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([os.environ.get("CC", "cc"), "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST",
                     '-DAPP_VER="dev"', *DEFS, f"-DHQ_DEFAULT={1 if hq else 0}", *extra, "-Ifirmware/src", "-Ifirmware/gen",
-                    "-o", str(path), "firmware/src/frodhes.c", "-lm"], cwd=ROOT, check=True)
+                    "-o", str(path), "firmware/src/bark-ep.c", "-lm"], cwd=ROOT, check=True)
     return path
 
 

@@ -5,7 +5,7 @@
  * (FL_LDR_RANGE_OK): none may ever reach the head 0x0-0x3FFF, BTIF / USRTRIM 0xC0000-0xC1FFF (the calibration),
  * USR 0xF4000-0xFDFFF or key_mac 0xFF000-. The settings, the blobs, the owner tag, the slots and the OTA staging lie
  * in the store windows, each in its own sectors; ranges that wrap or straddle a boundary are refused.
- * -DFRODHES_STORE: Frodhes' own layout and allow-list instead (firmware/src/frodhes_store.h, 0.9.6: APP_FL_RANGE):
+ * -DFRODHES_STORE: Frodhes' own layout and allow-list instead (firmware/src/bark-ep_store.h, 0.9.6: APP_FL_RANGE):
  * the record A / B, the pattern A / B and the update staging in 0xEB000-0xF3FFF (FL_FREE, in no region of the stock
  * table) and nothing else: nothing of the stock VM 0x9D000-0xBFFFF (where 0.9.5 kept its data) nor of USRFLASH
  * (0xC2000..0xEAFFF: the stock firmware's own user data). */
@@ -17,7 +17,7 @@
 #error "build with -DBOARD_SMK37=1"
 #endif
 #ifdef FRODHES_STORE
-#include "../firmware/src/frodhes_store.h"     /* (includes store.h, with Frodhes' APP_FL_RANGE) */
+#include "../firmware/src/bark-ep_store.h"     /* (includes store.h, with Frodhes' APP_FL_RANGE) */
 #else
 #include "../firmware/src/store.h"
 #endif

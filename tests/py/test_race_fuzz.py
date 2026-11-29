@@ -8,7 +8,7 @@ up, half), program changes (the other engine and the same one), CC 79 / 80 TYPE,
 chord mode, the sequencer (play, stop, REC), tap tempo, MIDI clock start / stop (CLOCK EXT is on), the FM-1's keys,
 REC (the sustain button) and other panel buttons. Then everything is let go the normal way (no all-off), and:
 
-  - the host's race check (frodhes.c host_race_check) never fires: no voice held down without a note the notes
+  - the host's race check (bark-ep.c host_race_check) never fires: no voice held down without a note the notes
     layer wants sounding ("RACE STUCK"), no note lost while it waited for a steal's fade ("RACE LOST");
   - 600 ms after the release nothing is held: no voice held, no source, no counted pitch, no dropped event;
   - every voice ends within 12 s (the longest natural tail, a low key's life, is ~10.5 s) and the output (effects

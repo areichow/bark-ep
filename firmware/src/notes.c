@@ -17,7 +17,7 @@
 #define SRC_MIDI 27u
 #define SRC_SEQ 155u
 #if BOARD_SMK37
-#define SRC_EXT 156u                             /* the SMK-37's 10 outer keys, C3..E3 and G#5..C6 (frodhes_smk.h) */
+#define SRC_EXT 156u                             /* the SMK-37's 10 outer keys, C3..E3 and G#5..C6 (bark-ep_smk.h) */
 #define SRC_N 166u
 #else
 #define SRC_N 156u
@@ -31,7 +31,7 @@
 static uint32_t engq[ENGQ_N], engq_r, engq_w, engq_drop;
 FR_COLD static int eng_ring_room(void) { return eq_w - eq_r < 31u; }   /* (one spare: a TYPE change to the Rhodes posts the
                                                                  * pedal into rhodes.c's ring before the 31 move in) */
-/* the notes the pedal holds (the key LEDs under sustain, frodhes.c note_sustained), as the engine gets the events: a
+/* the notes the pedal holds (the key LEDs under sustain, bark-ep.c note_sustained), as the engine gets the events: a
  * note down when the pedal goes down, or struck while it is down; none once it is up or after an all-off. A note let
  * go before the pedal is not one, though its voice may still be active (its damped tail, a MARIMBA bar ringing on):
  * its key stays dark (the user, 2026-10-20) */
@@ -93,7 +93,7 @@ static int eng_idle(void) { return engq_r == engq_w && eng_quiet(); }   /* nothi
 
 /* ---- out: the piano or the arpeggiator, per pitch counted */
 static uint8_t note_to_arp[128], out_ref[128], out_echo[128];
-static uint8_t out_quiet_off;                    /* all notes off (frodhes.c): the engine gets one EV_ALL_OFF instead
+static uint8_t out_quiet_off;                    /* all notes off (bark-ep.c): the engine gets one EV_ALL_OFF instead
                                                   * of a note-off per note (a burst of them overflowed its ring) */
 FR_COLD static void note_in_on(uint32_t n, uint32_t vel, int echo)
 {

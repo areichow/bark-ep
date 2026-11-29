@@ -21,9 +21,9 @@ def section(title):
 
 
 def code_ccs():
-    """every CC number the firmware reacts to: PARAMS[].cc, and the explicit ones in frodhes.c midi_cc"""
+    """every CC number the firmware reacts to: PARAMS[].cc, and the explicit ones in bark-ep.c midi_cc"""
     ccs = {int(c) for c in re.findall(r'\[P_\w+\] = \{"[^"]*", \d+, \d+, F_\w+, (\d+)', src("params.c"))}
-    body = src("frodhes.c")
+    body = src("bark-ep.c")
     body = body[body.index("static void midi_cc("):]
     body = body[:body.index("\n}\n")]
     ccs |= {int(c) for c in re.findall(r"cc == (\d+)u", body)}

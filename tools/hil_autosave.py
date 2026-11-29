@@ -51,7 +51,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTDIR = os.path.join(ROOT, "build", "hil", "autosave")
 TONE_CC, TONE_DEF = 28, 64              # params.c [P_TONE]: CC 28, default 64 (a sound parameter: never auto-saved)
-INV_CC = 57                             # frodhes.c midi_cc: chord mode's INVERSION 0..3 (set.chord[1], the setup)
+INV_CC = 57                             # bark-ep.c midi_cc: chord mode's INVERSION 0..3 (set.chord[1], the setup)
 NOTE, NOTE_V, NOTE_S = 60, 60, 0.2
 SETTLE_S, TAIL_S, OVER_S = 3.0, 3.0, 5.0
 POLL_S = 0.5

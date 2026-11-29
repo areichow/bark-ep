@@ -1,4 +1,4 @@
-# Frodhes demo: velocities, bass, chord with sustain, soft-to-hard run (render: build/host/frodhes build/host/demo tests/scripts/demo.txt)
+# Frodhes demo: velocities, bass, chord with sustain, soft-to-hard run (render: build/host/bark-ep build/host/demo tests/scripts/demo.txt)
 200 midi 0x90 40 50
 1100 midi 0x80 40 0
 1300 midi 0x90 40 90

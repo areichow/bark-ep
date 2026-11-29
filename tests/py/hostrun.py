@@ -11,7 +11,7 @@ import wave
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 WORKER = os.environ.get("PYTEST_XDIST_WORKER", "")    # pytest-xdist (make pytest): each worker renders in its own
 HOST = os.path.join(ROOT, "build", "host", WORKER) if WORKER else os.path.join(ROOT, "build", "host")   # directory
 OUT = os.path.join(HOST, "py")
@@ -21,7 +21,7 @@ _built = {}
 
 def voices(engine="rhodes"):
     """the host build's voice count for an engine ("rhodes", or "bars" / "vibes" / "marimba"): HOST_DEFS
-    -DRH_VOICES=N / -DBAR_VOICES=N (one engine), -DFR_VOICES=N (both), -DFR_C1=1 (the two-core build: frodhes.c's
+    -DRH_VOICES=N / -DBAR_VOICES=N (one engine), -DFR_VOICES=N (both), -DFR_C1=1 (the two-core build: bark-ep.c's
     FR_VOICES 14), else rhodes.c's defaults (10 on every engine)"""
     key = "RH_VOICES" if engine == "rhodes" else "BAR_VOICES"
     defs = os.environ.get("HOST_DEFS", "")
@@ -30,7 +30,7 @@ def voices(engine="rhodes"):
         if m:
             return int(m.group(1))
     if re.search(r"-DFR_C1=1\b", defs):
-        src = open(os.path.join(ROOT, "firmware", "src", "frodhes.c")).read()
+        src = open(os.path.join(ROOT, "firmware", "src", "bark-ep.c")).read()
         return int(re.search(r"#define FR_VOICES (\d+)u", src).group(1))
     src = open(os.path.join(ROOT, "firmware", "src", "rhodes.c")).read()
     return int(re.search(r"#define " + key + r" (\d+)u", src).group(1))
@@ -76,12 +76,12 @@ def build(binary=BIN, extra=()):
         if not extra:
             # (HOST_DEFS reaches make through the environment; the Makefile's $(HOSTBIN).defs stamp rebuilds the
             # binary when they change, so HOST_DEFS=-DFR_C1=1 never runs a stale one-core build)
-            subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+            subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
         else:
             subprocess.run(["cc", "-O1", "-g", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", "-DAPP_VER=\"dev\"",
                             *extra, *os.environ.get("HOST_DEFS", "").split(),   # the Makefile's experiment flags too
                             "-I" + os.path.join(ROOT, "firmware", "src"), "-I" + os.path.join(ROOT, "firmware", "gen"),
-                            "-o", b, os.path.join(ROOT, "firmware", "src", "frodhes.c"), "-lm"], check=True)
+                            "-o", b, os.path.join(ROOT, "firmware", "src", "bark-ep.c"), "-lm"], check=True)
     return once(binary, make)
 
 

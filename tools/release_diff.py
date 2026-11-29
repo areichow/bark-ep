@@ -437,10 +437,12 @@ def measure_all(bins, grid, tag, n=None, tree=None):
 def cc_build(tree, path, defs=()):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f"{path}.tmp{os.getpid()}"
+    src = os.path.join(tree, "firmware", "src", "bark-ep.c")
+    if not os.path.exists(src):
+        src = os.path.join(tree, "firmware", "src", "frodhes.c")
     subprocess.run([os.environ.get("CC", "cc"), "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST",
                     '-DAPP_VER="dev"', *defs, "-I" + os.path.join(tree, "firmware", "src"),
-                    "-I" + os.path.join(tree, "firmware", "gen"), "-o", tmp,
-                    os.path.join(tree, "firmware", "src", "frodhes.c"), "-lm"], check=True)
+                    "-I" + os.path.join(tree, "firmware", "gen"), "-o", tmp, src, "-lm"], check=True)
     os.replace(tmp, path)
     return path
 

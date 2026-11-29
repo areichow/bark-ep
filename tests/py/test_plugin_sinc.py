@@ -28,7 +28,7 @@ def test_sinc_rates_top_octave(tmp_path):
     host = tmp_path / "host-hq"
     r = subprocess.run(["cc", "-O2", "-w", "-DDINGHY_HOST", *gate_d.DEFS, "-DHQ_DEFAULT=1", '-DAPP_VER="dev"',
                         "-I" + os.path.join(ROOT, "firmware", "src"), "-I" + os.path.join(ROOT, "firmware", "gen"),
-                        "-o", str(host), os.path.join(ROOT, "firmware", "src", "frodhes.c"), "-lm"],
+                        "-o", str(host), os.path.join(ROOT, "firmware", "src", "bark-ep.c"), "-lm"],
                        capture_output=True, text=True, cwd=tmp_path)
     assert r.returncode == 0, r.stderr[-2000:]
     subprocess.run([str(host), str(tmp_path / "ref"), SCRIPT], capture_output=True, cwd=ROOT,

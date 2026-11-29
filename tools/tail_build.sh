@@ -109,7 +109,7 @@ for f in "tools/gen_move_presets.py:NEW_VARIANTS" "tools/preset_lists.py:named %
     fi
 done
 
-step host make -j2 host build/host-hq/frodhes || fail=1
+step host make -j2 host build/host-hq/bark-ep || fail=1
 
 # the preset lists: the Move's F20-F57 records follow presets.c (tools/gen_move_presets.py --sync, no render), then
 # every generated table is checked

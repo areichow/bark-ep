@@ -34,12 +34,13 @@ CF = ["-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"'
 
 
 def build(out, src, extra=()):
-    subprocess.run(["cc", *CF, *extra, "-o", out, "firmware/src/frodhes.c", "-lm"], cwd=src, check=True)
+    csrc = "firmware/src/bark-ep.c" if os.path.exists(os.path.join(src, "firmware/src/bark-ep.c")) else "firmware/src/frodhes.c"
+    subprocess.run(["cc", *CF, *extra, "-o", out, csrc, "-lm"], cwd=src, check=True)
 
 
 def build_ref(rev):
     src = os.path.join(WD, "ref-" + rev)
-    b = os.path.join(WD, "frodhes-ref-" + rev)
+    b = os.path.join(WD, "bark-ep-ref-" + rev)
     if not os.path.exists(b):
         os.makedirs(src, exist_ok=True)
         subprocess.run("git archive %s firmware tests/host.c | tar -x -C %s" % (rev, src), shell=True, cwd=ROOT, check=True)
@@ -79,7 +80,7 @@ def main():
     ref = grid(build_ref(a.ref), [])
     mapcc = [(40, 127)]                                 # RESPONSE: the map
     if not a.write:
-        m = grid(os.path.join(ROOT, "build", "host", "frodhes"), mapcc)
+        m = grid(os.path.join(ROOT, "build", "host", "bark-ep"), mapcc)
         for k in range(KEY_LO, KEY_LO + NKEY, 4):
             print("%3d %s" % (k, " ".join("%5.1f/%5.1f" % (m[(k, v)][0] - ref[(k, v)][0], cb_loud.phon(m[(k, v)][1]) - cb_loud.phon(ref[(k, v)][1])) for v in VG)))
         return

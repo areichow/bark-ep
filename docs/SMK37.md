@@ -1,36 +1,36 @@
-# Frodhes on the SMK-37
+# Bark EP on the SMK-37
 
-The SMK-37 (sold as SMK-37 Pro, SMK-37 Elite and MKE-P37) is built on the same chip as the FM-1, so Frodhes
-builds for it from the same source. SMK-37 owners have confirmed them working on their keyboards;
+The SMK-37 (sold as SMK-37 Pro, SMK-37 Elite and MKE-P37) is built on the same chip as the FM-1, so Bark EP
+builds for it from the same source (forked from [Frodhes](https://github.com/leonardoMirabal/frodhes)). SMK-37 owners have confirmed them working on their keyboards;
 we test them on the host build (the same code, run on a computer against a simulated keyboard, `make test-smk`). Back
 up your flash first, and please tell us on GitHub if something does not work.
 
 The SMK-37 board support (keybed, pads, LEDs, flash map, update path) is genkigenki's, from his SMK-37 port and the
-fm1-to-smk37 kit, as it came into Dinghy. The SMK-37 app layer of Frodhes (pads, fader banks, wheels, pedal, panel
-check) follows his PR #3 to Frodhes, rewritten for the current firmware.
+fm1-to-smk37 kit, as it came into Dinghy. The SMK-37 app layer (pads, fader banks, wheels, pedal, panel
+check) follows his PR #3 to upstream Frodhes, rewritten for the current firmware.
 
 This page covers only the SMK-37: the files, the install, the way back and the controls. What the pages and their
 cards do to the sound is the same on every device and is described once, in the [manual](MANUAL.md) (sections 2-14,
 the [pages](MANUAL.md#4-the-pages) in section 4); the SMK-37 reaches them as below ([The controls](#the-controls)).
 
-![The FRODHES page on the SMK-37: TYPE, TONE and BELL on K5..K7](manual/img/smk/smk-frodhes.png?v=c80c649f)
+![The FRODHES page on the SMK-37: TYPE, TONE and BELL on K5..K7](manual/img/smk/smk-frodhes.png?v=051334dd)
 
 ## The files
 
-| Model | File | Package identity |
+| Model | Release file (dev build) | Package identity |
 | --- | --- | --- |
-| SMK-37 Pro | `frodhes-smk37-pro.fwsc` | `SMK-37 Pro_470` |
-| SMK-37 Elite | `frodhes-smk37-elite.fwsc` | `SMK-37 Elite_470` |
-| MKE-P37 | `frodhes-mke-p37.fwsc` | `MKE-P37_470` |
+| SMK-37 Pro | `bark-ep-<version>-smk37.fwsc` (`bark-ep-smk37.fwsc`) | `SMK-37 Pro_1968` |
+| SMK-37 Elite | `bark-ep-<version>-smk37-elite.fwsc` (`bark-ep-smk37-elite.fwsc`) | `SMK-37 Elite_1968` |
+| MKE-P37 | `bark-ep-<version>-smk37-mke.fwsc` (`bark-ep-smk37-mke.fwsc`) | `MKE-P37_1968` |
 
 Use the file for your model: the stock updater only accepts a package with the unit's own name. The identity stays the
-same for every Frodhes version. Each release attaches the three files under these names
-(the [release page](https://github.com/leonardoMirabal/frodhes/releases/latest)). The SMK builds play 10 voices,
+same for every Bark EP version. Each release attaches the three files under these names
+(the [release page](https://github.com/areichow/bark-ep/releases/latest)). The SMK builds play 10 voices,
 as the FM-1 ([polyphony](MANUAL.md#10-sustain-and-polyphony)).
 
 ## Before you install: back up your flash
 
-The SMK-37 keeps a factory calibration of its keys, pads and wheels in its flash. Frodhes never writes there (its
+The SMK-37 keeps a factory calibration of its keys, pads and wheels in its flash. Bark EP never writes there (its
 flash allow-list and the flash driver both refuse it, and the host tests check every write), but a full backup is the
 only real safety net. The fm1-to-smk37 kit describes how: start an install, send the update loader the soft key that
 restarts the keyboard into the chip's mask-ROM bootloader, read the whole 1 MiB twice with jl-uboot-tool, compare the
@@ -38,20 +38,20 @@ two reads and check that the calibration record (`trimdat`) is in them. Do this 
 
 ## Install
 
-From the browser (Chrome or Edge): open the [emulator page](https://leonardomirabal.github.io/frodhes/#install),
+From the browser (Chrome or Edge): open the [emulator page](https://areichow.github.io/bark-ep/#install),
 **Install on your FM-1 or SMK-37**, press **Find my FM-1 or SMK-37** (allow MIDI with SysEx), then **Install**. The
 page reads the unit's identity and picks the package for its model (SMK-37 Pro, SMK-37 Elite or MKE-P37),
 checks its sha256, and refuses a package for another model before it sends anything. It works over
-the stock firmware or over Frodhes, and resumes an install that was cut off. Or from a terminal:
+the stock firmware or over Bark EP / Frodhes, and resumes an install that was cut off. Or from a terminal:
 
 ```sh
-python3 tools/fm1_install.py frodhes-smk37-pro.fwsc
+python3 tools/fm1_install.py bark-ep-<version>-smk37.fwsc
 ```
 
-The installer knows the SMK-37's names. On the computer the unit is called **Frodhes SMK-37 Pro** (Frodhes SMK-37
-Elite, Frodhes MKE-P37), its MIDI port and its audio input alike, with a USB product id of its own for each model:
+The installer knows the SMK-37's names. On the computer the unit is called **Bark-EP SMK-37 Pro** (Bark-EP SMK-37
+Elite, Bark-EP MKE-P37), its MIDI port and its audio input alike, with a USB product id of its own for each model:
 a computer that knew it under the stock name sets it up as a new device by itself. The community firmware flasher
-finds it under that name for its DOWNLOAD MODE. From 0.9.6 Frodhes keeps its settings, user presets and pattern, and stages
+finds it under that name for its DOWNLOAD MODE. Like upstream Frodhes from 0.9.6, Bark EP keeps its settings, user presets and pattern, and stages
 its updates, only in 0xEB000-0xF3FFF: flash that no region of the stock firmware's own table uses (between its user
 data, 0xC2000-0xEAFFF, and its resources at 0xF4000). It writes nothing of the stock firmware's settings area
 (0x9D000-0xBFFFF), nor the calibration, the Bluetooth pairing or the stock resources.
@@ -74,12 +74,11 @@ touched.
 ## The way back to stock
 
 Install your model's stock update package again with the stock updater (or from the
-[Firmware Hub](https://thefirmwarehub.com/smk37/)). Frodhes does not touch the areas the stock firmware needs, so it
+[Firmware Hub](https://thefirmwarehub.com/smk37/)). Bark EP does not touch the areas the stock firmware needs, so it
 comes back with its calibration (and, after 0.9.5, see above). If the keyboard does not start, the backup above and
 the kit's recovery steps are the way back.
 
-**MKE-P37:** its stock firmware's settings area starts one sector lower, at 0x9C000. Every Frodhes install (0.9.5
-and 0.9.6) writes the whole program area up to 0x9CFFF, so on an MKE-P37 it erases that first sector of the stock
+**MKE-P37:** its stock firmware's settings area starts one sector lower, at 0x9C000. Both upstream Frodhes and Bark EP write the whole program area up to 0x9CFFF, so on an MKE-P37 it erases that first sector of the stock
 settings. Back up first; the backup's 0x9C000-0x9CFFF puts it back.
 
 **Not tested on an SMK-37:** from 0.9.6 an update stages in 0xEF000-0xF3FFF instead of 0xBB000-0xBFFFF. The normal
@@ -157,5 +156,4 @@ Everything in the [manual](MANUAL.md) applies, with these differences:
 `./build.sh --board smk37 [--model elite|mke]` builds a package; `make test-smk` runs every host script on the SMK
 build (tests/smk/ has the SMK's own: knobs, wheels, faders, pads, pedal, keys, its buttons and lights; the FM-1-only
 ones are listed in tests/smk/known.txt), and `BOARD=smk37 tests/run_host.sh [script]` renders one. Script lines for
-the SMK: `vel V`, `xkey K V`, `pad P V`, `fader F V`, `wheel W RAW`, `pedal RAW`, `ids smk` (tests/host.c). The app
-layer is `firmware/src/frodhes_smk.h`; Frodhes' SMK flash places are in `firmware/src/frodhes_store.h`.
+the SMK: `vel V`, `xkey K V`, `pad P V`, `fader F V`, `wheel W RAW`, `pedal RAW`, `ids smk` (tests/host.c). The app layer is `firmware/src/bark-ep_smk.h`; Bark EP's SMK flash places are in `firmware/src/bark-ep_store.h`.

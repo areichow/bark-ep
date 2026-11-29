@@ -4,7 +4,7 @@
 notes as a pedal held down, OFF lets everything go and always wins (the latch, a button hold, a MIDI pedal held
 down). The Capture button (s_susbtn, screen.js; no page's knob) flips SUS on its press, its release does nothing. A
 touch flips it only when dev_sus_touch names that control. A MIDI pedal (CC 64) works as on the FM-1, half pedal
-included, and its let-up releases SUS too (frodhes.c midi_cc: the FM-1's latch rule, unchanged).
+included, and its let-up releases SUS too (bark-ep.c midi_cc: the FM-1's latch rule, unchanged).
 
 The bug this replaces (0.9.8 candidate): "SUS can not be disabled: set OFF, it goes back to ON". PEDAL was a knob
 cell whose chain_params entry (an enum UP / DOWN) overrode its canvas item in Schwung's merge, so a click on it

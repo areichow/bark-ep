@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # Line and branch coverage of the firmware's own code on the host (llvm-cov): the committed tree (HEAD) exported to
-# build/cov/tree, its build/host/frodhes built with clang's -fprofile-instr-generate -fcoverage-mapping (every tool
-# and test that runs build/host/frodhes there runs the instrumented one), then make test, make pytest, the control
+# build/cov/tree, its build/host/bark-ep built with clang's -fprofile-instr-generate -fcoverage-mapping (every tool
+# and test that runs build/host/bark-ep there runs the instrumented one), then make test, make pytest, the control
 # sweep and the monkey's seeds run in it. Every host run adds to a pool of profiles (LLVM_PROFILE_FILE %4m).
 #
 #   tools/coverage.sh [--quick] [--seeds 0-63] [--no-pytest]
@@ -37,8 +37,8 @@ mkdir -p "$COV/tree" "$COV/prof"
 ln -s "$(cd "$ROOT/.local" && pwd -P)" "$COV/tree/.local"
 export LLVM_PROFILE_FILE="$COV/prof/cov-%4m.profraw"
 cd "$COV/tree"
-make -s build/host/frodhes CC=clang HOST_DEFS="-O1 -fprofile-instr-generate -fcoverage-mapping"
-BIN="$COV/tree/build/host/frodhes"
+make -s build/host/bark-ep CC=clang HOST_DEFS="-O1 -fprofile-instr-generate -fcoverage-mapping"
+BIN="$COV/tree/build/host/bark-ep"
 
 step() { echo "== $1 ($(date +%H:%M:%S))"; shift; "$@" || echo "   (exit $?: coverage counts what ran)"; }
 step "make test" make -s test PY="$PY"

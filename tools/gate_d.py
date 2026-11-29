@@ -77,11 +77,11 @@ def sha(p):
 
 
 def host_build(tag, extra, arch=None, defs=None):
-    """the host build (tests/host.c through frodhes.c) with the plugin's switches + extra; built once per run"""
+    """the host build (tests/host.c through bark-ep.c) with the plugin's switches + extra; built once per run"""
     out = OUT / "bin" / f"host-{tag}"
     out.parent.mkdir(parents=True, exist_ok=True)
     cmd = ["cc", "-O2", "-w", "-DDINGHY_HOST", *(DEFS if defs is None else defs), *extra, "-DAPP_VER=\"dev\"", "-Ifirmware/src", "-Ifirmware/gen",
-           "-o", out, "firmware/src/frodhes.c", "-lm"]
+           "-o", out, "firmware/src/bark-ep.c", "-lm"]
     if arch:
         cmd[1:1] = ["-arch", arch]
     r = run(cmd)

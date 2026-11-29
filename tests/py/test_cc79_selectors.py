@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""CC 79 selects the bar types (frodhes.c midi_cc, params.c TYPE_CC79): VIBES 0..95, MARIMBA 96..127 (the user,
+"""CC 79 selects the bar types (bark-ep.c midi_cc, params.c TYPE_CC79): VIBES 0..95, MARIMBA 96..127 (the user,
 2026-10-19: 0 and 64, the values 0.9.3 used and documented for VIBES, keep selecting it; 96..127 changed meaning in
 0.9.4). Every tool, test, script and the emulator selects a bar type with a stable value: VIBES 0 or 64, MARIMBA 96 or
 127. This test checks the table and fails on any other literal CC 79 value; the host build's map is checked in
@@ -22,7 +22,7 @@ def table(name):
 
 
 def cc79(v):
-    """frodhes.c midi_cc: the last bar TYPE whose band start <= v"""
+    """bark-ep.c midi_cc: the last bar TYPE whose band start <= v"""
     eng, lo = table("TYPE_ENGINE"), table("TYPE_CC79")
     pick = 4
     for t in range(len(eng)):

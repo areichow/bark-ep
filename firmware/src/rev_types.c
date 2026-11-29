@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The REVERB's TYPEs: the framework (included by frodhes.c right after fx.c; fx.c declares fx_reverb, rev_cost_us and
+/* The REVERB's TYPEs: the framework (included by bark-ep.c right after fx.c; fx.c declares fx_reverb, rev_cost_us and
  * rev_reset_state). P_RV_TYPE / FXP_RV_TYPE, on / off and the type in one field, as the drive's P_DRV_SW:
  *   0 OFF (the send stops, the tail rings out), 1 HALL (fx.c rev_hall, today's, sample for sample), 2 PLATE
  *   (rev_plate.c), 3 INFINITE (rev_inf.c). Append-only: the records store the number; old records load as HALL.
@@ -71,7 +71,7 @@ static union { rev_plate_t p; rev_inf_t i; } rev_u POOL;
  *   REV_US_FRONT  the framework around a TYPE: the send, the pre-delay at rest, the 2x upsample and the return;
  *   REV_US_HALL   HALL itself: FX_US_REVERB - FRONT (HALL with its rev_down);
  *   REV_US_DEC    a kernel's rev_down (the decimator + DC blocker; HALL calls its own inside rev_hall);
- *   (0.9.5's half-bands, build/frodhes.dis: the return loop 45 -> 70 instructions a half-rate sample (+20 us), the
+ *   (0.9.5's half-bands, build/bark-ep.dis: the return loop 45 -> 70 instructions a half-rate sample (+20 us), the
  *   send's clamp +5 a sample (+8), the two histories (+5), the pre-delay's loop +3 a sample (+5); rev_down 24 -> 37
  *   a half-rate sample with its call (+11), HALL's matrix +2 (+1.6): FRONT 50 -> 88, HALL 210 -> 223, DEC 10 -> 23,
  *   every TYPE +51 us, estimated: the FM-1's measured 260 for HALL as a whole + 51 = FX_US_REVERB 311)

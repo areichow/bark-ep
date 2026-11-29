@@ -9,7 +9,7 @@ import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = open(os.path.join(ROOT, "firmware", "src", "platform.c")).read()
-FRO = open(os.path.join(ROOT, "firmware", "src", "frodhes.c")).read()
+FRO = open(os.path.join(ROOT, "firmware", "src", "bark-ep.c")).read()
 
 MODEL = r"""
 #include <stdint.h>

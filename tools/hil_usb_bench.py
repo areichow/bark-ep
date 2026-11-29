@@ -3,7 +3,7 @@
 """The USB audio bench (BUGHUNT #24): the FM-1 running a bench build, recorded for N minutes. Two builds:
 --kind ring (APP_DEFS=-DFELUCCA_UAC_TONE=1): usb.c puts triangles of period 100 frames in the USB ring instead of the
 music, at 44.1 and at 48 kHz, L = -R, steps of 1000 LSB: the ring, the rate adjustment, the packets, the EP4 DMA and
-the computer. --kind app (APP_DEFS=-DFELUCCA_UAC_TONE=2): frodhes.c app_audio's output replaced by triangles of period
+the computer. --kind app (APP_DEFS=-DFELUCCA_UAC_TONE=2): bark-ep.c app_audio's output replaced by triangles of period
 147 frames after the engine and the effects ran: the platform's tail, the USB tap and the 44.1 -> 48 kHz resampler as
 well (147 frames in are exactly 160 out: the recording repeats itself every 160 frames bit for bit, and no two
 neighbouring frames are equal; at 44.1 kHz every 147). Every recorded frame must follow the one before: a repeated frame, a lost one or a

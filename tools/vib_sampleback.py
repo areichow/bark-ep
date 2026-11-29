@@ -112,7 +112,7 @@ def host_render(m, vel, hold, out):
     base = os.path.join(out, f"VIBES {name(m)} v{vel} host")
     open(base + ".txt", "w").write(f"20 midi 0xB0 79 0\n21 midi 0xB0 47 0\n30 midi 0xB0 64 127\n100 midi 0x90 {m} {vel}\n"
                                    f"{int((hold - 0.6) * 1000)} midi 0x80 {m} 0\n{int(hold * 1000)} end\n")
-    subprocess.run([os.path.join(ROOT, "build", "host", "frodhes"), base, base + ".txt"], check=True, capture_output=True)
+    subprocess.run([os.path.join(ROOT, "build", "host", "bark-ep"), base, base + ".txt"], check=True, capture_output=True)
     return measure_like_ref(base + ".wav")
 
 
@@ -254,7 +254,7 @@ def main():
     out = os.path.join(ROOT, "build", "vib_sampleback", ("dry-" if a.dry_run else "") + f"r{a.round}")
     os.makedirs(out, exist_ok=True)
     import subprocess
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
     rig = dry_rig() if a.dry_run else hs.Rig()
     spec, ref = spec_targets(), reference(a.ref)
     rows = []

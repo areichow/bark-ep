@@ -20,7 +20,7 @@
 #ifndef STORE_MAGIC
 #define STORE_MAGIC 0x59474E44u                 /* "DNGY": settings and blobs (slots: "SLOT"); your fork: your own */
 #endif
-#ifndef NBLOB                                   /* (Frodhes: the app may set fewer, frodhes_store.h; NSLOT 0: none) */
+#ifndef NBLOB                                   /* (Frodhes: the app may set fewer, bark-ep_store.h; NSLOT 0: none) */
 #define NBLOB 8u                                /* blobs: one 4 KiB sector each */
 #endif
 #ifndef NSLOT
@@ -29,7 +29,7 @@
 #define SLOT_SECT 4u
 
 #if BOARD_SMK37
-#ifndef SETTINGS_AT                             /* (Frodhes: its own, frodhes_store.h) */
+#ifndef SETTINGS_AT                             /* (Frodhes: its own, bark-ep_store.h) */
 #define SETTINGS_AT 0x0009D000u
 #endif
 #define BLOBS_AT 0x0009E000u
@@ -52,7 +52,7 @@
                              FL_IN(off, n, SLOTS_AT, SLOTS_AT + NSLOT * SLOT_SECT * 0x1000u))
 #endif
 #ifdef APP_FL_RANGE
-/* Frodhes (a platform delta, README): the app's own, complete allow-list in place of the one above (frodhes_store.h:
+/* Frodhes (a platform delta, README): the app's own, complete allow-list in place of the one above (bark-ep_store.h:
  * the store's sectors and the update staging, in no region of the stock firmware's table) */
 #undef FL_RANGE_OK
 #define FL_RANGE_OK(off, n) APP_FL_RANGE(off, n)
@@ -62,7 +62,7 @@
 #define SLOT_MAX (SLOT_SECT * 0x1000u - 12u)
 
 #if BOARD_SMK37
-#ifndef APP_FL_RANGE                            /* (Dinghy's layout; Frodhes checks its own, frodhes_store.h) */
+#ifndef APP_FL_RANGE                            /* (Dinghy's layout; Frodhes checks its own, bark-ep_store.h) */
 _Static_assert(SETTINGS_AT >= FL_DATA_LO && SETTINGS_AT + 0x1000u <= BLOBS_AT, "SMK store: settings outside FL_DATA");
 _Static_assert(BLOBS_AT + NBLOB * 0x1000u <= OWNER_AT && OWNER_AT + 0x1000u <= FL_DATA_HI, "SMK store: blobs / owner tag");
 #if NSLOT

@@ -6,7 +6,7 @@
 hil_cpu has no option for these TYPEs: every reset sends param_defaults() (the reverb's TYPE at HALL, the drive at
 FDRV) and its HEAVY sets DL_SW=80 (ANA). This wrapper runs hil_cpu unchanged but filters what it sends to the FM-1:
   CC 95 > 0  -> the chosen reverb TYPE's band (params.c P_RV_TYPE: a band table if params.c has one, else the
-                frodhes.c midi_cc banding v * (hi + 1) >> 7, the band's middle); 0 (OFF) passes unchanged
+                bark-ep.c midi_cc banding v * (hi + 1) >> 7, the band's middle); 0 (OFF) passes unchanged
   CC 84 > 0  -> the heaviest drive TYPE's band (params.c DRV_CC84; DRV_US_<T> under its AA switch)
   CC 88 > 0  -> TAPE's band
   --spread N   CC 105 (SPREAD) = N before the notes (it is set at each strike; the Rhodes only)
@@ -120,7 +120,7 @@ def pline(name):
 
 
 def generic_cc(v, hi):
-    """the middle of the CC band that frodhes.c midi_cc maps to value v (x = cc * (hi + 1) >> 7)"""
+    """the middle of the CC band that bark-ep.c midi_cc maps to value v (x = cc * (hi + 1) >> 7)"""
     vs = [c for c in range(128) if c * (hi + 1) >> 7 == v]
     return vs[len(vs) // 2] if vs else None
 
@@ -178,7 +178,7 @@ def drive_types():
 
 
 def tape_cc():
-    """the CC 88 value for TAPE (params.c N_DL; frodhes.c midi_cc: v * (hi + 1) >> 7), or None"""
+    """the CC 88 value for TAPE (params.c N_DL; bark-ep.c midi_cc: v * (hi + 1) >> 7), or None"""
     p = _src("firmware/src/params.c")
     n = re.search(r"N_DL\[\]\s*=\s*\{([^}]*)\}", p)
     h = re.search(r"\[P_DL_SW\]\s*=\s*\{\"[^\"]*\",\s*(\d+)", p)

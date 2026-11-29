@@ -15,7 +15,7 @@ import hil_autosave as A  # noqa: E402
 
 
 def reply(items, isr_us=3000):
-    """a CC 116 reply as the firmware sends it (frodhes.c: CC 116/117 .., CC 108/107, then CC 100/101/102 items)"""
+    """a CC 116 reply as the firmware sends it (bark-ep.c: CC 116/117 .., CC 108/107, then CC 100/101/102 items)"""
     m = [(116, 10), (117, 0), (118, 5), (115, 0), (108, (isr_us // 4) >> 7), (107, (isr_us // 4) & 127)]
     for i, v in items.items():
         m += [(100, i), (101, v >> 7), (102, v & 127)]

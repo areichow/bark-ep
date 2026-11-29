@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""C1_PRE_C0 (fx.c, frodhes.c app_audio c1_front_take; off by default): each chunk's mono front (COMP, EQ, DRIVE,
+"""C1_PRE_C0 (fx.c, bark-ep.c app_audio c1_front_take; off by default): each chunk's mono front (COMP, EQ, DRIVE,
 FILTER) runs on core 0 right after the chunk's voices or on core 1 before TREM, chosen per chunk; the fronts in order,
 each over one chunk. The same integers as the two-core build without it, on any placement:
 
@@ -19,7 +19,7 @@ import pytest
 from hostrun import ROOT, build, cc
 from test_c1_pipeline import c1_bin, render, take
 
-PRE = os.path.join(ROOT, "build", "host", "c1pre", "frodhes")
+PRE = os.path.join(ROOT, "build", "host", "c1pre, "bark-ep")
 PLACE = ["front=1", "front=2", "front=3", "front=4,seed=7", "front=5,seed=11", "front=0"]
 
 

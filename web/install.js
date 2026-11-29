@@ -25,13 +25,13 @@
   }
 
   // firmware.json's packages (an older one has only the FM-1's, at its top level)
-  const packages = () => (pub.packages || [{ identity: pub.identity, file: pub.file || "frodhes.fwsc", size: pub.size, sha256: pub.sha256 }]);
+  const packages = () => (pub.packages || [{ identity: pub.identity, file: pub.file || "bark-ep.fwsc", size: pub.size, sha256: pub.sha256 }]);
   async function published() {          // firmware.json + the packages next to the page (a release's Pages build)
     try {
       const r = await fetch("firmware.json", { cache: "no-store" });
       if (!r.ok) throw new Error();
       pub = await r.json();
-      if (!pkg) $("inst-ver").textContent = `Frodhes ${pub.version} for ${packages().map((e) => e.identity.split("_")[0]).join(", ")}: the package for your model is chosen when it is found`;
+      if (!pkg) $("inst-ver").textContent = `Bark EP ${pub.version} for ${packages().map((e) => e.identity.split("_")[0]).join(", ")}: the package for your model is chosen when it is found`;
       if (!pkg) $("inst-sha").textContent = "-";
     } catch (e) {
       pub = null;
@@ -52,7 +52,7 @@
     if (!r.ok) throw new X.InstallError("badpkg", `the package did not download (HTTP ${r.status})`);
     fetched = await X.loadPackage(new Uint8Array(await r.arrayBuffer()), e.sha256);
     if (fetched.product !== e.identity) throw new X.InstallError("badpkg", `${e.file} is ${fetched.product}, not ${e.identity}`);
-    showPackage(fetched, `Frodhes ${pub.version} for the ${want.model} (${e.identity}, ${e.size} bytes)`);
+    showPackage(fetched, `Bark EP ${pub.version} for the ${want.model} (${e.identity}, ${e.size} bytes)`);
     return fetched;
   }
   async function midi() {
@@ -130,14 +130,14 @@
     if (location.search.includes("installtest")) selftest();
   }
 
-  // ?installtest: the fake FM-1 (stock V15) and a synthetic FM-1_958 package chosen as a file, then a fake SMK-37 Pro
-  // (Frodhes) with its package picked from a firmware.json, through go() as a click would
+  // ?installtest: the fake FM-1 (stock V15) and a synthetic FM-1_1968 package chosen as a file, then a fake SMK-37 Pro
+  // (Bark EP) with its package picked from a firmware.json, through go() as a click would
   async function selftest() {
     const K = window.FakeFM1Kit;
     if (!K) { document.title = "INSTALLTEST FAIL no fake"; return; }
     Object.assign(X.DELAY, { start: 5, reply: 0, loader: 5, reboot: 5, retry: 20, poll: 30, hs: 80, idleCheck: 500,
                              idleWrite: 500, waitLoader: 2000, waitReboot: 2000 });
-    const raw = K.makePackage("FM-1_958");
+    const raw = K.makePackage("FM-1_1968");
     pkg = await X.loadPackage(raw);
     const fake = new K.FakeFM1(pkg.image);
     backend = X.webMidiBackend(fake.access);
@@ -146,26 +146,26 @@
     const found = $("inst-go").textContent;
     await go();                                   // install
     const msg = $("inst-msg").textContent;
-    const good = /Install on FM-1_015/.test(found) && /synthetic/.test($("inst-ver").textContent) && $("inst-sha").textContent === pkg.sha256 && /Done: the FM-1 runs FM-1_958/.test(msg) &&
+    const good = /Install on FM-1_015/.test(found) && /synthetic/.test($("inst-ver").textContent) && $("inst-sha").textContent === pkg.sha256 && /Done: the FM-1 runs FM-1_1968/.test(msg) &&
                  fake.bad === 0 && $("inst-bar").value === 100;
     if (!good) { document.title = `INSTALLTEST FAIL ${msg} [${found}] bad=${fake.bad}`; return; }
-    // then an SMK-37 Pro running Frodhes, nothing chosen: the page picks its package from firmware.json
-    const sraw = K.makePackage("SMK-37 Pro_470"), sp = await X.loadPackage(sraw);
+    // then an SMK-37 Pro running Bark EP, nothing chosen: the page picks its package from firmware.json
+    const sraw = K.makePackage("SMK-37 Pro_1968"), sp = await X.loadPackage(sraw);
     pkg = null; fetched = null;
-    pub = { version: "selftest", packages: [{ identity: "FM-1_958", file: "frodhes.fwsc", size: raw.length, sha256: "00".repeat(32) },
-                                             { identity: "SMK-37 Pro_470", file: "smk.fwsc", size: sraw.length, sha256: sp.sha256 }] };
+    pub = { version: "selftest", packages: [{ identity: "FM-1_1968", file: "bark-ep.fwsc", size: raw.length, sha256: "00".repeat(32) },
+                                             { identity: "SMK-37 Pro_1968", file: "smk.fwsc", size: sraw.length, sha256: sp.sha256 }] };
     const realFetch = window.fetch;
     window.fetch = (u, o) => (u === "smk.fwsc" ? Promise.resolve(new Response(sraw)) : realFetch(u, o));
-    const sfake = new K.FakeFM1(sp.image, { identity: "SMK-37 Pro_470", name: "Frodhes SMK-37 Pro", loader: ["ota-SMK-37 Pro_900", "Felucca Update"],
-                                            afterWrite: "SMK-37 Pro_470", afterName: "Frodhes SMK-37 Pro" });
+    const sfake = new K.FakeFM1(sp.image, { identity: "SMK-37 Pro_1968", name: "Bark EP SMK-37 Pro", loader: ["ota-SMK-37 Pro_900", "Felucca Update"],
+                                            afterWrite: "SMK-37 Pro_1968", afterName: "Bark EP SMK-37 Pro" });
     backend = X.webMidiBackend(sfake.access);
     await go();
     const sfound = $("inst-go").textContent, sver = $("inst-ver").textContent, ssha = $("inst-sha").textContent;
     await go();
     window.fetch = realFetch;
     const smsg = $("inst-msg").textContent;
-    const sgood = /Install on SMK-37 Pro_470/.test(sfound) && /for the SMK-37 Pro \(SMK-37 Pro_470, \d+ bytes\)/.test(sver) && ssha === sp.sha256 &&
-                  /Done: the SMK-37 Pro runs SMK-37 Pro_470/.test(smsg) && sfake.bad === 0 && sfake.upgrades === 2;
+    const sgood = /Install on SMK-37 Pro_1968/.test(sfound) && /for the SMK-37 Pro \(SMK-37 Pro_1968, \d+ bytes\)/.test(sver) && ssha === sp.sha256 &&
+                  /Done: the SMK-37 Pro runs SMK-37 Pro_1968/.test(smsg) && sfake.bad === 0 && sfake.upgrades === 2;
     document.title = `INSTALLTEST ${sgood ? "ok" : "FAIL"} ${msg} / ${smsg} [${found}] [${sfound}] bad=${fake.bad}+${sfake.bad}`;
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

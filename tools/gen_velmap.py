@@ -42,7 +42,7 @@ JOBS = int(os.environ.get("VELMAP_JOBS", "3"))
 def build_probe():
     os.makedirs(os.path.dirname(PROBE), exist_ok=True)
     subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', "-DRH_VM_PROBE",
-                    "-Ifirmware/src", "-Ifirmware/gen", "-o", PROBE, "firmware/src/frodhes.c", "-lm"], cwd=ROOT, check=True)
+                    "-Ifirmware/src", "-Ifirmware/gen", "-o", PROBE, "firmware/src/bark-ep.c", "-lm"], cwd=ROOT, check=True)
 
 
 def pts(points, k):
@@ -266,8 +266,8 @@ def main():
         emit(X, G, c, "Physics only (the host engine), no recordings.", a.hdr)
         log("wrote %s" % a.hdr)
         return
-    # the residual with the header as built (build/host/frodhes)
-    binary = os.path.join(ROOT, "build", "host", "frodhes")
+    # the residual with the header as built (build/host/bark-ep)
+    binary = os.path.join(ROOT, "build", "host", "bark-ep")
     r = grid(keys, VG, None, binary)
     for k in keys:
         print("%3d bark %s" % (k, " ".join("%5.1f/%5.1f" % (r[(k, v)][0], bark_target(c, k, v)) for v in (8, 56, 72, 104, 127))))

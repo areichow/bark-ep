@@ -20,7 +20,7 @@ bar engine's per-block work seen from a start 128 frames into the block); VIBES 
 same). The pre-fix code fails both: Rhodes up to 1029 LSB, MARIMBA up to 798.
 
 VIBES with its motor on is not judged, and not for the motor's controls: the main loop's writes (CCs 47-51, the TYPE
-change's motor on, CC 10's motor phase reset) already land between blocks under FR_LAT (frodhes.c lat_mid,
+change's motor on, CC 10's motor phase reset) already land between blocks under FR_LAT (bark-ep.c lat_mid,
 midi_get_h), so the motor runs on the 256-frame block grid in both builds (measured 2026-11-15, seeds 1-6, no CC 10
 between the notes: every note that starts at a block's start 0-1 LSB). What differs is the note: started at the
 block's second interrupt it is struck 128 frames later on the motor's turn than one core strikes it (13-111 LSB on
@@ -45,8 +45,8 @@ N = 14
 
 
 def bins():
-    return {"lat": build(os.path.join(ROOT, "build", "host", "midst_lat", "frodhes"), ["-DFR_C1=1", "-DFR_C1_LAT=1"]),
-            "one": build(os.path.join(ROOT, "build", "host", "midst_one", "frodhes"), ["-DFR_VOICES=14u", "-DFR_REV_HQ=1"])}
+    return {"lat": build(os.path.join(ROOT, "build", "host", "midst_lat, "bark-ep"), ["-DFR_C1=1", "-DFR_C1_LAT=1"]),
+            "one": build(os.path.join(ROOT, "build", "host", "midst_one, "bark-ep"), ["-DFR_VOICES=14u", "-DFR_REV_HQ=1"])}
 
 
 def script(eng, seed):

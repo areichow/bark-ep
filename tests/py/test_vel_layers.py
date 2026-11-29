@@ -8,7 +8,7 @@
    is a gain inside the engine (rhodes.c rh_dyn) and never rewrites the velocity: the engine, the MIDI out, the
    sequencer's recording and the arpeggiator all keep the velocity played.
 
-The host states (frodhes.c host_state): engvel = the velocity of the Rhodes's last strike (rhodes.c rh_strike, host
+The host states (bark-ep.c host_state): engvel = the velocity of the Rhodes's last strike (rhodes.c rh_strike, host
 only); lastvel = the last FM-1 key's velocity (keyvel.c); sqvel = the sequencer's last recorded velocity; arpv = the
 arpeggiator's step velocity. The MIDI out is the host's "MIDI out" lines (tests/host.c midi_send).
 """

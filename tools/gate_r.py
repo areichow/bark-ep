@@ -149,7 +149,7 @@ def render_image(a, j):
     lst.write_text(''.join(f'{n} {Path(s).relative_to(ROOT) if s else "-"}\n' for n, s in j.items()))
     rel = out.relative_to(ROOT)
     flags = ' '.join("'" + f + "'" for f in CFLAGS + a.cflags.split())
-    sh = (f"gcc {flags} -o {rel}/frodhes firmware/src/frodhes.c -lm && "
+    sh = (f"gcc {flags} -o {rel}/frodhes firmware/src/bark-ep.c -lm && "
           f"xargs -P {a.jobs} -L 1 sh -c 'mkdir -p \"$(dirname {rel}/r/$0)\"; "
           f"if [ \"$1\" = - ]; then {rel}/frodhes {rel}/r/$0; else {rel}/frodhes {rel}/r/$0 $1; fi "
           f">/dev/null 2>&1 || true' < {rel}/list")
@@ -186,7 +186,7 @@ def main():
             binary = OUT / 'frodhes'
             tmp = OUT / f'.frodhes.{os.getpid()}'      # (built aside, renamed into place: never run half-written)
             cc = os.environ.get('CC', 'cc')
-            subprocess.run([cc] + CFLAGS + ['-o', str(tmp), 'firmware/src/frodhes.c', '-lm'], cwd=ROOT, check=True)
+            subprocess.run([cc] + CFLAGS + ['-o', str(tmp), 'firmware/src/bark-ep.c', '-lm'], cwd=ROOT, check=True)
             os.replace(tmp, binary)
             with ThreadPoolExecutor(a.jobs) as ex:
                 got = dict(ex.map(lambda kv: render(binary, *kv), j.items()))

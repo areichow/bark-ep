@@ -1,5 +1,5 @@
 # DISPLAY (0.9.4): the screen and the lights. GLO (button 7) four times: TEMPO, SETUP, MIDI, DISPLAY, back to TEMPO.
-# K1 COLOR (encoder 2): the palette, 27 steps (AMBER, 25 pastel hues round the colour wheel, RED; ui.c COLOR_ACC);
+# K1 COLOR (encoder 2): the palette, 8 steps (RED, CREAM, MINT, GOLD, INDIGO, ROSE, SLATE, COPPER; ui.c COLOR_ACC);
 # K2 BRIGHTNESS (3): 10 (full) .. 1 dims the screen and every light together (the keys' and the buttons' lit duty,
 # ui.c dim_key / dim_btn: state ledduty); K3 LEDS (4): OFF / PLAYED / ROOTS / ALL / SCALE, which keys light (key 0 = LED 14 ..
 # key 26 = LED 40; ROOTS: the scale's root keys glowing while a scale is on; ALL: every key lit, a played one
@@ -17,7 +17,7 @@
 450 expect state label0 COLOR
 450 expect state label1 BRIGHTNESS
 450 expect state label2 LEDS
-450 expect state card0 AMBER
+450 expect state card0 RED
 450 expect state card1 10
 450 expect state card2 ROOTS
 450 expect state ledduty 16_16
@@ -30,15 +30,15 @@
 850 expect state page DISPLAY
 # COLOR: a choice, one step a turn whatever the speed, and it stops at the ends
 900 turn 2 1
-950 expect state card0 PEACH
+950 expect state card0 CREAM
 950 expect state dirty 1
 1000 turn 2 3
-1050 expect state card0 CORAL
+1050 expect state card0 MINT
 1100 turn 2 -1
 1200 turn 2 -1
-1250 expect state card0 AMBER
+1250 expect state card0 RED
 1300 turn 2 -1
-1350 expect state card0 AMBER
+1350 expect state card0 RED
 # BRIGHTNESS: 10 .. 1, one step a turn whatever the speed; the keys' and the buttons' duties follow each step
 1400 turn 3 -1
 1450 expect state card1 9

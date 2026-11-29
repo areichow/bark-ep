@@ -42,7 +42,7 @@ rounding leaves fixed harmonics of about -96 .. -100 dBFS on a periodic note (FX
 ah1: H1's amplitude in the window (dBFS); a base without them (an older baseline) keeps the ratio rule alone.
 
   tools/dry_dist.py --bin BIN [--out FILE]          measure a host binary, write the cells (JSON)
-  tools/dry_dist.py --save                          measure the host binary BIN (default build/host/frodhes) and write
+  tools/dry_dist.py --save                          measure the host binary BIN (default build/host/bark-ep) and write
                                                     tests/baselines/dry_dist_0911.json (run it on a 0.9.11 build)
   tools/dry_dist.py --judge CELLS.json [--base B]   the table and the verdict (exit 1 on a failure)
   --hq                                              the Move's HQ build instead: --save writes (and --judge reads)
@@ -318,7 +318,7 @@ def build_hq(out, src=ROOT):
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     subprocess.run([os.environ.get("CC", "cc"), "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", *HQ_DEFS,
                     '-DAPP_VER="dev"', "-I" + os.path.join(src, "firmware", "src"), "-I" + os.path.join(src, "firmware", "gen"),
-                    "-o", out, os.path.join(src, "firmware", "src", "frodhes.c"), "-lm"], check=True)
+                    "-o", out, os.path.join(src, "firmware", "src", "bark-ep.c"), "-lm"], check=True)
     return out
 
 
@@ -364,7 +364,7 @@ def table(rows, only_bad=False, worst=40):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bin", default=os.path.join(ROOT, "build", "host", "frodhes"))
+    ap.add_argument("--bin", default=os.path.join(ROOT, "build", "host", "bark-ep"))
     ap.add_argument("--out")
     ap.add_argument("--save", action="store_true")
     ap.add_argument("--judge")

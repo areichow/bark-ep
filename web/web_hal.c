@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The FM-1 in a web browser: platform.c includes this file instead of the hardware when DINGHY_WEB is set (with
- * DINGHY_HOST, so the rest of the code takes its host paths). The app (frodhes.c) runs unchanged, compiled to
+ * DINGHY_HOST, so the rest of the code takes its host paths). The app (bark-ep.c) runs unchanged, compiled to
  * WebAssembly with Emscripten (web/build.sh):
  *
  *   app_main()      runs as ever; platform_poll() hands the browser a turn (Asyncify: emscripten_sleep), so the
@@ -26,7 +26,7 @@
 #define APP_VER "web"
 #endif
 #define FS 44100u
-#ifndef HALF_FRAMES                             /* (Frodhes: the app may set it, frodhes.c FR_LAT_HALF) */
+#ifndef HALF_FRAMES                             /* (Frodhes: the app may set it, bark-ep.c FR_LAT_HALF) */
 #define HALF_FRAMES 256u
 #endif
 
@@ -72,7 +72,7 @@ static void lcd_blit(uint32_t x, uint32_t y, uint32_t w, uint32_t h, const uint1
 
 /* the store (0.9.6): one record, the settings and the user presets (st_tail: presets.c pr_user), kept by the page
  * in localStorage. [0] 1 = saved, [1] 2 = 0.9.6's record (an older page's entry: the settings alone, 256 bytes, read
- * once by the migration, frodhes.c). The rest of the flash (the pattern; the places before 0.9.6, which stay empty
+ * once by the migration, bark-ep.c). The rest of the flash (the pattern; the places before 0.9.6, which stay empty
  * here) is in memory for the session (host_mem: seq.c and presets.c read it through st_read) */
 #define HOST_SAVE_MS 100u                      /* (seq.c: the pattern's erase time, as tests/host.c) */
 static uint8_t host_mem[0x100000];
@@ -100,7 +100,7 @@ static __attribute__((unused)) int settings_load_old(void *p, uint32_t n)
     return 0;
 }
 static __attribute__((unused)) int smk_old_ours(void) { return 1; }
-/* the ids of what is at the places before 0.9.6 (frodhes.c st_old_scan, set_store.c): the page has none there, so
+/* the ids of what is at the places before 0.9.6 (bark-ep.c st_old_scan, set_store.c): the page has none there, so
  * every id is 0 and a record never takes anything again; set_at / set_seq only for the boot's re-take (never here) */
 static __attribute__((unused)) uint32_t set_at, set_seq;
 static __attribute__((unused)) uint32_t st_id(uint32_t crc, uint32_t seq)

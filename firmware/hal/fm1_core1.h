@@ -3,7 +3,7 @@
  * at boot, one job at a time through a mailbox with a check word, refused jobs done by core 0 while core 1 stays on,
  * and core 1 held on every reset path, on the HAL hooks of Frodhes' c1-hal.
  *
- * The app includes this file BEFORE platform.c (frodhes.c, FR_C1 1: the FM-1 firmware only; the host build has its
+ * The app includes this file BEFORE platform.c (bark-ep.c, FR_C1 1: the FM-1 firmware only; the host build has its
  * twin, src/c1_host.h). It defines the HAL's two hooks first, so every reset and fault goes through it:
  *   FM1_RESET_HOOK()   fm1_sys.h: fm1_reset_reason (boot), fm1_reboot, fm1_enter_uboot, fm1_core_reset: core 1 held
  *   FM1_FAULT_HOOK(f)  fm1_irq.h fm1_fault_c, first: a fault of core 0 holds core 1 and goes on to the crash screen; a
@@ -23,7 +23,7 @@
  *                                   of core 1 or a mailbox not as core 0 left it: core 1 held for good (the caller
  *                                   does the work, maybe half done by core 1)
  *   void fr_c1_park(void)           hold core 1 (registers only: safe before the RAM is set up and when it never ran)
- *   uint32_t fr_c1_info(k)          the CC 116 items (frodhes.c fr_c1_reply): FR_C1_INFO_* below
+ *   uint32_t fr_c1_info(k)          the CC 116 items (bark-ep.c fr_c1_reply): FR_C1_INFO_* below
  *
  * The chip (the AC79 SDK's start sequence):
  *   C1_CON 0x1EEE004   bit 3 enables core 1, bit 1 holds it. Start: bit 3 set, then bit 1 cleared; hold: bit 1 set,
@@ -45,7 +45,7 @@
  * Core 1 waits in RAM (.ram_text.c1: no flash fetch while idle), looking at the mailbox once every C1_POLL_TICKS (a
  * timer read between: the RAM left alone meanwhile; core 0's wait the same). Its jobs run inside core 0's audio ISR,
  * which waits for them before it returns, and the flash goes off only with the interrupts off (fm1_flash.h slices),
- * never under a job, so the jobs run XIP code: in FR_C1 builds every function a job reaches is in flash (frodhes.c
+ * never under a job, so the jobs run XIP code: in FR_C1 builds every function a job reaches is in flash (bark-ep.c
  * FX_RAM), so the two cores never fetch code from RAM at once under load (Frodhes' 14-voice crashes were core 0
  * misfetching its RAM code while core 1 ran RAM code too). */
 #pragma once
@@ -440,7 +440,7 @@ static uint32_t fr_c1_info_n(void)             /* the items fr_c1_info has: the 
     return FR_C1_INFO_N + (c1.faulted ? 3u * C1_FR_N : 0u);
 }
 
-static uint32_t fr_c1_info(uint32_t k)          /* main loop: the CC 116 items 30 + k (frodhes.c fr_c1_reply) */
+static uint32_t fr_c1_info(uint32_t k)          /* main loop: the CC 116 items 30 + k (bark-ep.c fr_c1_reply) */
 {
     uint32_t v = 0, i;
     if (k >= FR_C1_INFO_N) {                    /* the fault's record: word (k - N) / 3, its part (k - N) % 3 */

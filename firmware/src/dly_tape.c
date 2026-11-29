@@ -18,10 +18,10 @@
  * A switch to or from TAPE fades the running type out, then the new one in (TAPE per sample, DIG / ANA per block). */
 
 #ifndef FR_RAM
-#define FR_RAM                                  /* (frodhes.c: the audio hot loops in RAM) */
+#define FR_RAM                                  /* (bark-ep.c: the audio hot loops in RAM) */
 #define FR_FAR(fn) fn
 #endif
-#ifndef FX_RAM                                  /* (frodhes.c: FR_RAM, or flash in FR_C1 builds: core 1 runs the effects from XIP) */
+#ifndef FX_RAM                                  /* (bark-ep.c: FR_RAM, or flash in FR_C1 builds: core 1 runs the effects from XIP) */
 #define FX_RAM FR_RAM
 #endif
 #define TP_CTL 16u                                      /* the wow / flutter control step, samples */

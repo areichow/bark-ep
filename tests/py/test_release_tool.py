@@ -636,7 +636,7 @@ def pages_origin(tmp_path, monkeypatch):
     g(src, "tag", "v0.9.9")
     g(src, "checkout", "-q", "--orphan", "gh-pages")
     g(src, "rm", "-r", "-q", "-f", ".")
-    pages = {"index.html": "page index.html", "app.js": "page app.js", "frodhes.js": "js", "frodhes.wasm": "wasm",
+    pages = {"index.html": "page index.html", "app.js": "page app.js", "bark-ep.js": "js", "bark-ep.wasm": "wasm",
              "version.js": 'window.FRODHES_VERSION = "0.9.9";\n', ".nojekyll": ""}
     for f, t in pages.items():
         (src / f).write_text(t)
@@ -659,8 +659,8 @@ def test_emulator_verify_checks_gh_pages_and_the_live_files(pages_origin, monkey
     ev = r.emulator_verify()
     assert "verify only" in ev and "Emulator 0.9.9" in ev and "version.js says 0.9.9" in ev
     assert "every file's sha256 = the expected one" in ev
-    live["frodhes.wasm"] = "0" * 64                                  # the CDN serves something else
-    with pytest.raises(rel.Stop, match="still differs.*frodhes.wasm"):
+    live["bark-ep.wasm"] = "0" * 64                                  # the CDN serves something else
+    with pytest.raises(rel.Stop, match="still differs.*bark-ep.wasm"):
         r.emulator_verify()
     r.ver = "0.9.10"                                                 # gh-pages has another version's page
     with pytest.raises(rel.Stop):

@@ -111,7 +111,7 @@ static volatile uint32_t fm1_ms;                /* milliseconds since power-on (
 #include "gfx.c"
 
 #define FS 44100u                               /* the sample rate */
-#ifndef HALF_FRAMES                             /* (Frodhes: the app may set it, frodhes.c FR_LAT_HALF) */
+#ifndef HALF_FRAMES                             /* (Frodhes: the app may set it, bark-ep.c FR_LAT_HALF) */
 #define HALF_FRAMES 256u                        /* I2S half buffer: 5.8 ms (as sloopDX: the USB audio band is set for it) */
 #endif
 #define HALF_WORDS (HALF_FRAMES * 2u)
@@ -187,7 +187,7 @@ static uint8_t recovery_active;
 #define OTA_IDENTITY (recovery_active ? "FM-1_000" : FELUCCA_ID)
 #endif
 #ifdef FR_OTA_V15
-static uint32_t fr_ota_area = FR_OTA_V16;      /* (frodhes_store.h OTA_AREA: fr_ota_pick at power-on) */
+static uint32_t fr_ota_area = FR_OTA_V16;      /* (bark-ep_store.h OTA_AREA: fr_ota_pick at power-on) */
 #endif
 #include "ota.c"
 static void recovery_poll(void);
@@ -323,7 +323,7 @@ FR_COLD static void smk_owner_check(void)
 }
 #else
 static int smk_old_ours(void)                   /* the data before 0.9.6 in the stock VM is ours (its owner tag): the
-                                                 * migration reads it (frodhes.c); else it is the stock's, never read */
+                                                 * migration reads it (bark-ep.c); else it is the stock's, never read */
 {
     uint8_t tag[16], want[16];
     smk_owner_tag(want);
@@ -498,7 +498,7 @@ static void app_main(void);
 /* Frodhes: the whole audio ISR's time (entry .. fm1_audio_ack_half: the render, the MASTER pass, the USB tap and the
  * 48 kHz resampler), the tail after app_audio, the spacing of the ISR entries (a late entry shows as one long and
  * one short period: TIMER5 outranks the audio ISR) and the USB ring's true low point (its fill just before the
- * block is tapped in). Maxima / minima since the app's last read (frodhes.c CC 116); own sections. */
+ * block is tapped in). Maxima / minima since the app's last read (bark-ep.c CC 116); own sections. */
 static struct { uint32_t t_prev, max_us, tail_us, per_min, per_max, fill_low; } isr_st
     __attribute__((section(".bss.isr_st")));
 static __attribute__((noinline)) void isr_stats(uint32_t t0, uint32_t t1, uint32_t fill)
@@ -560,7 +560,7 @@ static __attribute__((noinline)) void master_ramp(int32_t *o, int32_t m)
 #endif
 #if APP_TAIL_EARLY
 /* Frodhes (0.9.10, two cores: APP_TAIL_EARLY): the tail below in pieces of 32 frames, the first ones run early by the
- * app (tail_early, still in this interrupt: frodhes.c app_audio, while core 0 waits for core 1's last effects) on
+ * app (tail_early, still in this interrupt: bark-ep.c app_audio, while core 0 waits for core 1's last effects) on
  * the frames already final; the interrupt does the rest after app_audio. The same samples as the one pass: MASTER
  * and the clip act frame by frame, the USB tap in pieces of 32 is the one tap (tests/uac_rs_test.c, bit for bit).
  * Allowed (tl.on) only when nothing can tell the pieces from the pass: MASTER not moving (master_ramp: the whole

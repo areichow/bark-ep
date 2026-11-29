@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The whirl (S1, the beat partner in V2) measured on the C engine: the level's slow wobble and the pitch.
 
-  tools/rh_whirl.py [--notes 57,60,69] [--vel 100] [--dur 4] [--bin build/host/frodhes]
+  tools/rh_whirl.py [--notes 57,60,69] [--vel 100] [--dur 4] [--bin build/host/bark-ep]
 
 Each note is struck alone and held, the effects bypassed (CC 119 RAW, NOISE 0). Over 0.3 s .. dur:
 - ripple_db: the level (RMS in 20 ms frames, dB) minus its fitted decay (a quadratic in dB), peak to peak (the
@@ -77,7 +77,7 @@ def main():
     ap.add_argument("--notes", default="57,60,69")
     ap.add_argument("--vel", type=int, default=100)
     ap.add_argument("--dur", type=float, default=4.0)
-    ap.add_argument("--bin", default=os.path.join(ROOT, "build", "host", "frodhes"))
+    ap.add_argument("--bin", default=os.path.join(ROOT, "build", "host", "bark-ep"))
     a = ap.parse_args()
     for n, x in render(a.bin, [int(q) for q in a.notes.split(",")], a.vel, a.dur):
         r = measure(x, 440.0 * 2 ** ((n - 69) / 12))

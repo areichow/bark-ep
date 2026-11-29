@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The CC 116 query's reply fits the MIDI out ring (64 messages, platform.c) with room to spare: frodhes.c's CC 116
+"""The CC 116 query's reply fits the MIDI out ring (64 messages, platform.c) with room to spare: bark-ep.c's CC 116
 branch and usb_health_reply, preprocessed with the shipped flags (cc -E), their messages counted (midi_send 1,
 usb_health_send 3: CC 100 id, 101 / 102 value; the 5-counter loop as many times as it sends). A reply of 64 left
 nothing for anything else queued at the same moment: item 12 (the stream's state) was dropped on the FM-1
@@ -11,7 +11,7 @@ import subprocess
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "firmware", "src", "frodhes.c")
+SRC = os.path.join(ROOT, "firmware", "src", "bark-ep.c")
 RING = 64
 SPARE = 6
 

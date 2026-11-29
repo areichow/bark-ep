@@ -25,7 +25,7 @@ set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES OFF CACHE BOOL "" FORCE)
 # its VST3 getLatencySamples() answers 0 while the component is inactive, as CLAP lets a plugin's latency.get() be
 # called only while it is activating or active. Frodhes's answers at any time (bridge.c: the last activated rate's
 # latency, 48 kHz's before the first activation), and changes it only inside activate(), where it tells the host
-# (frodhes_clap.c pl_activate: host latency.changed(), which the wrapper turns into kLatencyChanged). So a VST3 host
+# (bark-ep_clap.c pl_activate: host latency.changed(), which the wrapper turns into kLatencyChanged). So a VST3 host
 # that asks before setActive(true) gets the latency, not 0.
 set(_frp_cw "${CMAKE_BINARY_DIR}/clap-wrapper-frp")
 set(_frp_cw_mark "${_frp_cw}/.frp-806bba0a-latency-1")

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Two cores in chunks (FR_C1, frodhes.c app_audio, fx.c fxc_o / fxc_e, engine.c eng_chunk): a block runs as C1_SUB
+"""Two cores in chunks (FR_C1, bark-ep.c app_audio, fx.c fxc_o / fxc_e, engine.c eng_chunk): a block runs as C1_SUB
 chunks, each effect's per-block logic at the first chunk, its loops on the chunk, its epilogue at the last. The
 chunks must render what the one-core 14-voice HQ build renders, sample for sample, with no delay:
 
@@ -26,7 +26,7 @@ import control_sweep as cs  # noqa: E402
 
 
 def c1_bin(sub=8):
-    return build(os.path.join(ROOT, "build", "host", f"c1s{sub}", "frodhes"), ["-DFR_C1=1", f"-DC1_SUB={sub}u"])
+    return build(os.path.join(ROOT, "build", "host", f"c1s{sub}, "bark-ep"), ["-DFR_C1=1", f"-DC1_SUB={sub}u"])
 
 
 def render(tag, text, binary, env=None):
@@ -74,7 +74,7 @@ def test_heavy_any_chunking(sub, env):
 @pytest.mark.parametrize("sub,env", [(8, None), (4, "order=1,refuse=3")])
 def test_heavy_lockstep(sub, env):
     """C1_STREAM 0: a job a chunk (the lockstep path), as the one-core build"""
-    b = build(os.path.join(ROOT, "build", "host", f"c1lock{sub}", "frodhes"), ["-DFR_C1=1", "-DC1_STREAM=0", f"-DC1_SUB={sub}u"])
+    b = build(os.path.join(ROOT, "build", "host", f"c1lock{sub}, "bark-ep"), ["-DFR_C1=1", "-DC1_STREAM=0", f"-DC1_SUB={sub}u"])
     ls = take(0)
     a = run(f"c1s_heavy_lock_{sub}_{env}", ls, end_ms=6000, binary=b, env=env and {"FRODHES_C1": env})
     r = run("c1s_heavy_ref", ls, end_ms=6000, binary=ref_bin())
@@ -84,7 +84,7 @@ def test_heavy_lockstep(sub, env):
 @pytest.mark.parametrize("edges,env", [("32,128,224", None), ("32,224", "order=1"), ("64,96,160,192,224", "order=1,refuse=3")])
 def test_heavy_uneven_chunks(edges, env):
     """C1_EDGES: chunks of different lengths (multiples of 32), as the one-core build"""
-    b = build(os.path.join(ROOT, "build", "host", "c1e" + edges.replace(",", "_"), "frodhes"),
+    b = build(os.path.join(ROOT, "build", "host", "c1e" + edges.replace(",", "_"), "bark-ep"),
               ["-DFR_C1=1", "-DC1_STREAM=0", f"-DC1_EDGES={edges}"])
     ls = take(0)
     a = run(f"c1s_heavy_e{edges.replace(',', '_')}_{env}", ls, end_ms=6000, binary=b, env=env and {"FRODHES_C1": env})
@@ -95,7 +95,7 @@ def test_heavy_uneven_chunks(edges, env):
 @pytest.mark.parametrize("env", [None, "busy=2", "busy=3,order=1", "busy=4,refuse=3", "busy=2,refuse=5", "order=1,refuse=2"])
 def test_heavy_stream(env):
     """C1_STREAM: one job a block, core 1 takes the frames as they are ready (merged ranges): as the one-core build"""
-    b = build(os.path.join(ROOT, "build", "host", "c1stream", "frodhes"), ["-DFR_C1=1", "-DC1_STREAM=1"])
+    b = build(os.path.join(ROOT, "build", "host", "c1stream, "bark-ep"), ["-DFR_C1=1", "-DC1_STREAM=1"])
     ls = take(0)
     a = run(f"c1s_heavy_stream_{env}", ls, end_ms=6000, binary=b, env=env and {"FRODHES_C1": env})
     r = run("c1s_heavy_ref", ls, end_ms=6000, binary=ref_bin())
@@ -110,7 +110,7 @@ def test_type_rest_ramp_as_one_core(env):
     build in the monkey's takes, 16470 in one)"""
     t = open(os.path.join(ROOT, "tests", "scripts", "quiet_gated.txt")).read()
     t = "\n".join(l for l in t.splitlines() if l and not l.startswith("#") and " expect " not in l)
-    b = build(os.path.join(ROOT, "build", "host", "c1stream", "frodhes"), ["-DFR_C1=1", "-DC1_STREAM=1"])
+    b = build(os.path.join(ROOT, "build", "host", "c1stream, "bark-ep"), ["-DFR_C1=1", "-DC1_STREAM=1"])
     a = render(f"c1s_rr_{env}", t, b, env and {"FRODHES_C1": env})
     r = render("c1s_rr_ref", t, ref_bin())
     d = first_diff(a, r)

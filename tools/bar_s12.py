@@ -17,7 +17,7 @@ import wave
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 FS = 44100
 FX_ALL_US = 90 + 150 + 80 + 40 + 150 + 160 + 150 + 260     # fx.c FX_US_*: comp filter drive trem phaser chorus delay
                                                             # reverb (the heavy set of tools/hil_cpu.py, trem = MOTOR)
@@ -72,7 +72,7 @@ def residual(a, ref):
 
 
 def run(caps=(11, 16, 24, 32)):
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
     rows = []
     for i, (name, notes, vel, kn) in enumerate(CASES):
         ref, us_ref = render(f"{i}-ref", script(notes, vel, kn), dict(FRODHES_NOBUDGET="1"))

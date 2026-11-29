@@ -60,7 +60,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 SAN = os.path.join(ROOT, "build", "host", "frodhes-monkey-san")
 OUTD = os.path.join(ROOT, "build", "monkey")
 FS = 44100
@@ -304,7 +304,7 @@ def build(san=False, inject=None, out=SAN):
     """the host binary (make's), or the sanitizer build (to out; inject: (file, old, new) edits to its source copy,
     the self-tests' faults)"""
     if not san:
-        subprocess.run(["make", "-s", "-C", ROOT, "build/host/frodhes"], check=True)
+        subprocess.run(["make", "-s", "-C", ROOT, "build/host/bark-ep"], check=True)
         return BIN
     src = os.path.join(ROOT, "firmware", "src")
     newest = max(os.path.getmtime(os.path.join(d, f)) for d in (src, os.path.join(ROOT, "tests"))
@@ -328,7 +328,7 @@ def build(san=False, inject=None, out=SAN):
                 with open(fp, "w") as fh:
                     fh.write(txt.replace(old, new))
             subprocess.run([SAN_CC, "-O1", "-g", "-w", "-DDINGHY_HOST", '-DAPP_VER="dev"', *SAN_FLAGS, "-I" + msrc,
-                            "-I" + os.path.join(ROOT, "firmware", "gen"), "-o", tmp, os.path.join(msrc, "frodhes.c"),
+                            "-I" + os.path.join(ROOT, "firmware", "gen"), "-o", tmp, os.path.join(msrc, "bark-ep.c"),
                             "-lm"], check=True)
         finally:
             shutil.rmtree(mirror, ignore_errors=True)

@@ -25,7 +25,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import bars_model as gm  # noqa: E402
 
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 SPEC = json.load(open(os.path.join(ROOT, "docs", "model", "data", "marimba_spec.json")))
 BLK = 256 / 44.1
 KNOBS = "55 midi 0xB0 28 {tone}\n55 midi 0xB0 29 {bark}\n55 midi 0xB0 30 {bell}\n55 midi 0xB0 31 {hammer}\n" \
@@ -41,7 +41,7 @@ def pedal_w(v):
 
 @pytest.fixture(scope="module", autouse=True)
 def host_build():
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
 
 
 def c_render(strikes, dur_ms, off_ms=None, pedal=None, tag="vbm", nosleep=False, **kn):

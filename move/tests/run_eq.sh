@@ -6,7 +6,7 @@ set -e
 DEFS=${MOVE_DEFS:--DFR_VOICES=16u -DFR_HQ=1 -DFR_BYP_KEEP_CMP=1 -DFR_REV_HQ=1}   # = the Makefile's MOVE_DEFS
 mkdir -p build/move/t
 cc -O2 -Wall -Wno-unused-function -DDINGHY_HOST $DEFS -DAPP_VER='"0.0.0-dev"' -Ifirmware/src -Ifirmware/gen \
-  -o build/move/t/host firmware/src/frodhes.c -lm 2> build/move/t/host.build.log
+  -o build/move/t/host firmware/src/bark-ep.c -lm 2> build/move/t/host.build.log
 for s in move/tests/scripts/*.txt; do
   n=$(basename "$s" .txt)
   build/move/t/host "build/move/t/$n" "$s" > "build/move/t/$n.host.log" 2>&1 || { echo "FAIL host run $n"; exit 1; }
@@ -17,7 +17,7 @@ done
 # (MOVE_EQ_HQ=boot), equals the host build with HQ on, which is not the Classic render
 case "$DEFS" in *FR_HQ*)
   cc -O2 -Wall -Wno-unused-function -DDINGHY_HOST $DEFS -DHQ_DEFAULT=1 -DAPP_VER='"0.0.0-dev"' -Ifirmware/src -Ifirmware/gen \
-    -o build/move/t/host-hq firmware/src/frodhes.c -lm 2> build/move/t/host-hq.build.log
+    -o build/move/t/host-hq firmware/src/bark-ep.c -lm 2> build/move/t/host-hq.build.log
   s=move/tests/scripts/bridge_eq.txt
   build/move/t/host build/move/t/eq-classic "$s" > /dev/null 2>&1 || { echo "FAIL host run eq-classic"; exit 1; }
   build/move/t/host-hq build/move/t/eq-hq "$s" > build/move/t/eq-hq.host.log 2>&1 || { echo "FAIL host-hq run"; exit 1; }

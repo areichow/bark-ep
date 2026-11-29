@@ -31,16 +31,16 @@ def test_one_byte_differs(tmp_path, capsys):
     put(tmp_path / "b", lambda n: b"pkg " + n.encode() + (b"!" if "elite" in n else b""))
     assert gate_s.main(["--cur", str(tmp_path / "a"), "--base", str(tmp_path / "b")]) == 1
     out = capsys.readouterr().out
-    assert "DIFFERS  frodhes-smk37-elite.fwsc" in out and "FAIL (1 of 4" in out
+    assert "DIFFERS  bark-ep-smk37-elite.fwsc" in out and "FAIL (1 of 4" in out
 
 
 def test_missing_package_fails(tmp_path):
     put(tmp_path / "a", lambda n: b"x")
     put(tmp_path / "b", lambda n: b"x")
-    (tmp_path / "a" / "frodhes-smk37-mke.fwsc").unlink()
+    (tmp_path / "a" / "bark-ep-smk37-mke.fwsc").unlink()
     rows = gate_s.compare(tmp_path / "a", tmp_path / "b")
     bad = [r for r in rows if not r[3]]
-    assert [r[0] for r in bad] == ["frodhes-smk37-mke.fwsc"] and bad[0][1] is None
+    assert [r[0] for r in bad] == ["bark-ep-smk37-mke.fwsc"] and bad[0][1] is None
     text, ok = gate_s.report(rows)
     assert not ok and "HEAD missing" in text
 
@@ -94,5 +94,5 @@ def test_no_args_is_an_error(capsys):
 
 
 def test_the_fm1_builds_last():
-    """each ./build.sh rewrites build/frodhes.bin: the FM-1's last, so the checkout ends as ./build.sh leaves it"""
-    assert gate_s.PACKAGES[-1] == ("frodhes.fwsc", [])
+    """each ./build.sh rewrites build/bark-ep.bin: the FM-1's last, so the checkout ends as ./build.sh leaves it"""
+    assert gate_s.PACKAGES[-1] == ("bark-ep.fwsc", [])

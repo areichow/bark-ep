@@ -458,10 +458,12 @@ def _base_tree(tmp):
 def _base_host(tmp):
     """the host build of BASE_REF's tree"""
     tree = _base_tree(tmp)
-    exe = os.path.join(tmp, "frodhes-base")
+    exe = os.path.join(tmp, "bark-ep-base")
+    src = os.path.join(tree, "firmware", "src", "bark-ep.c")
+    if not os.path.exists(src):
+        src = os.path.join(tree, "firmware", "src", "frodhes.c")
     subprocess.run(["cc", "-O2", "-w", "-DDINGHY_HOST", '-DAPP_VER="dev"', "-I" + os.path.join(tree, "firmware", "src"),
-                    "-I" + os.path.join(tree, "firmware", "gen"), "-o", exe,
-                    os.path.join(tree, "firmware", "src", "frodhes.c"), "-lm"], check=True)
+                    "-I" + os.path.join(tree, "firmware", "gen"), "-o", exe, src, "-lm"], check=True)
     return exe
 
 
@@ -548,7 +550,7 @@ def test_old_v3_bank_new_ids_default(tmp_path):
 
 def _offsets(tree, fields, tmp, tag):
     src = os.path.join(tmp, f"off-{tag}.c")
-    open(src, "w").write("#define main host_main\n#include \"frodhes.c\"\n#undef main\n#include <stddef.h>\n"
+    open(src, "w").write("#define main host_main\n#include \"bark-ep.c\"\n#undef main\n#include <stddef.h>\n"
                          "int main(void) {\n" + "".join(f'printf("{f} %zu\\n", offsetof(settings_t, {f}));\n'
                                                         for f in fields) +
                          'printf("size %zu\\n", sizeof(settings_t)); return 0; }\n')

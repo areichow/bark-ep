@@ -16,7 +16,7 @@ tiers, the T1 scenarios, the T2 suites and the host extras, and why (each group 
 The map (first match wins; a firmware file no rule names -> T1 all + T2, so nothing new slips through untested):
  fm1_adc.h, fm1_keyadc.h, fm1_input.h, keyvel.c / .h -> T1 all + the USB counters + the key velocity checks
  usb.c, platform.c, hal/*, the startup  -> T1 all + the USB counters at both rates
- frodhes.c, libc.c, build.sh, build.py  -> T1 all (the glue; T2 waits for a DSP change: Gate R proves the renders)
+ bark-ep.c, libc.c, build.sh, build.py  -> T1 all (the glue; T2 waits for a DSP change: Gate R proves the renders)
  ota.c, recovery.c, loader/*, packaging -> T1 5
  rhodes.c, bars.c, engine.c, the tables -> T1 all + T2 (that engine's scans + sample-back)
  fx.c, fx_eq.c, fx_tables.h            -> T1 1/4/6 + T2 effects suites
@@ -63,16 +63,16 @@ RULES = [
      "scan tick, the velocity itself"),
     ("usb", ["firmware/src/usb.c", "firmware/src/uac_fir.h", "firmware/src/uac_fir_lock.h"], ALL, (), (USB2,),
      "the USB audio / MIDI stack (the ring the DAW hears)"),
-    ("platform", ["firmware/src/platform.c", "firmware/src/store.h", "firmware/src/frodhes_store.h",
+    ("platform", ["firmware/src/platform.c", "firmware/src/store.h", "firmware/src/bark-ep_store.h",
                   "firmware/src/set_store.c", "firmware/src/smk_wheel.h", "firmware/hal/*", "firmware/crt0.S", "firmware/app.ld", "firmware/c1_hot.txt"], ALL, (),
      (USB2,), "the platform: the ISRs, the clocks, the memory map (every scenario rides on it)"),
     # (the app's glue, not its DSP: the voices and effects are rhodes.c / bars.c / fx.c, and Gate R on the host
     # proves every render byte-identical, so the full scans wait for a DSP change)
-    ("app", ["firmware/src/frodhes.c", "firmware/src/frodhes_smk.h", "firmware/src/libc.c", "firmware/src/fr_cold.h"], ALL, (), (USB2,),
+    ("app", ["firmware/src/bark-ep.c", "firmware/src/bark-ep_smk.h", "firmware/src/libc.c", "firmware/src/fr_cold.h"], ALL, (), (USB2,),
      "the app's glue: the audio ISR's wiring, the main loop, the MIDI CC map"),
     ("engine:rhodes", ["firmware/src/rhodes.c", "firmware/gen/rhodes_tables.h", "firmware/gen/rhodes_phim.h", "firmware/gen/rh_tone_g.h",
                        "firmware/gen/rh_tone_b.h", "firmware/gen/rh_velmap.h", "firmware/gen/rh_velmap_mk.h", "firmware/gen/rh_drive_mk.h",
-                       "firmware/gen/rh_top.h"], ALL, ("rhodes",), (),
+                       "firmware/gen/rh_top.h", "firmware/gen/wurli_tables.h"], ALL, ("rhodes",), (),
      "the Rhodes engine (its DSP or tables)"),
     ("engine:bars", ["firmware/src/bars.c", "firmware/src/bars.h", "firmware/gen/bars_tables.h"], ALL,
      ("vibes", "marimba"), (), "the bar engine (VIBES, MARIMBA: its DSP or tables)"),

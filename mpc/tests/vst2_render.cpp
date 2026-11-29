@@ -124,7 +124,7 @@ VstIntPtr disp(AEffect *e, VstInt32 op, VstInt32 i = 0, VstIntPtr v = 0, void *p
     return e->dispatcher(e, op, i, v, p, o);
 }
 
-/* the desktop plugin's parameter id -> the VST2 index (the table's order, as mpc/src/frodhes_mpc.cpp declares them) */
+/* the desktop plugin's parameter id -> the VST2 index (the table's order, as mpc/src/bark-ep_mpc.cpp declares them) */
 int param_index(int id, double *hi)
 {
     for (uint32_t i = 0; i < FRP_NPARAM; i++)

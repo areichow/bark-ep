@@ -4,7 +4,7 @@
 TYPEs, the panel; then its panic and probes) rendered by the two-core host build (FR_C1: 14 voices, the full-rate
 reverb, c1_host.h's twin) and by the one-core build with the same voices and reverb (-DFR_VOICES=14u -DFR_REV_HQ=1),
 compared sample for sample. The two-core build runs every effect in C1_SUB chunks with no added latency, so the two
-renders must be equal except where an effect reads the block's future (frodhes.c / fx.c FR_C1: COMP switched on from
+renders must be equal except where an effect reads the block's future (bark-ep.c / fx.c FR_C1: COMP switched on from
 rest, KHLON's mode-change dip gain): each differing stretch is listed with its size and the events just before it.
 
     python3 tools/c1_monkey.py [--seeds A-B] [-j 2] [--keep] [--json FILE]
@@ -27,16 +27,16 @@ import monkey  # noqa: E402
 
 ROOT = monkey.ROOT
 FS = monkey.FS
-C1 = os.path.join(ROOT, "build", "host-c1m", "frodhes")
-REF = os.path.join(ROOT, "build", "host-c1mref", "frodhes")
-_FXUS = __import__("re").search(r"#define FR_C1_FX_US (\d+)u", open(os.path.join(ROOT, "firmware", "src", "frodhes.c")).read())
+C1 = os.path.join(ROOT, "build", "host-c1m", "bark-ep")
+REF = os.path.join(ROOT, "build", "host-c1mref", "bark-ep")
+_FXUS = __import__("re").search(r"#define FR_C1_FX_US (\d+)u", open(os.path.join(ROOT, "firmware", "src", "bark-ep.c")).read())
 # the one-core reference with the two-core build's bar cost model (bars.c FX_COST_C0: core 0's share of the effects,
 # FR_C1_FX_US, while core 1 runs them): else VIBES / MARIMBA keep fewer upper modes under heavy effects, by design
 SUB = os.environ.get("C1M_SUB")                  # (C1M_SUB=n: the two-core build at C1_SUB n, a probe)
 if SUB:
     C1 = C1 + f"-sub{SUB}"
 DEFS = {C1: ["-DFR_C1=1"] + ([f"-DC1_SUB={SUB}u"] if SUB else []), REF: ["-DFR_VOICES=14u", "-DFR_REV_HQ=1", f"-DFX_COST_C0()={_FXUS.group(1)}u"]}
-LOCK = os.environ.get("C1M_LOCKSTEP") == "1"    # (C1M_LOCKSTEP=1: frodhes.c C1_STREAM 0, a job a chunk)
+LOCK = os.environ.get("C1M_LOCKSTEP") == "1"    # (C1M_LOCKSTEP=1: bark-ep.c C1_STREAM 0, a job a chunk)
 if LOCK:
     DEFS[C1 + "-lock"] = DEFS.pop(C1) + ["-DC1_STREAM=0"]
     C1 = C1 + "-lock"
@@ -53,7 +53,7 @@ ORACLE = os.environ.get("C1M_ORACLE") == "1"
 ORACLE_EDITS = []
 PATCH = {}
 if ORACLE:
-    C1 = os.path.join(ROOT, "build", "host-c1m-oracle", "frodhes")
+    C1 = os.path.join(ROOT, "build", "host-c1m-oracle", "bark-ep")
     DEFS[C1] = ["-DFR_C1=1", "-DC1_SUB=1u"]
 
 
@@ -79,7 +79,7 @@ def build(binary):
         src = os.path.join(m, "firmware", "src")
     subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', *DEFS[binary],
                     "-I" + src, "-I" + os.path.join(ROOT, "firmware", "gen"), "-o", tmp,
-                    os.path.join(src, "frodhes.c"), "-lm"], check=True)
+                    os.path.join(src, "bark-ep.c"), "-lm"], check=True)
     os.replace(tmp, binary)
 
 
@@ -153,7 +153,7 @@ DUMP_MS, DUMP_BACK = 10, 600       # the reference's state every 10 ms; a cause 
 
 def causes(ev, st):
     """the known estimates, from the reference's own state every DUMP_MS ms up to the last stretch (whatever set it: a
-    CC, Program Change, the panel): "comp" the compressor on from off, or BYPASS let go with it on (frodhes.c FR_C1:
+    CC, Program Change, the panel): "comp" the compressor on from off, or BYPASS let go with it on (bark-ep.c FR_C1:
     its detector from the block before and the first chunk), "khlon" KHLON's mode change (AMOUNT across 125 / 126: the
     dip's dry gain). A stretch with one in the DUMP_BACK ms before it is put down to it; one with an estimate earlier
     in the stream only, "residue": the same divergence carried on (the compressor's detector and gain, the delay and

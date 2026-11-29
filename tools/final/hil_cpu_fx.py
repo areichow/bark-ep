@@ -12,7 +12,7 @@ on) the reverb TYPE CC is sent too. CC 84 / 88 / 91 = 0 (the dry scenarios) pass
 
 The heaviest drive TYPE is read from the tree's sources: each drv_<type>.c's DRV_US_<TYPE> (us per block, compiled
 estimate) under its own anti-aliasing switch (#if <T>_AA, from firmware/gen/drive_tables.h or the .c). The heaviest
-reverb TYPE the same way: params.c [P_RV_TYPE] (its CC, its names, its CC band table when frodhes.c maps it by band,
+reverb TYPE the same way: params.c [P_RV_TYPE] (its CC, its names, its CC band table when bark-ep.c maps it by band,
 else v * (hi + 1) >> 7), the cost from rev_types.c's REV_US[] table (the framework's per-TYPE cost, its macros from
 fx.c, rev_types.c, rev_plate.c, rev_inf.c evaluated under their #if switches: REV_INF_QUARTER ...), else the macro
 REV_US_<NAME> (or its 3 / 4 letter prefix; HALL: fx.c FX_US_REVERB). With a reverb TYPE, LOW CUT (params.c
@@ -135,7 +135,7 @@ def drive_types():
 
 
 def tape_cc():
-    """the CC 88 value for TAPE (params.c N_DL; frodhes.c midi_cc: v * (hi + 1) >> 7), or None"""
+    """the CC 88 value for TAPE (params.c N_DL; bark-ep.c midi_cc: v * (hi + 1) >> 7), or None"""
     p = _src("firmware/src/params.c")
     n = re.search(r"N_DL\[\]\s*=\s*\{([^}]*)\}", p)
     h = re.search(r"\[P_DL_SW\]\s*=\s*\{\"[^\"]*\",\s*(\d+)", p)
@@ -161,10 +161,10 @@ def _names(ident):
 
 
 def _band_table(pid):
-    """the CC band-start table frodhes.c maps parameter pid by (`id == pid) x = fn(v)`: fn's table in params.c), or
+    """the CC band-start table bark-ep.c maps parameter pid by (`id == pid) x = fn(v)`: fn's table in params.c), or
     None (the plain v * (hi + 1) >> 7)"""
     p = _src("firmware/src/params.c")
-    m = re.search(r"id\s*==\s*" + pid + r"\s*\)\s*x\s*=\s*(?:\(\w+\)\s*)?(\w+)\s*\(", _src("firmware/src/frodhes.c"))
+    m = re.search(r"id\s*==\s*" + pid + r"\s*\)\s*x\s*=\s*(?:\(\w+\)\s*)?(\w+)\s*\(", _src("firmware/src/bark-ep.c"))
     idents = []
     if m:
         f = re.search(r"\b" + m.group(1) + r"\s*\([^)]*\)\s*\{(.*?)\n\}", p, re.S)

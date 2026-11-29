@@ -22,7 +22,7 @@
  *   ota_commit(parm)           write RAM record + reset (never returns on hardware)
  */
 #include "fr_cold.h"   /* FR_COLD (Frodhes): the app builds this for flash; the loader not */
-/* OTA_AREA: the app may give its own (Frodhes: frodhes_store.h, in no region of the stock firmware's table) */
+/* OTA_AREA: the app may give its own (Frodhes: bark-ep_store.h, in no region of the stock firmware's table) */
 #if BOARD_SMK37
 /* SMK-37 Pro: the last 5 sectors of the stock VM (0xBB000..0xBFFFF, FL_OTA in fm1_flash.h), below BTIF /
  * USRTRIM 0xC0000..0xC1FFF; the update loader may drop records only below 0xC0000 (ldr_core.c) */

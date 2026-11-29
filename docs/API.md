@@ -1,6 +1,6 @@
 # Platform API
 
-Everything [platform.c](../firmware/src/platform.c) gives your app. One compilation unit: `frodhes.c` includes
+Everything [platform.c](../firmware/src/platform.c) gives your app. One compilation unit: `bark-ep.c` includes
 `platform.c` first, so all of this is just there. Nothing here is a library you link against; read the source
 when in doubt, it is short.
 
@@ -42,7 +42,7 @@ static void app_main(void)
 ```
 
 Names the platform defines that you can change from the build: `APP_NAME` (the rescue and crash screens,
-default `"DINGHY"`; Frodhes sets `"FRODHES"`), `APP_VER` (set by `./build.sh --release`), `FELUCCA_ID` (the package identity; see
+default `"DINGHY"`; Bark EP sets `"BARK EP"`), `APP_VER` (set by `./build.sh --release`), `FELUCCA_ID` (the package identity; see
 `tools/build.py`).
 
 ## Time
@@ -113,7 +113,7 @@ Straight to the screen:
 | `draw_text_box(x, y, w, font, "text", colour, align)` | text in a box of width `w`, cleared to black first; align 0 left, 1 centre, 2 right |
 
 Fonts: `FONT_S` (16 px, ASCII 32..126) and `FONT_L` (32 px, ASCII 32..95: capitals, digits, signs; small
-letters show as `?`). Frodhes stores in `FONT_S` only the characters its own texts use (`tools/font_chars.py`,
+letters show as `?`). Bark EP stores in `FONT_S` only the characters its own texts use (`tools/font_chars.py`,
 `tools/gen_font.py`): a new text with another character needs `tools/gen_font.py` run again
 (`tests/py/test_font_glyphs.py` says so).
 
@@ -133,7 +133,7 @@ A bigger canvas: `#define CV_MAX (240u * 120u)` before `#include "platform.c"` (
 
 **Nothing waits for a redraw.** A canvas goes out by DMA, a strip of 240 x 64 in some 3 ms. Define `LCD_IDLE` before
 `#include "platform.c"` and lcd.c calls it again and again while it waits for the DMA, so your app reads MIDI (or the
-keys) meanwhile; without it, a chord or a fast CC stream lands only after the drawing. Dinghy's app does it (Frodhes
+keys) meanwhile; without it, a chord or a fast CC stream lands only after the drawing. Dinghy's app does it (Bark EP
 does not: it draws one small element a main-loop pass and reads MIDI in between):
 
 ```c
@@ -156,7 +156,7 @@ static void app_audio(int32_t *out, uint32_t n)
 - Runs in the audio interrupt, every 5.8 ms, with `n` = 256 frames at **44.1 kHz** (`FS`).
 - `out` is `L R L R ...`, **already zero**: add your sound to it. Full scale is **±32767** (Q15); more is clipped.
   (An app that writes every sample itself may `#define APP_OUT_WRITTEN 1` before the include: the clear is skipped.
-  Frodhes does.)
+  Bark EP does.)
 - After you: the MASTER knob, the clip, the USB audio stream (the computer records exactly this), the DAC.
   The DAC gets it 6 dB under its full scale, so the FM-1's output stage does not distort.
 - Keep it fast and simple: no flash, no screen, no waiting. Talk to the main loop through `volatile` variables
@@ -168,9 +168,9 @@ Pitch: a 32-bit phase that wraps is an oscillator with no division at run time: 
 ## MIDI
 
 USB-MIDI (class compliant) and, on the FM-1, the **TRS MIDI IN** jack (31250 baud, polled at 2 kHz: sloopDX's parser,
-with Felucca Salt's fix for the ring). Both land in one queue. Frodhes adds `uart_midi_on` (midi_uart.c; the MIDI page's
+with Felucca Salt's fix for the ring). Both land in one queue. Bark EP adds `uart_midi_on` (midi_uart.c; the MIDI page's
 TRS IN, `set.trs_off`): 0 = the jack is still parsed but nothing of it reaches the queue. The platform filters no
-channel and counts no clock: the app does both, once (frodhes.c, tempo.c).
+channel and counts no clock: the app does both, once (bark-ep.c, tempo.c).
 
 | | |
 | --- | --- |
@@ -182,14 +182,14 @@ Channel messages come through, and of the system messages the clock and transpor
 note), `0xFA` start, `0xFB` continue, `0xFC` stop (`d1`, `d2` are 0). SysEx is the platform's (the updater) and does
 not reach the app; other system messages are dropped.
 
-A channel of your own, for both ways (Frodhes: the MIDI page's CHANNEL, ALL or 1..16, kept in the settings):
+A channel of your own, for both ways (Bark EP: the MIDI page's CHANNEL, ALL or 1..16, kept in the settings):
 
 ```c
 if (ch && (st & 15u) != ch - 1u) continue;          /* in: not ours */
 midi_send(0x90u | (ch ? ch - 1u : 0u), note, vel);  /* out */
 ```
 
-The tempo of an incoming clock: the time between every 24th `0xF8`, `60000 / ms` BPM (Frodhes: tempo.c, CLOCK EXT; it
+The tempo of an incoming clock: the time between every 24th `0xF8`, `60000 / ms` BPM (Bark EP: tempo.c, CLOCK EXT; it
 blinks PLAY on the beat). `midi_send(0xF8, 0, 0)` sends a clock, if your firmware is the master. The SMK-37 has no TRS MIDI
 IN (its pin is a key-matrix row there): `midi_get` returns only 1 on it.
 
@@ -215,18 +215,18 @@ static int slot_save(uint32_t i, const void *p, uint32_t n);
 Each is kept with a magic, its length and a CRC32 ([store.h](../firmware/src/store.h)). A change of size, another
 firmware's data or a broken save reads as "nothing saved": start from your defaults then. `settings_load` and
 `blob_load` leave `p` alone when they fail; `slot_load` reads straight into `p` (no buffer that big), so on -1 it holds
-rubbish. A fork gives itself its own `STORE_MAGIC` (store.h); Frodhes keeps Dinghy's "DNGY", the magic its settings
-have carried since 0.1, so a settings record saved by an older Frodhes still loads.
+rubbish. A fork gives itself its own `STORE_MAGIC` (store.h); Bark EP keeps Dinghy's "DNGY", the magic its settings
+have carried since Frodhes 0.1, so a settings record saved by an older version still loads.
 
 **Save when nothing sounds.** A sector's erase keeps the flash part busy for tens of milliseconds (a slot: four
 sectors). On the FM-1 the app's erases and page programs run in slices of ~0.25 ms with the interrupts off, the part
 suspended while the interrupts run between them (`fl_split_op` in `hal/fm1_flash.h`; a part that cannot suspend gets
-the old blocking erase, the sound dropping out), so the audio and the USB stream go on. `frodhes.c` saves the settings
+the old blocking erase, the sound dropping out), so the audio and the USB stream go on. `bark-ep.c` saves the settings
 2 s after the last change (the pattern 1.5 s), once all voices are silent, whether or not a computer records the USB
 audio. `settings_save` still holds the main loop for the whole save (~100 ms on the FM-1: a MIDI note in the meantime
 waits); `settings_save_start` starts the erase and returns (the 256-byte record must stay as it is until the save
 ends), and `settings_save_poll`, called once a main-loop pass, runs at most one or two ~0.25 ms slices (`fl_op_start` / `fl_op_poll` in `hal/fm1_flash.h`), so MIDI and
-the keys are taken between the slices. Frodhes' auto save uses the pair; any other save finishes one in progress first. Flash wears out after about 100,000 erases of a sector: never save in a loop.
+the keys are taken between the slices. Bark EP's auto save uses the pair; any other save finishes one in progress first. Flash wears out after about 100,000 erases of a sector: never save in a loop.
 
 ## Memory and flash
 
@@ -245,7 +245,7 @@ simply finds its own magic missing and starts fresh. To store elsewhere, change 
 `FL_RANGE_OK`: the guard that keeps a bug from erasing anything else. On the SMK-37 the RAM flash driver refuses the
 calibration, the pairing data, the stock resources and key_mac on its own as well, whatever `FL_RANGE_OK` says.
 
-**Frodhes** keeps a tighter allow-list than Dinghy's (a delta in store.h): `APP_FL_RANGE` in frodhes_store.h replaces
+**Bark EP** keeps a tighter allow-list than Dinghy's (a delta in store.h): `APP_FL_RANGE` in bark-ep_store.h replaces
 the blobs and slots, and keeps everything in flash that no region of the stock firmware's table covers (0.9.6): on
 the FM-1 only the update staging, the record A / B (0xFC000, 0xFD000: the settings and the user presets, set_store.c)
 and the pattern (0xFE000) can be erased or written; on the SMK-37 only 0xEB000..0xF3FFF (the record, the pattern,
@@ -278,7 +278,7 @@ install runs or after one was cut off).
 
 The M-Vave SMK-37 (Pro, and the same keyboard as SMK-37 Elite and MKE-P37) has the FM-1's chip, a 37-key keybed with
 velocity, 16 pads, 4 faders, 2 wheels and 8 knobs. `./build.sh --board smk37` builds your app for it; nothing in your
-code needs to change, and `#if BOARD_SMK37` reaches the extras. Frodhes' own SMK-37 builds run on all three models
+code needs to change, and `#if BOARD_SMK37` reaches the extras. Bark EP's own SMK-37 builds run on all three models
 (back up the flash first; [SMK37.md](SMK37.md)). The board layer is genkigenki's
 ([fm1-to-smk37](https://github.com/genkigenki/fm1-to-smk37), from his sloop-fm1 port); more in [SMK37.md](SMK37.md).
 

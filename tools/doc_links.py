@@ -25,15 +25,15 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = ("README.md", "docs/MANUAL.md", "docs/MOVE.md", "docs/MOVE-DEV.md", "docs/SMK37.md", "docs/PLUGIN.md")
 INSTALL_DOCS = ("README.md", "docs/MANUAL.md")              # the FM-1 install: the stable download link
-LATEST = "https://github.com/leonardoMirabal/frodhes/releases/latest"
-DOWNLOAD = LATEST + "/download/frodhes.fwsc"
+LATEST = "https://github.com/areichow/bark-ep/releases/latest"
+DOWNLOAD = LATEST + "/download/bark-ep.fwsc"
 IMG = r"\.(?:png|jpe?g|gif|svg|webp)"
 # a picture link: group 1 the path, 2 the ?v= value (or None)
 PIC = re.compile(r"(?:!\[[^\]]*\]\(|<img\s[^>]*?src=\")([^)\"\s?#]+" + IMG + r")(?:\?v=([^)\"\s#]*))?")
 # a version pinned where it would need a hand edit per release
 PINS = (
-    (re.compile(r"frodhes-\d+\.\d+\.\d+\.fwsc"), "a versioned package name (use frodhes.fwsc and " + DOWNLOAD + ")"),
-    (re.compile(r"Latest release: \[?Frodhes \d+\.\d+"), "a numbered 'Latest release' line (link " + LATEST + ")"),
+    (re.compile(r"(?:bark-ep|frodhes)-\d+\.\d+\.\d+\.fwsc"), "a versioned package name (use bark-ep.fwsc and " + DOWNLOAD + ")"),
+    (re.compile(r"Latest release: \[?(?:Bark EP|Frodhes) \d+\.\d+"), "a numbered 'Latest release' line (link " + LATEST + ")"),
     (re.compile(r"\bVersion \d+\.\d+\.\d+"), "a 'Version X.Y.Z' line (the release says the version)"),
     (re.compile(r"releases/download/v\d+\.\d+\.\d+/"), "a download link to one release (use " + DOWNLOAD + ")"),
 )

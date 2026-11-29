@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Leo Kuroshita (@kurogedelic), Hügelton Instruments
-"""Build Frodhes (on Dinghy / Felucca / SLOOP's platform): the app, the update loader and an installable .fwsc package.
+"""Build Bark EP (forked from Frodhes, on Dinghy / Felucca / SLOOP's platform): the app, the update loader and an installable .fwsc package.
 
-  tools/build.py [--release X.Y.Z] [--board fm1|smk37] [--model pro|elite|mke]
+  tools/build.py [--release YYYYMMDD.N] [--board fm1|smk37] [--model pro|elite|mke]
 
-Outputs in build/: frodhes.bin (app), loader/ota.bin (update loader),
-frodhes.fwsc (package). See README.md for the toolchain and the SDK.
+Outputs in build/: bark-ep.bin (app), loader/ota.bin (update loader),
+bark-ep.fwsc (or bark-ep-<release>.fwsc). See README.md for the toolchain and the SDK.
 
 --board smk37 (or BOARD=smk37) builds for the M-Vave SMK-37 (docs/SMK37.md): -DBOARD_SMK37=1 for the app and the
-loader, the app at 10 voices (-DFR_VOICES=10u), identity SMK-37 Pro_470 (every version, as the FM-1's FM-1_958: PR #3's,
-so a unit that ran 0.9.2-SMK updates in place; not tested on hardware), the store family FRODHES (the owner tag), the
-SMK flash layout (fm1pkg_make.py, app slot 0x97400 = 619,520 B), the package build/frodhes-smk37.fwsc. --model elite /
+loader, the app at 10 voices (-DFR_VOICES=10u), identity SMK-37 Pro_1968 (every version, as the FM-1's FM-1_1968),
+the store family FRODHES (the owner tag), the
+SMK flash layout (fm1pkg_make.py, app slot 0x97400 = 619,520 B), the package build/bark-ep-smk37.fwsc. --model elite /
 mke (or MODEL=) with smk37: the same build under the SMK-37 Elite's or the MKE-P37's model name (identity SMK-37
-Elite_470 / MKE-P37_470, the loader's and the update record's name too; -DSMK_MODEL), so M-Vave's updater still takes
-that unit's factory package: frodhes-smk37-elite.fwsc, -mke.fwsc. The default stays the FM-1, built as before
-(FM-1_958, 10 voices).
+Elite_1968 / MKE-P37_1968, the loader's and the update record's name too; -DSMK_MODEL), so M-Vave's updater still takes
+that unit's factory package: bark-ep-smk37-elite.fwsc, -mke.fwsc. The default stays the FM-1, built as before
+(FM-1_1968, 10 voices).
 
 The JieLi toolchain is Linux x86-64 only. JIELI_TOOLCHAIN points at it; on
 macOS (or with JIELI_DOCKER=1) each tool runs in a linux/amd64 container.
@@ -69,9 +69,9 @@ MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}   # sm
 MODEL_PID = {"pro": 0x0007, "elite": 0x0008, "mke": 0x0009}   # the app's USB product id per model (usb.c: the FM-1
                                     # 0x0006, the SMK-37 Pro 0x0007 by default; the name "Frodhes <model>", GitHub #21)
 DATA_FAMILY = "FRODHES"             # the SMK store's owner tag (store.h): 1..7 of A-Z 0-9
-SCREEN_NAME = "FRODHES-BARK"        # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
-SCREEN_COLOUR = 0xE3C1              # AMBER, the screen's default accent (ui.c COLOR step 0)
-PRODUCT = "FM-1_1968"               # Frodhes-Bark permanent FM-1 identity (1968 = Wurlitzer 200 year)
+SCREEN_NAME = "BARK EP"             # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
+SCREEN_COLOUR = 0xF1C9              # STAGE RED (#F03848), the screen's default accent (ui.c COLOR step 0)
+PRODUCT = "FM-1_1968"               # Bark EP permanent FM-1 identity (1968 = Wurlitzer 200 year)
 VERSION = (SRC / "VERSION").read_text().strip()   # APP_VER from root VERSION file (overridable via --release)
 
 
@@ -227,9 +227,9 @@ def build_app():
     cmds = [("cc", "-c", FW / "crt0.S", "-o", OUT / "crt0.o"),
             ("cc", "-c", FW / "hal" / "fm1_vec.S", "-o", OUT / "fm1_vec.o"),
             ("cc", "-c", FW / "hal" / "fm1_isr.S", "-o", OUT / "fm1_isr.o"),
-            ("cc", *flags, "-c", FW / "src" / "frodhes.c", "-o", OUT / "frodhes.o")]
+            ("cc", *flags, "-c", FW / "src" / "bark-ep.c", "-o", OUT / "bark-ep.o")]
     tc_all(*cmds)
-    elf = OUT / "frodhes.elf"
+    elf = OUT / "bark-ep.elf"
     ld = FW / "app.ld"
     txt = ld.read_text()
     if APP_SLOT != 0x8DFBC:          # another board's app slot (SMK-37): the same script, its XIP length
@@ -273,7 +273,7 @@ def build_app():
                 txt = txt.replace(r, f" *(.text*) . = . + {int(ro[-1].split('+')[1])}; *(.rodata*)")
     if RAM2:
         # the one-core FM-1 image: RAMTEXT up to 0x01C07F00 (the room --c1 gives .ramx; crt0's boot status words stay
-        # at 0x01C07F00) for more of the audio's hot loops (frodhes.c FR_RAM2): the code it read from flash had
+        # at 0x01C07F00) for more of the audio's hot loops (bark-ep.c FR_RAM2): the code it read from flash had
         # outgrown the 32 KB cache
         a = "RAMTEXT (rwx): ORIGIN = 0x01C00000, LENGTH = 0x6000"
         if txt.count(a) != 1:
@@ -283,7 +283,7 @@ def build_app():
         ld = OUT / "app.ld"
         ld.write_text(txt)
     tc("pi32v2/bin/ld", "--gc-sections", "-e", "_start", "-T", ld, OUT / "crt0.o", OUT / "fm1_vec.o",
-       OUT / "fm1_isr.o", OUT / "frodhes.o", "-o", elf)
+       OUT / "fm1_isr.o", OUT / "bark-ep.o", "-o", elf)
     for sect in ("text.bin", "data.bin", "ramtext.bin"):
         (OUT / sect).unlink(missing_ok=True)
     *_, syms, dis, rt = tc_all(("common/bin/objcopy", "-O", "binary", "-j", ".text", elf, OUT / "text.bin"),
@@ -292,7 +292,7 @@ def build_app():
                                ("common/bin/objdump", "-t", elf),
                                ("common/bin/objdump", "-d", elf),
                                ("common/bin/objdump", "-d", "-j", ".ram_text", elf))
-    (OUT / "frodhes.dis").write_text(dis)
+    (OUT / "bark-ep.dis").write_text(dis)
 
     def symv(name):
         return int(re.search(r"^([0-9a-f]+) .*\s" + name + r"$", syms, re.M).group(1), 16)
@@ -309,7 +309,7 @@ def build_app():
             img += b"\xff" * (load - APP_XIP - len(img))
             img += blob
     img += b"\xff" * (-len(img) % 4)
-    (OUT / "frodhes.bin").write_bytes(img)
+    (OUT / "bark-ep.bin").write_bytes(img)
     return bytes(img), syms, dis, rt
 
 
@@ -368,13 +368,13 @@ BAR_LOOPS = [("bar_run_lo", 32, "upper slot Q32, 4 samples"), ("bar_run_hi", 32,
              ("bar_felt_pass", 15, "felt noise"), ("bar_force", 16, "the pulse")]
 
 
-C1 = False                          # --c1: two cores (frodhes.c FR_C1), the FM-1 only
-RAM2 = False                        # the one-core FM-1 image: more hot loops in RAM (frodhes.c FR_RAM2)
+C1 = False                          # --c1: two cores (bark-ep.c FR_C1), the FM-1 only
+RAM2 = False                        # the one-core FM-1 image: more hot loops in RAM (bark-ep.c FR_RAM2)
 
 
 def c1_check(rt_names):
     """--c1: core 1 runs only flash code: no function marked FX_RAM in the effects' files may sit in
-    .ram_text (frodhes.c defines FX_RAM empty in FR_C1 builds); the core-1 idle loop and entry must"""
+    .ram_text (bark-ep.c defines FX_RAM empty in FR_C1 builds); the core-1 idle loop and entry must"""
     errors, notes, fx = [], [], set()
     for f in sorted((Path(__file__).resolve().parents[1] / "firmware" / "src").glob("*.c")):
         src = re.sub(r"__attribute__\(\([^()]*(\([^()]*\))?[^()]*\)\)", "", f.read_text())
@@ -386,7 +386,7 @@ def c1_check(rt_names):
     for need in ("fr_c1_main", "fr_c1_entry"):
         if need not in rt_names:
             errors.append(f"--c1: {need} not in .ram_text (core 1 idles in RAM)")
-    # core 0's hot loops run from flash too (frodhes.c FR_RAM empty in FR_C1 builds): with both cores busy, code read
+    # core 0's hot loops run from flash too (bark-ep.c FR_RAM empty in FR_C1 builds): with both cores busy, code read
     # from RAM glitches on this chip (single high-bit flips, the stored code intact; the 0.9.10 RC soak's core-0 faults
     # in rh_hd_step). .ram_text keeps core 1's idle loop, its entry and ping, and the flash driver only
     other = sorted(n for n in rt_names if not re.match(r"(_rt_|fr_c1_|c1_|fl_\w*_ram$)", n))
@@ -400,7 +400,7 @@ def c1_check(rt_names):
 
 
 def fault_check(syms, app_defs=None, c1=None):
-    """an FR_FAULT two-core image (APP_DEFS=-DFR_FAULT ./build.sh --c1) has the burn: frodhes.c's flt_burn in its
+    """an FR_FAULT two-core image (APP_DEFS=-DFR_FAULT ./build.sh --c1) has the burn: bark-ep.c's flt_burn in its
     symbols. K6c (2026-11-15): FR_C1_LAT's app_audio and core-1 job never called it, so CC 117 / 118 were stored and
     nothing burned; the device sweep read every step as step 0. [] or the error"""
     app_defs = os.environ.get("APP_DEFS", "") if app_defs is None else app_defs
@@ -409,7 +409,7 @@ def fault_check(syms, app_defs=None, c1=None):
         return []
     if re.search(r"^[0-9a-f]+ .*\sflt_burn$", syms, re.M):
         return []
-    return ["FR_FAULT: no flt_burn in the two-core image (CC 117 / 118 would burn nothing: frodhes.c FLT_BURN)"]
+    return ["FR_FAULT: no flt_burn in the two-core image (CC 117 / 118 would burn nothing: bark-ep.c FLT_BURN)"]
 
 
 def check(img, syms, dis, rt):
@@ -420,7 +420,7 @@ def check(img, syms, dis, rt):
     if img[:4] != bytes.fromhex("04818000"):
         errors.append(f"image starts with {img[:4].hex()}, not the entry stub")
     # the flash driver (fl_*_ram, hal/fm1_flash.h) runs with the flash off: no calls into XIP. The app's audio code in
-    # .ram_text (frodhes.c FR_RAM) runs with the flash on (an erase holds interrupts) and may call XIP through FR_FAR
+    # .ram_text (bark-ep.c FR_RAM) runs with the flash on (an erase holds interrupts) and may call XIP through FR_FAR
     # (0.9.6: the effects' block functions moved there too)
     rt_fn, rt_calls, rt_names = None, [], []
     fl_drv = lambda n: n.startswith("fl_") and n != "fl_pass"   # (fl_pass: the filter's loop, FR_RAM2, not the driver)
@@ -569,7 +569,7 @@ FLOAT_BANNED_DEFS = ("DINGHY_HOST", "DINGHY_WEB", "DINGHY_MOVE", "FR_HQ")   # (h
 
 
 def float_check(cpp=None, board=None, root=SRC, extra=()):
-    """the FM-1 / SMK app as the compiler sees it (frodhes.c preprocessed with the build's defines) has no float or
+    """the FM-1 / SMK app as the compiler sees it (bark-ep.c preprocessed with the build's defines) has no float or
     double, includes nothing of firmware/src/hq/ or move/, and defines none of the host / Move / HQ switches. The link
     failing on a soft-float call was the only guard before (and it misses dead code and a float the compiler folds);
     this names the rule. Float literals folded into an integer constant at compile time stay allowed (fx.c's,
@@ -589,8 +589,8 @@ def float_check(cpp=None, board=None, root=SRC, extra=()):
     if board == "smk37":
         flags.append(f'-DDATA_FAMILY="{DATA_FAMILY}"')
     flags += os.environ.get("APP_DEFS", "").split() + os.environ.get("DINGHY_DEFS", "").split() + list(extra)
-    text = cpp(["-E", *flags, "firmware/src/frodhes.c"], root)
-    macros = cpp(["-E", "-dM", *flags, "firmware/src/frodhes.c"], root)
+    text = cpp(["-E", *flags, "firmware/src/bark-ep.c"], root)
+    macros = cpp(["-E", "-dM", *flags, "firmware/src/bark-ep.c"], root)
     errors, cur, ours = [], "", True
     for ln in text.splitlines():
         m = LINE_MARK.match(ln)
@@ -617,20 +617,20 @@ def float_check(cpp=None, board=None, root=SRC, extra=()):
 
 def package(board="fm1", model="pro", release=None):
     """(identity, file name) of a build. FM-1 identity is permanent PRODUCT (FM-1_1968);
-    SMK-37 models report <MODEL>_1968. Release builds use frodhes-bark-<release>...fwsc."""
+    SMK-37 models report <MODEL>_1968. Builds use bark-ep-<release>...fwsc or bark-ep...fwsc."""
     suffix = "" if board == "fm1" else "-" + board
     ident = PRODUCT
     if board != "fm1":
         ident = f"{MODELS[model]}_1968"
         if model != "pro":
             suffix += "-" + model
-    return ident, f"frodhes-bark-{release}{suffix}.fwsc" if release else f"frodhes{suffix}.fwsc"
+    return ident, f"bark-ep-{release}{suffix}.fwsc" if release else f"bark-ep{suffix}.fwsc"
 
 
 def main():
     global PRODUCT, VERSION, BOARD, APP_SLOT, APP_OPT, C1, RAM2
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", metavar="X.Y.Z", help="release build: version string X.Y.Z, file frodhes-X.Y.Z.fwsc")
+    ap.add_argument("--release", metavar="YYYYMMDD.N", help="release build: version string, file bark-ep-<ver>.fwsc")
     ap.add_argument("--board", choices=sorted(BOARD_DEFS), default=None,
                     help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
     ap.add_argument("--model", choices=sorted(MODELS), default=None,
@@ -641,10 +641,10 @@ def main():
                          "babbled at -O2 once, 2026-10-13: run the USB checks on such a build)")
     ap.add_argument("--c1-256", action="store_true",
                     help="with --c1: the 256-frame interrupts of 0.9.10 (no FR_C1_LAT; developer A/B builds only), "
-                         "file frodhes[-X.Y.Z]-c1-256.fwsc")
+                         "file bark-ep[-ver]-c1-256.fwsc")
     ap.add_argument("--c1", action="store_true",
-                    help="two cores (frodhes.c FR_C1: 14 voices on core 0, the effects and the full-rate reverb on "
-                         "core 1); the FM-1 only; file frodhes[-X.Y.Z]-c1.fwsc, identity FM-1_958 as every build")
+                    help="two cores (bark-ep.c FR_C1: 14 voices on core 0, the effects and the full-rate reverb on "
+                         "core 1); the FM-1 only; file bark-ep[-ver]-c1.fwsc, identity FM-1_1968 as every build")
     ap.add_argument("--usb-name", metavar="NAME",
                     help="a developer image's USB product name (MIDI port, audio device), for a second FM-1 on the "
                          "same computer: never a name the tools pick by themselves (frodhes, felucca, fm-1, textura); "
@@ -704,7 +704,7 @@ def main():
     fl_err = float_check(lambda args, cwd: tc("cc", *args))   # (the JieLi clang's preprocessor; reads only)
     errors += fl_err
     if not fl_err:
-        notes.append("integers only: no float / double, no HQ / Move code (frodhes.c preprocessed)")
+        notes.append("integers only: no float / double, no HQ / Move code (bark-ep.c preprocessed)")
     if APP_OPT:
         notes.append("app built with " + " ".join(APP_OPT) + " (--o2 probe)")
     for n in notes:
@@ -715,7 +715,7 @@ def main():
         raise SystemExit("build: checks failed")
     pkg = fm1pkg_make.ufw(fm1pkg_make.flash_image(img, fm1pkg_make.KEY), ota, PRODUCT)
     (OUT / name).write_bytes(pkg)
-    print(f"app      {OUT / 'frodhes.bin'}  {len(img)} B")
+    print(f"app      {OUT / 'bark-ep.bin'}  {len(img)} B")
     print(f"loader   {LDR / 'ota.bin'}  {len(ota)} B")
     print(f"package  {OUT / name}  {len(pkg)} B, identity {PRODUCT}" + (f", board {BOARD}" if BOARD != "fm1" else ""))
     return 0

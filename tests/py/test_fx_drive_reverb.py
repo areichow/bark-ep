@@ -13,7 +13,7 @@ import pytest
 import hostrun  # noqa: E402  (tests/py: the per-worker render paths)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 FS = 44100
 CHORD = [(100, n, 110, 900) for n in (48, 55, 60, 64, 67, 72)]
 HIT = [(100, 60, 120, 150)]                          # a short note: the damper ends it, the reverb rings on
@@ -21,7 +21,7 @@ HIT = [(100, 60, 120, 150)]                          # a short note: the damper 
 
 @pytest.fixture(scope="module", autouse=True)
 def host_build():
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
 
 
 def run(tag, ccs, notes, end_ms, extra=()):

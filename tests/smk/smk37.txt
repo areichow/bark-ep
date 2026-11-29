@@ -1,5 +1,5 @@
 # SMK-37 build only (make test-smk; BOARD=smk37 tests/run_host.sh tests/smk/smk37.txt): Dinghy's SMK host script
-# (velocity, a pad, an outer key, the wheels, a fader, the pedal) on Frodhes' SMK layer (frodhes_smk.h): the middle
+# (velocity, a pad, an outer key, the wheels, a fader, the pedal) on Frodhes' SMK layer (bark-ep_smk.h): the middle
 # keys at their velocity, a pad as a control (8 = DRIVE: no note), an outer key as a note, the pitch wheel back to 0;
 # then a preset save, a settings save and a pattern, twice each, so every one of Frodhes' sectors on the SMK is erased
 # and written through the allow-list (tests/host.c host_fl_check; a refused place fails the run).

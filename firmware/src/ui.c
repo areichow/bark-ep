@@ -46,7 +46,7 @@ enum { S_KVEL = 80, S_TUNE, S_BPM, S_CLOCK, S_SCMODE, S_SCALE, S_ROOT, S_TRANS, 
 #define FM1_NBTN 14u
 #endif
 #if BOARD_SMK37
-/* the SMK-37 (frodhes_smk.h, docs/SMK37.md): no TRS MIDI IN and no key LEDs, so MIDI's TRS IN and DISPLAY's LEDS cards
+/* the SMK-37 (bark-ep_smk.h, docs/SMK37.md): no TRS MIDI IN and no key LEDs, so MIDI's TRS IN and DISPLAY's LEDS cards
  * are empty there; the cards are its knobs K5..K8 (K1 is MASTER); a text that names an FM-1 button or knob names the
  * SMK's as printed (ui_text) */
 #define UI_TRS S_NONE
@@ -162,7 +162,7 @@ FR_COLD static uint32_t pg_at(uint32_t k, uint32_t *vp)         /* the k-th page
     *vp = 0;
     return PG_PERF;
 }
-static const char *const PAGE_TITLE[PG_N] = {"PERFORM", "ASSIGN", "FRODHES-BARK", "VOICE", "", "COMPRESSOR", "FILTER", "TREM/WAH",
+static const char *const PAGE_TITLE[PG_N] = {"PERFORM", "ASSIGN", "BARK EP", "VOICE", "", "COMPRESSOR", "FILTER", "TREM/WAH",
                                              "PHASER", "CHORUS", "DELAY", "TEMPO", "SCALE", "CHORD", "SEQUENCER",
                                              "ARPEGGIO", "LFO", "SETUP", "MIDI", "DRIVE", "REVERB", "DISPLAY",
                                              "REVERB 2", "EQ", "SEQUENCER 2", "DISPLAY 2", "VELOCITY", "KEY OFFSET"};
@@ -341,21 +341,19 @@ FR_COLD static uint16_t cd_shade(uint16_t c, uint32_t pct)      /* an RGB565 col
  * accent each. The fill is cd_shade 45 as always; the palette's other steps are fractions of the accent, as AMBER's
  * are of its own, the brightest half way to white. Last, RED (the user, 2026-10-20: "missing red"), a saturated red as
  * AMBER is a saturated orange, appended so a saved step keeps its colour (set.palette is the index). */
-#define COLOR_N 27u
+#define COLOR_N 8u
 static const uint16_t COLOR_ACC[COLOR_N] = {
-    0xE3C1,                                           /* AMBER: PALETTES[1].c[3] (gfx.c) */
-    0xFD0E, 0xFC50, 0xFCB5, 0xFCB9, 0xFCDC,
-    0xFCFF, 0xED1F, 0xDD1F, 0xC53F, 0xACFF,
-    0x94FF, 0x957F, 0x8E1F, 0x8EFF, 0x8FBE,
-    0x8F9B, 0x8777, 0x8774, 0x8790, 0x9F90,
-    0xB7AF, 0xD7AF, 0xF7CF, 0xFF0F, 0xFE2F,
-    0xF8C3,                                           /* RED (0.9.4, appended: the saved steps keep their colours) */
+    0xF1C9,   /* 0: STAGE RED (#F03848) — default */
+    0xF6F8,   /* 1: CREAM     (#F5DEC0) */
+    0x6F96,   /* 2: MINT      (#68F0B0) */
+    0xF624,   /* 3: GOLD      (#F0C420) */
+    0x6BDF,   /* 4: INDIGO    (#6878FF) */
+    0xFA53,   /* 5: ROSE      (#F84898) */
+    0xAD33,   /* 6: SLATE     (#A8A49C) */
+    0xF2C4,   /* 7: COPPER    (#F05A20) */
 };
 static const char *const COLOR_NAME[COLOR_N] = {
-    "AMBER", "PEACH", "CORAL", "ROSE", "PINK", "ORCHID", "MAUVE",
-    "PURPLE", "VIOLET", "LILAC", "IRIS", "BLUE", "DENIM", "SKY",
-    "OCEAN", "CYAN", "AQUA", "MINT", "JADE", "GREEN", "LEAF",
-    "LIME", "PEAR", "LEMON", "GOLD", "MANGO", "RED",
+    "RED", "CREAM", "MINT", "GOLD", "INDIGO", "ROSE", "SLATE", "COPPER",
 };
 FR_COLD static uint16_t cd_comp(uint16_t c)                    /* an RGB565 colour's complement: its hue turned half
                                                          * way, the same lightness and saturation (max + min - each;
@@ -389,12 +387,8 @@ FR_COLD static uint32_t dim_pct(void) { return dim_scr[set.dim < DIM_N ? set.dim
 FR_COLD static void color_apply(uint32_t i)                     /* the COLOR step, at BRIGHTNESS, onto gfx.c's pal[] */
 {
     uint16_t a;
-    uint32_t k, pct = dim_pct();
+    uint32_t pct = dim_pct();
     if (i >= COLOR_N) i = 0;
-    if (i == 0u) {                                      /* AMBER: gfx.c's own ramp (exact at full) */
-        for (k = 0; k < 5u; k++) pal[k] = cd_shade(PALETTES[1].c[k], pct);
-        return;
-    }
     a = cd_shade(COLOR_ACC[i], pct);
     pal[0] = cd_shade(a, 25); pal[1] = cd_shade(a, 45); pal[2] = cd_shade(a, 70); pal[3] = a; pal[4] = cd_lighten(a);
 }
@@ -639,7 +633,7 @@ FR_COLD static uint32_t tw_kind(void)                          /* OFF PAN TREM W
 static uint8_t vc_sel;                                  /* VELOCITY page: selected point 0..5 (not stored) */
 static const char *const VC_DYN[8] = {"ppp", "pp", "p", "mp", "mf", "f", "ff", "fff"};
 static const char *const VC_DYN_CARD[8] = {"PPP", "PP", "P", "MP", "MF", "F", "FF", "FFF"};
-FR_COLD static void color_text(char *v, uint32_t i) { p_strcpy(v, COLOR_NAME[i < COLOR_N ? i : 0u], 6); }
+FR_COLD static void color_text(char *v, uint32_t i) { p_strcpy(v, COLOR_NAME[i < COLOR_N ? i : 0u], 10); }
 FR_COLD static int32_t slot_val(uint32_t s, int32_t *hi)
 {
     if (s < P_COUNT) { *hi = PARAMS[s].hi; return PV(s); }
@@ -973,7 +967,7 @@ static uint32_t gr_shown = 0xFFFF;
  * BATT_POLL_MS (never in the audio ISR), smoothed over ~10 s, shown as 3 segments in the header with a hysteresis so
  * it never flickers between two. USB power: a bolt (the reading is the charger's then).
  * PROVISIONAL thresholds: the stock firmware's (Felucca uses the same 531 / 561 / 591); calibrate them on the FM-1
- * from the SETUP footer's BAT reading or the developer query CC 4 (frodhes.c). */
+ * from the SETUP footer's BAT reading or the developer query CC 4 (bark-ep.c). */
 #define BATT_T1 531                                   /* >= : 1 segment  (PROVISIONAL) */
 #define BATT_T2 561                                   /* >= : 2 segments (PROVISIONAL) */
 #define BATT_T3 591                                   /* >= : 3 segments (PROVISIONAL) */
@@ -1038,7 +1032,7 @@ FR_COLD static void draw_header(void)
     int32_t x;
     uint32_t n = 0;
     cv_begin(240, HD_H, FC_BG);
-    if (set.preset < PR_NALL_UI) preset_name(set.preset, nm); else p_strcpy(nm, "FRODHES-BARK", 13);
+    if (set.preset < PR_NALL_UI) preset_name(set.preset, nm); else p_strcpy(nm, "BARK EP", 8);
     nm[16] = 0;
     slot_text(S_BPM, b);
     batt_icon(230 - 17, 6, FC_LAB, FC_VAL, FC_BG);
@@ -1827,7 +1821,7 @@ FR_COLD static void draw_footer(void)
                                                          * (calibration), the audio's time */
         char t[44];
         uint32_t n;
-        p_strcpy(t, "FRODHES-BARK ", 13); p_strcpy(t + 13, ui_version(), 14);
+        p_strcpy(t, "BARK EP ", 8); p_strcpy(t + 8, ui_version(), 14);
         n = 0; while (t[n]) n++;
         p_strcpy(t + n, "  BAT ", 6); p_fmt_int(t + n + 6, batt_raw());
         ft_c(7, t, UI_ACC);
@@ -1891,23 +1885,95 @@ FR_COLD static void meter_poll(void)
 /* the start screen: the name, what it is, the version; the pages follow after UI_SPLASH_MS or at the first touch */
 #define UI_SPLASH_MS 1600u
 static uint32_t ui_splash_t;
-static uint8_t ui_splash_on;
+static uint8_t ui_splash_on, ui_splash_step;
+FR_COLD static uint32_t ui_splash_step_at(uint32_t dt)
+{
+    if (dt < 70u) return 0u;
+    if (dt < 430u) return 1u + (dt - 70u) / 60u;   /* steps 1..6 (60 ms each) */
+    if (dt < 520u) return 7u;
+    if (dt < 610u) return 8u;
+    if (dt < 700u) return 9u;
+    if (dt < 790u) return 10u;
+    if (dt < 910u) return 11u;
+    return 12u;
+}
+FR_COLD static void ui_splash_draw_step(uint32_t step, int redraw_text)
+{
+    uint32_t i;
+    uint16_t ow = step == 7u ? UI_ACC : step == 8u ? C_WHITE : step == 9u ? C_HI : step >= 10u ? C_DIM : C_LINE;
+    uint16_t cw = step == 7u ? C_WHITE : step >= 8u ? UI_ACC : C_LINE;
+    uint16_t brow = step == 6u ? C_HI : (step >= 7u && step <= 9u) ? UI_ACC : C_LINE;
+    int32_t head = (step >= 1u && step <= 6u) ? (int32_t)(6u - step) : -1;
+
+    cv_begin(240, 68, C_BLACK);
+    /* Outer horizontal tine wings (screen y = 52, 60, 68 -> canvas y = 12, 20, 28) */
+    cv_rect(40, 12, 26, 4, ow); cv_rect(36, 20, 38, 4, cw); cv_rect(40, 28, 26, 4, ow);
+    cv_rect(174, 12, 26, 4, ow); cv_rect(166, 20, 38, 4, cw); cv_rect(174, 28, 26, 4, ow);
+    /* Upper tonebar brow (screen y = 40 -> canvas y = 0) */
+    cv_rect(88, 0, 64, 3, brow);
+    /* Converging V chevron comb arms + inward teeth */
+    for (i = 0; i < 6u; i++) {
+        int32_t lx = 66 + (int32_t)i * 8, rx = 166 - (int32_t)i * 8, y = 2 + (int32_t)i * 7;
+        uint16_t rest = i < 3u ? C_DIM : UI_ACC, arm = C_LINE, tooth = C_LINE;
+        if (step >= 1u && step <= 6u) {
+            if ((int32_t)i == head) { arm = i >= 4u ? C_WHITE : C_HI; tooth = C_WHITE; }
+            else if ((int32_t)i == head + 1) { arm = UI_ACC; tooth = C_HI; }
+            else if ((int32_t)i > head + 1) { arm = rest; tooth = C_HI; }
+        } else if (step > 6u) {
+            arm = rest; tooth = C_HI;
+        }
+        cv_rect(lx, y, 10, 5, arm);
+        cv_rect(rx, y, 10, 5, arm);
+        if (i < 4u) {
+            cv_rect(lx + 10, y + 1, 10, 3, tooth);
+            cv_rect(rx - 10, y + 1, 10, 3, tooth);
+        }
+    }
+    /* Bottom V-apex cap (screen y = 82 -> canvas y = 42) */
+    if (step == 0u) { cv_rect(106, 41, 28, 6, C_HI); cv_rect(108, 42, 24, 4, C_WHITE); }
+    else cv_rect(108, 42, 24, 4, C_HI);
+    /* Step 8 outer wing -> baseline bar drop sparks */
+    if (step == 8u) {
+        cv_rect(40, 33, 2, 9, UI_ACC); cv_rect(40, 42, 3, 9, C_WHITE);
+        cv_rect(198, 33, 2, 9, UI_ACC); cv_rect(197, 42, 3, 9, C_WHITE);
+    }
+    /* 160px baseline bar (screen y = 92 -> canvas y = 52) */
+    if (step < 9u) {
+        cv_rect(40, 52, 160, 2, C_LINE);
+        if (step == 8u) { cv_rect(40, 51, 14, 3, C_HI); cv_rect(186, 51, 14, 3, C_HI); }
+    } else if (step == 9u) {
+        cv_rect(40, 52, 160, 2, C_LINE);
+        cv_rect(40, 51, 50, 3, C_HI); cv_rect(150, 51, 50, 3, C_HI);
+        cv_rect(68, 51, 22, 3, C_WHITE); cv_rect(150, 51, 22, 3, C_WHITE);
+    } else if (step == 10u) {
+        cv_rect(40, 52, 160, 2, C_HI);
+        cv_rect(80, 51, 80, 3, C_WHITE);
+        cv_rect(118, 55, 4, 8, C_WHITE);
+        cv_rect(119, 63, 2, 5, C_HI);
+    } else if (step == 11u) {
+        cv_rect(40, 52, 160, 2, UI_ACC);
+    } else {
+        cv_rect(40, 52, 160, 2, C_LINE);
+    }
+    cv_blit(0, 40);
+
+    if (redraw_text) {
+        uint16_t tcol = step < 10u ? C_LINE : step == 11u ? C_WHITE : UI_ACC;
+        uint16_t scol = step < 11u ? C_LINE : step == 11u ? FC_DIM : FC_LAB;
+        cv_begin(240, 64, C_BLACK);
+        if (big_ok("BARK EP", 236)) ft_big(16, "BARK EP", tcol);
+        else ft_c(16, "BARK EP", tcol);
+        ft_c(48, "ELECTRIC PIANO + VIBES + MARIMBA", scol);
+        cv_blit(0, 110);
+    }
+}
 FR_COLD static void ui_splash(void)
 {
     static char v[24];
-    uint32_t i;
     mt_update();
     lcd_fill(0, 0, 240, 240, C_BLACK);
-    cv_begin(240, 64, C_BLACK);
-    for (i = 0; i < 9u; i++)                            /* nine tines, long to short, over the name */
-        cv_rect(48 + 18 * (int32_t)i, 4 + 2 * (int32_t)i, 4, 22 - 2 * (int32_t)i, i == 4u ? C_HI : C_DIM);
-    cv_rect(40, 30, 160, 2, C_LINE);
-    cv_blit(0, 46);
-    cv_begin(240, 64, C_BLACK);
-    if (big_ok("FRODHES-BARK", 236)) ft_big(16, "FRODHES-BARK", UI_ACC);
-    else ft_c(16, "FRODHES-BARK", UI_ACC);
-    ft_c(48, "ELECTRIC PIANO + VIBES + MARIMBA", FC_LAB);
-    cv_blit(0, 110);
+    ui_splash_step = 0;
+    ui_splash_draw_step(0u, 1);
     cv_begin(240, 20, C_BLACK);
     p_strcpy(v, "VERSION ", 8); p_strcpy(v + 8, ui_version(), 14);
     ft_c(10, v, FC_DIM);
@@ -1960,7 +2026,15 @@ FR_COLD static void ui_draw(void)
     }
     if (ui_testpat_shown) { ui_testpat_shown = 0; cleared = 0; ui_draw_page_change(); }
     if (ui_splash_on) {
-        if (fm1_ms - ui_splash_t < UI_SPLASH_MS) return;
+        uint32_t dt = fm1_ms - ui_splash_t;
+        if (dt < UI_SPLASH_MS) {
+            uint32_t st = ui_splash_step_at(dt);
+            if (st != ui_splash_step) {
+                ui_splash_step = (uint8_t)st;
+                ui_splash_draw_step(st, st >= 10u);
+            }
+            return;
+        }
         ui_splash_on = 0;
         cleared = 0;
         ui_draw_page_change();
@@ -2190,7 +2264,7 @@ FR_COLD static void ui_leds(uint32_t lit, uint32_t beat_on)
     BTN(BTN_OCT_UP, set.oct > 0);
     BTN(BTN_REC, rh_hold);
 #if BOARD_SMK37
-    btn |= smk_btn_leds;                                        /* KNOB / FADER BANK, < > (frodhes_smk.h smk_leds) */
+    btn |= smk_btn_leds;                                        /* KNOB / FADER BANK, < > (bark-ep_smk.h smk_leds) */
 #endif
 #undef BTN
     for (k = 0; k < 27u; k++) if (set.leds == 0u && scale_is_root(k)) glow |= 1u << k;   /* ROOTS: the landmarks' glow */

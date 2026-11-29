@@ -39,7 +39,7 @@
  *   0xFF000-0xFFFFF  key_mac                        NEVER
  * The stock table's regions (the packages' app_area_head, decoded): PRCT 0-0x9D000 (MKE-P37: 0x9C000), VM 0x9D000-
  * 0xC0000 (MKE-P37: 0x9C000-), BTIF 0xC0000, USRTRIM 0xC1000, USRFLASH 0xC2000-0xEB000, USR 0xF4000-0xFE000. The VM
- * holds the stock firmware's settings and presets: Frodhes 0.9.6 writes none of it (frodhes_store.h).
+ * holds the stock firmware's settings and presets: Frodhes 0.9.6 writes none of it (bark-ep_store.h).
  * Everything below is an explicit allow-list; the asserts keep each allowed window out of the
  * protected ranges at compile time. */
 #define FL_HEAD_HI      0x00004000u                /* protected: [0, FL_HEAD_HI) */
@@ -96,7 +96,7 @@ _Static_assert(FL_DATA_HI <= FL_OTA_LO && FL_APP_HI <= FL_DATA_LO, "SMK: windows
 /* The stock tables (decoded from the packages' app_area_head): V15 (FM-1_015) PRCT 0-0x93000, VM 0x93000-0xE9000
  * (its settings and patches), BTIF 0xE9000, USR 0xEA000-0xFC000 (the factory voices; no installer rewrites it).
  * V16 (FM-1_016) PRCT 0-0xA9000, VM 0xBA000-0xDA000, SEQ64 0xDA000-0xEC000, BTIF 0xEC000. In no region of either:
- * 0xFC000-0xFEFFF, Frodhes' store from 0.9.6 (frodhes_store.h); and in V16's alone 0xA9000-0xB9FFF (the update
+ * 0xFC000-0xFEFFF, Frodhes' store from 0.9.6 (bark-ep_store.h); and in V16's alone 0xA9000-0xB9FFF (the update
  * staging on a unit that came from V16, ota.c). Felucca's data area below is Felucca's, not Frodhes'. */
 #define FL_PLAIN_LO     0x00093000u                /* plain XIP window from the FM-1 VM start */
 #define FL_DATA_LO      0x00097000u                /* Felucca main store */

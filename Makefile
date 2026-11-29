@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Frodhes: common tasks. Everything installs and builds inside the project (.local/, build/).
+# Bark EP: common tasks. Everything installs and builds inside the project (.local/, build/).
 PY      ?= $(if $(wildcard .local/venv/bin/python),.local/venv/bin/python,python3)
 CC      ?= cc
-HOSTBIN ?= build/host/frodhes
-HOST_DEFS ?=                # other builds, e.g. make test HOST_DEFS=-DRH_VOICES=9u HOSTBIN=build/host9/frodhes (default: 10)
+HOSTBIN ?= build/host/bark-ep
+HOST_DEFS ?=                # other builds, e.g. make test HOST_DEFS=-DRH_VOICES=9u HOSTBIN=build/host9/bark-ep (default: 10)
 CFLAGS_HOST := -O2 -Wall -Wno-unused-function -DDINGHY_HOST -DAPP_VER='"dev"' -Ifirmware/src -Ifirmware/gen $(HOST_DEFS)
 
 .PHONY: all setup host quick pristine release-diff clean-renders test testv test10 test-c1 test-smk pytest firmware clean
@@ -29,12 +29,12 @@ FORCE:
 
 $(HOSTBIN): firmware/src/*.c firmware/src/*.h firmware/gen/*.h tests/host.c $(HOSTBIN).defs
 	@mkdir -p build/host $(dir $@)
-	$(CC) $(CFLAGS_HOST) -o $@.$$$$ firmware/src/frodhes.c -lm && mv -f $@.$$$$ $@   # (a new file, renamed in: a test running it never sees it half-written)
+	$(CC) $(CFLAGS_HOST) -o $@.$$$$ firmware/src/bark-ep.c -lm && mv -f $@.$$$$ $@   # (a new file, renamed in: a test running it never sees it half-written)
 
-HQBIN := build/host-hq/frodhes
+HQBIN := build/host-hq/bark-ep
 $(HQBIN): firmware/src/*.c firmware/src/*.h firmware/src/hq/* firmware/gen/*.h tests/host.c
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS_HOST) $(MOVE_DEFS) -DHQ_DEFAULT=1 -o $@.$$$$ firmware/src/frodhes.c -lm && mv -f $@.$$$$ $@
+	$(CC) $(CFLAGS_HOST) $(MOVE_DEFS) -DHQ_DEFAULT=1 -o $@.$$$$ firmware/src/bark-ep.c -lm && mv -f $@.$$$$ $@
 
 QUICK ?= 1                 # make test QUICK=0: skip make quick (bisecting a known-bad tree only; CI never does)
 quick: $(HOSTBIN) $(HQBIN) ## FIRST on every change, mandatory (under 2 min warm; the first stage of make test / pytest):
@@ -73,10 +73,10 @@ testv:                     ## another voice count: make testv V=8 (or 9, 10) run
                            ## (-DFR_VOICES=<V>u: both engines at V), tests/scripts<V>/ in place of the default steal
                            ## scripts (every engine 10 voices)
 	@test -n "$(V)" -a -d tests/scripts$(V) || { echo "make testv V=N needs tests/scripts<N>/ (its steal scripts)"; exit 2; }
-	@$(MAKE) -s build/host$(V)/frodhes HOSTBIN=build/host$(V)/frodhes HOST_DEFS=-DFR_VOICES=$(V)u
+	@$(MAKE) -s build/host$(V)/bark-ep HOSTBIN=build/host$(V)/bark-ep HOST_DEFS=-DFR_VOICES=$(V)u
 	@fail=0; for s in tests/scripts/*.txt tests/scripts$(V)/*.txt; do n=$$(basename $$s .txt); \
 	  case $$s in tests/scripts/*_steal_release.txt) continue;; esac; \
-	  if build/host$(V)/frodhes build/host$(V)/$$n $$s > build/host$(V)/$$n.log 2>&1; then echo "ok    $$n"; \
+	  if build/host$(V)/bark-ep build/host$(V)/$$n $$s > build/host$(V)/$$n.log 2>&1; then echo "ok    $$n"; \
 	  else echo "FAIL  $$n (build/host$(V)/$$n.log)"; fail=1; fi; done; exit $$fail
 
 test10:                    ## make testv V=10
@@ -84,31 +84,31 @@ test10:                    ## make testv V=10
 
 test-c1:                   ## the two-core build on the host (FR_C1: 14 voices, the full-rate reverb, c1_host.h's twin):
                            ## every script, tests/scripts14/ for the steal scripts
-	@$(MAKE) -s build/host-c1/frodhes HOSTBIN=build/host-c1/frodhes HOST_DEFS=-DFR_C1=1
+	@$(MAKE) -s build/host-c1/bark-ep HOSTBIN=build/host-c1/bark-ep HOST_DEFS=-DFR_C1=1
 	@fail=0; for s in tests/scripts/*.txt tests/scripts14/*.txt; do n=$$(basename $$s .txt); \
 	  case $$s in tests/scripts/*_steal_release.txt) continue;; esac; \
-	  if build/host-c1/frodhes build/host-c1/$$n $$s > build/host-c1/$$n.log 2>&1; then echo "ok    $$n"; \
+	  if build/host-c1/bark-ep build/host-c1/$$n $$s > build/host-c1/$$n.log 2>&1; then echo "ok    $$n"; \
 	  else echo "FAIL  $$n (build/host-c1/$$n.log)"; fail=1; fi; done; exit $$fail
 
 test-c1-lat:               ## the two-core package's build on the host (FR_C1_LAT: 128-frame interrupts, note starts per
                            ## interrupt, the 64-frame tail): every script with FRODHES_LAT_SYNC=1 (a block's interrupts
                            ## back to back: the panel as test-c1 sees it), then in real time (tests/lat/known.txt: run
                            ## to the end, their millisecond panel expects not judged)
-	@$(MAKE) -s build/host-c1lat/frodhes HOSTBIN=build/host-c1lat/frodhes HOST_DEFS="-DFR_C1=1 -DFR_C1_LAT=1"
+	@$(MAKE) -s build/host-c1lat/bark-ep HOSTBIN=build/host-c1lat/bark-ep HOST_DEFS="-DFR_C1=1 -DFR_C1_LAT=1"
 	@fail=0; for s in tests/scripts/*.txt tests/scripts14/*.txt; do n=$$(basename $$s .txt); \
 	  case $$s in tests/scripts/*_steal_release.txt) continue;; esac; \
-	  if FRODHES_LAT_SYNC=1 build/host-c1lat/frodhes build/host-c1lat/s_$$n $$s > build/host-c1lat/s_$$n.log 2>&1; then echo "ok    sync $$n"; \
+	  if FRODHES_LAT_SYNC=1 build/host-c1lat/bark-ep build/host-c1lat/s_$$n $$s > build/host-c1lat/s_$$n.log 2>&1; then echo "ok    sync $$n"; \
 	  else echo "FAIL  sync $$n (build/host-c1lat/s_$$n.log)"; fail=1; fi; \
-	  build/host-c1lat/frodhes build/host-c1lat/$$n $$s > build/host-c1lat/$$n.log 2>&1; rc=$$?; \
+	  build/host-c1lat/bark-ep build/host-c1lat/$$n $$s > build/host-c1lat/$$n.log 2>&1; rc=$$?; \
 	  if [ $$rc = 0 ]; then echo "ok    real $$n"; \
 	  elif grep -qx "$$n" tests/lat/known.txt && [ $$rc -lt 64 ]; then echo "ok    real $$n (known: $$rc panel expects)"; \
 	  else echo "FAIL  real $$n (build/host-c1lat/$$n.log)"; fail=1; fi; done; exit $$fail
 
-SMKBIN  := build/host-smk/frodhes
+SMKBIN  := build/host-smk/bark-ep
 SMK_DEFS := -DBOARD_SMK37=1 -DFR_VOICES=10u
 $(SMKBIN): firmware/src/*.c firmware/src/*.h firmware/hal/*.h firmware/gen/*.h tests/host.c
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS_HOST) $(SMK_DEFS) -o $@ firmware/src/frodhes.c -lm
+	$(CC) $(CFLAGS_HOST) $(SMK_DEFS) -o $@ firmware/src/bark-ep.c -lm
 
 test-smk: $(SMKBIN)        ## the SMK-37 build on the host (10 voices): every script (the FM-1's button / knob / LED
                            ## ids on the SMK buttons of the same name, tests/host.c), tests/scripts10/ for the steal
@@ -133,7 +133,7 @@ pytest: quick              ## make quick, then the Python tools' unit tests (ana
 	else echo "$(PY) tools/pytest_run.py -q -- $(PYTEST_FILES)  (serial: no pytest-xdist)"; \
 	  $(PY) tools/pytest_run.py -q -- $(PYTEST_FILES); fi
 
-firmware:                  ## build/frodhes.fwsc (Docker on macOS)
+firmware:                  ## build/bark-ep.fwsc (Docker on macOS)
 	PYTHON=$(PY) ./build.sh
 
 clean-renders:             ## the tests' render folders (a make pytest leaves ~10 GB in build/host/gw*): only these;
@@ -326,9 +326,12 @@ plugin-hosts: plugin       ## macOS: the VST3 / AU in Apple's AU host and a JUCE
 # with the MPC Plugin SDK's toolchain (zig; the SDK fetched into .local/mpc-sdk on first use). Nothing is installed.
 MPC_J ?= 2
 MPC_VER ?= $(shell cat VERSION)
-.PHONY: mpc mpc-catalog test-mpc dist publish
-mpc:                       ## build/mpc: the plugin folder (both ARM builds, validated), frodhes-bark-<VER>-mpc.zip, native test build
+.PHONY: mpc mpc-catalog test-mpc dist publish web
+mpc:                       ## build/mpc: the plugin folder (both ARM builds, validated), bark-ep-<VER>-mpc.zip, native test build
 	nice -n 15 $(PY) mpc/build.py --target all --tools --version $(MPC_VER) -j$(MPC_J)
+
+web:                       ## build web/dist (WebAssembly emulator + web installer) for VERSION
+	./web/build.sh --release $$(cat VERSION)
 
 dist:                      ## build all 5 release artifacts for VERSION + build/SHA256SUMS.txt
 	@VER=$$(cat VERSION); \
@@ -337,13 +340,13 @@ dist:                      ## build all 5 release artifacts for VERSION + build/
 	./build.sh --board smk37 --model mke --release "$$VER" && \
 	./build.sh --c1 --release "$$VER" && \
 	$(MAKE) mpc MPC_VER="$$VER" && \
-	cp "build/mpc/frodhes-bark-$$VER-mpc.zip" "build/frodhes-bark-$$VER-mpc.zip" && \
+	cp "build/mpc/bark-ep-$$VER-mpc.zip" "build/bark-ep-$$VER-mpc.zip" && \
 	(cd build && sha256sum \
-	  "frodhes-bark-$$VER-c1.fwsc" \
-	  "frodhes-bark-$$VER-smk37.fwsc" \
-	  "frodhes-bark-$$VER-smk37-elite.fwsc" \
-	  "frodhes-bark-$$VER-smk37-mke.fwsc" \
-	  "frodhes-bark-$$VER-mpc.zip" > SHA256SUMS.txt) && \
+	  "bark-ep-$$VER-c1.fwsc" \
+	  "bark-ep-$$VER-smk37.fwsc" \
+	  "bark-ep-$$VER-smk37-elite.fwsc" \
+	  "bark-ep-$$VER-smk37-mke.fwsc" \
+	  "bark-ep-$$VER-mpc.zip" > SHA256SUMS.txt) && \
 	cat build/SHA256SUMS.txt
 
 publish:                   ## validate fmhub.json, build all 5 release artifacts, push main, and publish GitHub release (Hub auto-updates)

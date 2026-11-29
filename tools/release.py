@@ -1316,7 +1316,7 @@ def wait_run(workflow, sha, appear_s=300, ok=("success",), need=()):
     return f"{workflow} {v['url']}: success, jobs {', '.join(f'{n} {c}' for n, c in jobs)}"
 
 
-WEB_FILES = ("index.html", "app.js", "fm1install.js", "install.js", "version.js", "frodhes.js", "frodhes.wasm",
+WEB_FILES = ("index.html", "app.js", "fm1install.js", "install.js", "version.js", "bark-ep.js", "bark-ep.wasm",
              "frodhes.fwsc", *SMK_ASSETS, "firmware.json")   # web/build.sh's web/dist, the packages (tools/web_firmware.sh)
 
 

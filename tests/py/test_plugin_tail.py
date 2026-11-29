@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The plugin's tail (plugin/src/frodhes_clap.c tail_ms): a host that stops rendering at the tail the plugin reports
+"""The plugin's tail (plugin/src/bark-ep_clap.c tail_ms): a host that stops rendering at the tail the plugin reports
 cuts nothing. plugin/tests/clap_render --tail-check plays a 6-note fortissimo chord with the settings below, reads
 the tail after the last event and renders 20 s past it: no sample (16-bit) may sound after the tail. The settings
 that hold the sound forever (INFINITE reverb at SUSTAIN / FREEZE, ANA and TAPE echoes that build up) must report an

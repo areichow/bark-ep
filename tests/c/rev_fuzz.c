@@ -6,7 +6,7 @@
  * (tests/py/test_rev_hall.py: the hash is pinned there).
  *   rev_fuzz SEED BLOCKS */
 #define main host_main
-#include "frodhes.c"
+#include "bark-ep.c"
 #undef main
 static uint32_t rs;
 static uint32_t rnd(void) { rs = rs * 1664525u + 1013904223u; return rs >> 8; }

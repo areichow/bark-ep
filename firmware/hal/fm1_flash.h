@@ -348,7 +348,7 @@ static struct { uint32_t off, t, k, took; uint16_t prog; uint8_t busy; int8_t er
  * right after a USB audio packet, usb.c uac_slice_ok): the first at most FL_ALIGN1_US in fl_op_start (the main loop
  * waits), the others at most FL_ALIGN_US past the gap (fl_op_poll returns meanwhile); 1: no wait */
 /* FL_XIP_OFF_WAIT(): the app's last word before each RAM function takes the flash out of XIP, the interrupts off
- * (Frodhes: core 1 may still run XIP code after the audio interrupt, frodhes.c FR_LAT_TAIL); empty: as before */
+ * (Frodhes: core 1 may still run XIP code after the audio interrupt, bark-ep.c FR_LAT_TAIL); empty: as before */
 #ifndef FL_XIP_OFF_WAIT
 #define FL_XIP_OFF_WAIT() ((void)0)
 #endif

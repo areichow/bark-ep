@@ -11,7 +11,7 @@
  * (Dinghy / SLOOP / Felucca): updates, the USB rescue, USB-MIDI, USB audio, keys, knobs, LEDs, screen, settings.
  * Rules of the road (no FPU, no libgcc): integers only, no float, no 64-bit division. docs/RULES.md.
  * tests/host.c runs this file on a computer: the screen as a PNG, the sound as a WAV. */
-#define APP_NAME "FRODHES-BARK"
+#define APP_NAME "BARK EP"
 #define APP_OUT_SHIFT 8u   /* the codec at full scale: +6 dB on the jack over Dinghy's -6 dBFS ceiling (the look-ahead
                             * limiter keeps every sample under -2.7 dBFS, so it never clips; 0.8) */
 #define APP_OUT_WRITTEN 1   /* app_audio writes every sample of out (fx_process's limiter, with "="): platform.c does not
@@ -218,7 +218,7 @@ static void app_idle(void);
 #define LCD_IDLE app_idle
 #endif
 #include "fr_cold.h"     /* FR_COLD: the cold code built for flash, not speed */
-#include "frodhes_store.h"   /* the flash Frodhes writes, per board, and its allow-list APP_FL_RANGE (store.h) */
+#include "bark-ep_store.h"   /* the flash Frodhes writes, per board, and its allow-list APP_FL_RANGE (store.h) */
 #include "keyvel.h"     /* key velocity's interfaces: first, so the scan tick (platform.c) can reach its hooks */
 #if FR_C1 && !defined(DINGHY_HOST)
 static int fr_wd_c1_ok(uint32_t now)            /* the watchdog (platform.c wd_poll): core 1's jobs move while it is on */
@@ -241,7 +241,7 @@ FR_COLD static int host_fl_check(const char *what, uint32_t at, uint32_t n) { (v
 #if BOARD_SMK37
 /* the SMK-37's versions of the FM-1 HAL's names ui.c uses (smk_input.h has none of them): no TRS input (the MIDI page
  * shows no TRS IN card); DISPLAY BRIGHTNESS as the FM-1's lit duties /16, [0] the keys' (the SMK: the pads' colours,
- * frodhes_smk.h smk_leds), [1] the buttons'; fm1_led_build sets the button LEDs' brightness in the HAL (smk_led_dark:
+ * bark-ep_smk.h smk_leds), [1] the buttons'; fm1_led_build sets the button LEDs' brightness in the HAL (smk_led_dark:
  * the multiplexed LEDs can be lit fully, half or a quarter of the time without a visible flicker) */
 static volatile uint8_t uart_midi_on;           /* (stored by the MIDI page's code, nothing reads it) */
 static uint8_t fm1_led_duty[2] = {16u, 16u};
@@ -1298,7 +1298,7 @@ static uint8_t sus_held, sus_latched, sus_midi, sus_was_latched;
 static uint32_t sus_t;
 
 #if BOARD_SMK37
-static uint8_t smk_sus;                         /* the SMK-37's SUSTAIN pad or its pedal jack (frodhes_smk.h) */
+static uint8_t smk_sus;                         /* the SMK-37's SUSTAIN pad or its pedal jack (bark-ep_smk.h) */
 static void sustain_update(void) { eng_q(EV_PEDAL, 0, sus_held || sus_latched || smk_sus ? 127u : sus_midi); ui_mark(E_HEADER); }
 #else
 static void sustain_update(void) { eng_q(EV_PEDAL, 0, sus_held || sus_latched ? 127u : sus_midi); ui_mark(E_HEADER); }
@@ -1546,7 +1546,7 @@ FR_COLD static int note_sustained(uint32_t n)
 }
 
 #if BOARD_SMK37
-#include "frodhes_smk.h"   /* the SMK-37's app layer: velocity, the outer keys, pads, faders, wheels, the pedal, its
+#include "bark-ep_smk.h"   /* the SMK-37's app layer: velocity, the outer keys, pads, faders, wheels, the pedal, its
                             * buttons and lights, the panel check (hooks below) */
 #else
 #define FR_KEY_VEL(k) kv_vel(k)                  /* the FM-1's keys: their velocity (keyvel.c, TOUCH) */
@@ -1665,7 +1665,7 @@ FR_COLD static void app_main(void)
     st_tail = (uint8_t *)pr_user;                   /* the record: the settings, then the user presets (set_store.c) */
     st_new = settings_load(&set, sizeof set) == 0;
 #ifdef OLD_OWNER_AT
-    st_old_ok = smk_old_ours();                     /* (SMK: the places before 0.9.6 only if ours, frodhes_store.h) */
+    st_old_ok = smk_old_ours();                     /* (SMK: the places before 0.9.6 only if ours, bark-ep_store.h) */
 #else
     st_old_ok = 1;
 #endif
@@ -1751,7 +1751,7 @@ FR_COLD static void app_main(void)
 
         keys_pass();
 #if BOARD_SMK37
-        smk_poll();                             /* the outer keys, pads, faders, wheels, the pedal (frodhes_smk.h) */
+        smk_poll();                             /* the outer keys, pads, faders, wheels, the pedal (bark-ep_smk.h) */
 #endif
 
 #if FR_LAT
@@ -1816,7 +1816,7 @@ FR_COLD static void app_main(void)
         ui_leds(lit, tempo_beat_led() || (arp_on() && arp_n && arp_playing < 128u));
 #if BOARD_SMK37
         smk_leds();
-        if (!smk_panel())                       /* KNOB BANK held: the panel check owns the screen (frodhes_smk.h) */
+        if (!smk_panel())                       /* KNOB BANK held: the panel check owns the screen (bark-ep_smk.h) */
 #endif
 #if FR_LCD_IDLE
         idle_ok = 1;
@@ -1925,7 +1925,7 @@ FR_COLD static int host_state(const char *key, char *v, unsigned n)
     uint32_t i, c;
     char t[24];
     v[0] = 0;
-    if (!strcmp(key, "header")) { if (set.preset < PR_NALL_UI) preset_name(set.preset, t); else p_strcpy(t, "FRODHES-BARK", 13); t[14] = 0; snprintf(v, n, "%s", t); }
+    if (!strcmp(key, "header")) { if (set.preset < PR_NALL_UI) preset_name(set.preset, t); else p_strcpy(t, "BARK EP", 8); t[14] = 0; snprintf(v, n, "%s", t); }
     else if (!strcmp(key, "vcid")) {
         uint32_t ok = 1u;
         for (i = 1u; i <= 127u; i++) if (vcurve_map(i) != i) { ok = 0u; break; }
@@ -2098,7 +2098,7 @@ FR_COLD static int host_state(const char *key, char *v, unsigned n)
     else if (!strcmp(key, "touch")) snprintf(v, n, "%s", KV_TOUCH_NAME[kv_touch()]);   /* SETUP TOUCH */
     else if (!strcmp(key, "drops")) snprintf(v, n, "%u", (unsigned)(eq_drop + ev_drop + engq_drop));   /* events lost */
 #if BOARD_SMK37
-    else if (!smk_host_state(key, v, n)) {}            /* the SMK-37's own (frodhes_smk.h) */
+    else if (!smk_host_state(key, v, n)) {}            /* the SMK-37's own (bark-ep_smk.h) */
 #endif
     else return 1;
     return 0;
@@ -2129,7 +2129,7 @@ FR_COLD static void host_dump(void)
     for (i = 0; i < 41u; i++) printf("@ %u glow.%u %u\n", fm1_ms, i, host_glow[i]);
     for (i = 1; i <= PR_NU; i++) { snprintf(key, sizeof key, "u.%u", i); host_state(key, v, sizeof v); printf("@ %u %s %s\n", fm1_ms, key, v); }
 #if BOARD_SMK37
-    {                                                   /* the SMK-37's own (frodhes_smk.h smk_host_state) */
+    {                                                   /* the SMK-37's own (bark-ep_smk.h smk_host_state) */
         static const char *const S[] = {"bend", "wbend", "modw", "fbank", "fader.0", "fader.1", "fader.2", "fader.3",
                                         "smksus", "pedal", "ext", "leddark", "panel", "btnleds", "mastq"};
         for (i = 0; i < sizeof S / sizeof S[0]; i++) { host_state(S[i], v, sizeof v); printf("@ %u %s %s\n", fm1_ms, S[i], v); }

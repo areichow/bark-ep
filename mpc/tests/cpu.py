@@ -9,7 +9,7 @@ four Rhodes, VIBES with its motor, MARIMBA); at the MPC's 44.1 kHz.
 
   python3 mpc/tests/cpu.py [--where native|arm64] [--secs 20] [--block 128] [--quick]
 
-native: build/mpc/native (this machine's CPU); arm64: the shipped frodhes-arm64.so on Linux in Docker
+native: build/mpc/native (this machine's CPU); arm64: the shipped bark-ep-arm64.so on Linux in Docker
 (mpc/tests/arm_run.sh: on an arm64 Mac the same cores, so it checks the Linux build's cost, not an MPC's). An
 arm32 time under QEMU means nothing and is not measured. --quick: the first reverb type only. Prints per case the
 share of real time (the instance's average load on one core) and its calls' p99.9 and worst against the block's
@@ -59,10 +59,10 @@ def main():
     a = ap.parse_args()
     ext = "dylib" if sys.platform == "darwin" else "so"
     if a.where == "native":
-        tool, lib, pre = ROOT / "build/mpc/native/vst2_render", ROOT / f"build/mpc/native/frodhes.{ext}", []
+        tool, lib, pre = ROOT / "build/mpc/native/vst2_render", ROOT / f"build/mpc/native/bark-ep.{ext}", []
     else:
         tool = ROOT / "build/mpc/stage/arm64/vst2_render"
-        lib = ROOT / "build/mpc/Frodhes - VST - Frodhes/frodhes-arm64.so"
+        lib = ROOT / "build/mpc/Bark EP - VST - Bark EP/bark-ep-arm64.so"
         pre = ["sh", str(ROOT / "mpc/tests/arm_run.sh"), "arm64"]
     if not tool.exists() or not lib.exists():
         print(f"cpu: missing {tool if not tool.exists() else lib} (make mpc; python3 mpc/build.py --tools)")

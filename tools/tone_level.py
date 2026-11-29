@@ -8,7 +8,7 @@ the curve rhodes.c rh_tone_gain takes it back by (TONE changes the colour, not t
                                     firmware/gen/rh_tone_g.h (RH_TONE_A)
     tools/tone_level.py --write --map   the same with RESPONSE B (CC 40 127, the velocity map): its curves and its blend
                                     per TYPE, key anchor and velocity (fit_wb), firmware/gen/rh_tone_b.h
-    tools/tone_level.py             the residual with the engine as built (build/host/frodhes): the loudness re TONE
+    tools/tone_level.py             the residual with the engine as built (build/host/bark-ep): the loudness re TONE
                                     64 per TYPE at TONE 64, 68 .. 124, 127, the mean over C2 C3 A3 C5 C6 and the
                                     worst key, at v40 / v100 / v127
 
@@ -33,7 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 from bar_measure import k_weight_sos  # noqa: E402
 
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 NOG = os.path.join(ROOT, "build", "tone_level", "frodhes-nog")
 HDR = os.path.join(ROOT, "firmware", "gen", "rh_tone_g.h")
 FS = 44100
@@ -100,7 +100,7 @@ def offset(key_off, ty_off, tone, up, omax, sh=0):
 def build_nog():
     os.makedirs(os.path.dirname(NOG), exist_ok=True)
     subprocess.run(["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER="dev"', "-DRH_NO_TONE_G",
-                    "-Ifirmware/src", "-Ifirmware/gen", "-o", NOG, "firmware/src/frodhes.c", "-lm"], cwd=ROOT, check=True)
+                    "-Ifirmware/src", "-Ifirmware/gen", "-o", NOG, "firmware/src/bark-ep.c", "-lm"], cwd=ROOT, check=True)
 
 
 def measure(out):

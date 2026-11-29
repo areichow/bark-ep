@@ -89,7 +89,7 @@ The rig's own health is separate: the recorder's gaps (Ring.cut) and PortAudio's
 re-taken once; twice is a FAIL of the rig, not a firmware verdict).
 
 The gates (all must hold): the firmware's own counters first, read every 0.5 s with tools/hil_must.py's reader (CC 116;
-the CC 100 id / 101-102 value items of frodhes.c usb_health) and judged by hil_must.gate_counters: they must answer
+the CC 100 id / 101-102 value items of bark-ep.c usb_health) and judged by hil_must.gate_counters: they must answer
 (no reply, or a reply without the USB items, is a FAIL: a firmware before the USB ring fix), the stream in the state
 the take set up (the recorder switches the FM-1 itself to --rate, Core Audio's change_device_parameters as hil_cpu
 --usb, and the FM-1 must report it flowing at that rate before the first take, or the run FAILs there), underruns = missed = overruns = 0, the ring's true low point >= one packet, the whole ISR (CC 108/107)
@@ -119,7 +119,7 @@ OUT = os.path.join(ROOT, "build", "hil", "stress_max")
 FS_HOST = 44100
 FS_JACK = 48000
 ENGINES = ("rhodes", "vibes", "marimba")
-LAT_SCALE = fm1_ports.lat_half() / 256.0   # (a frodhes.c FR_LAT_HALF build: per interrupt,
+LAT_SCALE = fm1_ports.lat_half() / 256.0   # (a bark-ep.c FR_LAT_HALF build: per interrupt,
 CPU_TARGET_US, SHEDDER_US = round(4500 * LAT_SCALE), round(5000 * LAT_SCALE)   # as hil_cpu.py / hil_c1_soak.py)
 CEIL = 24100                                  # fx.c LIM_T 24000 (+ rounding): information
 LIM_ON = 22000                                # a USB peak this high in the last 50 ms: the limiter is working
@@ -133,7 +133,7 @@ JACK_DRIFT = 536e-6                           # the FM-1's clock against the MOT
 PRIOR_TOL = 0.03                              # (s) track's drift line within this of the clocks' (clock_fit: <= 4 ms
                                               # off each on the self-test's device timing)
 BEAT_S = 0.02901                              # 5 render blocks (5 x 256 / 44100) against 29 packets
-# The firmware's own counters (workstream A, frodhes.c usb_health): read with tools/hil_must.py's reader (Dev.query,
+# The firmware's own counters (workstream A, bark-ep.c usb_health): read with tools/hil_must.py's reader (Dev.query,
 # parse_reply, Acc, Poller, gate_counters: CC 116 asks; the answer carries CC 100 id / 101-102 value triples, ids 1
 # underruns .. 12 the stream state, the whole ISR on CC 108/107, CC 115 the voices shed), the one copy of that protocol.
 # No reply, or a reply without the USB items, is a FAIL (a firmware before the USB ring fix), never a pass.

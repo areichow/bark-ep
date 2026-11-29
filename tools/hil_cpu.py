@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """The FM-1's audio CPU load, measured on the device over USB-MIDI: each scenario plays, then CC 116 asks the
-firmware for the longest audio block since the last query (frodhes.c midi_cc; replies on CC 116/117 = us / 4).
+firmware for the longest audio block since the last query (bark-ep.c midi_cc; replies on CC 116/117 = us / 4).
 The block is 256 frames at 44.1 kHz = 5805 us of real time; the voice shedder starts at 5000 us.
 
     python3 tools/hil_cpu.py [--engine vibes|marimba] [--voices N] [--worst] [--fx-each] [--calib] [--stages] [--tail]
@@ -26,7 +26,7 @@ when two USB devices share the name); --location LOC (with --port): and it must 
 --calib (VIBES): 8 RUBBER edge strikes at v127 with the mode cap forced (developer CC 9) to 0, 8, 16, 24, 32, 40, 48
 upper modes, no effects, then 4 and 1 voices: fits the cost per upper mode-block and the fixed part per voice, for
 bars.c BAR_NS_UNIT / BAR_NS_VOICE + BAR_NS_FORCE + BAR_NS_STRIKE.
---stages: a developer build (APP_DEFS=-DRH_PROF_STAGES ./build.sh) also answers each stage's longest time (frodhes.c
+--stages: a developer build (APP_DEFS=-DRH_PROF_STAGES ./build.sh) also answers each stage's longest time (bark-ep.c
 PROF_STAMP: 1 the engine, 2..14 fx_process's stages when it is stamped, 15 the rest): printed per scenario.
 --tick: a developer build (APP_DEFS=-DFM1_PROF_TICK ./build.sh) also answers the timer tick's time (platform.c
 tick_prof_reply, CC 100 items 13..16: the longest tick, the most tick time inside one audio block, the mean per block,
@@ -115,7 +115,7 @@ def usb_line(acc):
 
 CC = dict(CC, TONE=28, BARK=29, BELL=30, HAMMER=31, DRV_TONE=82, DRV_MIX=83, RV_PREDLY=94, RV_TYPE=95, EQ_LO=34, EQ_MID=35, EQ_FREQ=36,
           EQ_HI=37)
-# FRODHES_LAT_HALF=128 (or 64): a build with frodhes.c FR_LAT_HALF: CC 116 reports an interrupt of that many frames;
+# FRODHES_LAT_HALF=128 (or 64): a build with bark-ep.c FR_LAT_HALF: CC 116 reports an interrupt of that many frames;
 # every limit scales with it (4500 / 5000 / 5805 us x N / 256)
 LAT_SCALE = fm1_ports.lat_half() / 256.0
 TARGET_US = round(4500 * LAT_SCALE)
@@ -136,7 +136,7 @@ def mid_top(nv):
 STAGES = {1: "engine (eng_render)", 2: "fx copy", 3: "compressor", 4: "filter + LFO", 5: "drive", 6: "trem / wah",
           7: "phaser", 8: "chorus", 9: "delay", 10: "reverb", 11: "bypass / DC / LEVEL", 12: "limiter", 13: "gate",
           14: "fx (other)", 15: "after the last stamp",
-          # FR_C1 + C1_PROF (frodhes.c C1PF): since the block's start (@), or a span; "blk" = summed over a block
+          # FR_C1 + C1_PROF (bark-ep.c C1PF): since the block's start (@), or a span; "blk" = summed over a block
           16: "c0 voices done @", 17: "c0 voices blk", 18: "c1 block-start job", 19: "c0 last wait", 20: "c0 waits before",
           # (FR_LAT_HALF + C1_PROF: 16 / 21 core 0's voices done @ the block's first / a later interrupt, 20 / 22 the
           # interrupt's whole, first / later; 23-25 core 1's ranges: the one ending the block, starting it, between)

@@ -7,7 +7,7 @@
 # from macOS, tools/plugin_win.sh (clang-cl + lld-link over the xwin SDK: plugin/cmake/win-x64-clangcl.cmake).
 # Linux x86_64 (CLAP + VST3): tools/plugin_linux.sh builds in Docker on Ubuntu 20.04 (glibc 2.31) with clang 12 + lld.
 # The firmware build (tools/build.py) never sees this tree; this tree only reads firmware/src (plugin/src/engine_unit.c
-# includes firmware/src/frodhes.c unchanged, over web/web_hal.c).
+# includes firmware/src/bark-ep.c unchanged, over web/web_hal.c).
 cmake_minimum_required(VERSION 3.21)
 if(APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "the oldest macOS the plugin runs on")
@@ -99,7 +99,7 @@ if(APPLE)
 else()
     set(_frp_update_net "${FRP_ROOT}/plugin/src/frp_update_net.c")
 endif()
-add_library(frodhes_clap_impl STATIC "${FRP_ROOT}/plugin/src/frodhes_clap.c" "${FRP_ROOT}/plugin/gui_clap.c"
+add_library(frodhes_clap_impl STATIC "${FRP_ROOT}/plugin/src/bark-ep_clap.c" "${FRP_ROOT}/plugin/gui_clap.c"
             "${FRP_ROOT}/plugin/src/frp_update.c" "${FRP_ROOT}/plugin/src/frp_update_rt.c" "${_frp_update_net}")
 target_link_libraries(frodhes_clap_impl PUBLIC frodhes_engine clap ${FRP_GUI_VIEW})
 if(UNIX AND NOT APPLE)

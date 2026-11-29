@@ -19,13 +19,13 @@
 #define SQ_PPQ 96u                                  /* ticks per beat */
 #define SQ_MAXEV 448u
 #define SQ_MAXACT 32u
-/* SQ_A, SQ_B: the pattern's two sectors, per board (frodhes_store.h) */
+/* SQ_A, SQ_B: the pattern's two sectors, per board (bark-ep_store.h) */
 #define SQ_MAGIC 0x46535131u                        /* "FSQ1" */
 typedef struct { uint16_t tick, len; uint8_t note, vel, take, rsv; } sq_ev_t;   /* rsv: CHANCE (0.9.9), 0 = 100 %, k =
                                                      * 100 - 10 k % (ui.c SEQUENCER 2; 0 in every pattern before) */
 typedef struct { uint32_t magic, seq, n, crc; } sq_hdr_t;
 #ifndef SQ_EV_SEC
-#define SQ_EV_SEC                               /* (FR_C1 builds, frodhes.c: .ramx) */
+#define SQ_EV_SEC                               /* (FR_C1 builds, bark-ep.c: .ramx) */
 #endif
 static sq_ev_t sq_ev[SQ_MAXEV] SQ_EV_SEC;
 static uint32_t sq_n, sq_flash_seq;
@@ -140,7 +140,7 @@ FR_COLD static void seq_start(void)
                                                          * beats stay the clock's) */
     ui_mark(6);
 }
-/* Start / Continue from the clock (frodhes.c, CLOCK EXT): tick 0 is song position 0, so Start plays bar 1 on the
+/* Start / Continue from the clock (bark-ep.c, CLOCK EXT): tick 0 is song position 0, so Start plays bar 1 on the
  * first pulse and Continue goes on at the song position (Stop stopped the count), the pattern looping */
 static void seq_stop(void);
 FR_COLD static void seq_start_ext(void)
@@ -389,7 +389,7 @@ static uint32_t sq_sv_tgt = SQ_A;                     /* the sector the next sav
                                                          * last good pattern (no flash reads at save time) */
 static uint8_t st_new, st_old_ok, sq_old;               /* the store's record found; the places before 0.9.6 ours (SMK:
                                                          * the owner tag); the pattern came from there */
-static uint8_t st_mig;                                  /* what to take from the places before 0.9.6 (frodhes.c
+static uint8_t st_mig;                                  /* what to take from the places before 0.9.6 (bark-ep.c
                                                          * st_old_scan): 1 the settings, 2 the presets, 4 the pattern */
 static uint32_t st_oid[3];                              /* the ids of what is there now (0: nothing) */
 /* the newest valid pattern of a / b (equal seq: b, as the load picks); 0: none */
@@ -425,11 +425,11 @@ FR_COLD static void seq_load(void)                              /* the pattern: 
                                                          * newer than both) */
     for (n = 0; n < sq_n; n++) if (sq_ev[n].take > sq_take) sq_take = sq_ev[n].take;
 }
-static int set_save_busy(void);                         /* frodhes.c: the settings' auto save runs */
+static int set_save_busy(void);                         /* bark-ep.c: the settings' auto save runs */
 static sq_hdr_t sq_sv_h;                                /* the save's header (written last: a cut save stays invalid) */
 static uint32_t sq_sv_at, sq_sv_off, sq_sv_end;
 static uint8_t sq_sv_step;                              /* 0 none, 1 erasing, 2 the events, 3 the header */
-FR_COLD static int seq_save_busy(void) { return sq_sv_step != 0; }   /* (frodhes.c settings_poll: not while it runs) */
+FR_COLD static int seq_save_busy(void) { return sq_sv_step != 0; }   /* (bark-ep.c settings_poll: not while it runs) */
 FR_COLD static void sq_sv_failed(void)                         /* a step failed: again 1.5 s later, at most 3 times an edit */
 {
     sq_sv_step = 0;

@@ -10,7 +10,7 @@ import subprocess
 import numpy as np
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 OUT = os.path.join(ROOT, "build", "host", "ui_types")
 
 
@@ -22,7 +22,7 @@ def ppm(path):
 
 
 def test_type_names_same_size():
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
     sel = [(80, 8), (80, 40), (80, 72), (80, 104), (79, 0), (79, 127)]   # ST77 SUIT FELT DYNO, VIBES, MARIMBA (CC 79)
     lines = ["50 btn 8", "60 expect state row0 ~"]
     for i, (cc, v) in enumerate(sel):

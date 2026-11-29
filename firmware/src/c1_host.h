@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The host's twin of hal/fm1_core1.h (FR_C1 host and web builds): the same calls, core 1's job run on this thread,
- * so the pipeline's logic (frodhes.c app_audio) is tested sample for sample on the computer.
+ * so the pipeline's logic (bark-ep.c app_audio) is tested sample for sample on the computer.
  *
  * The environment variable FRODHES_C1 (host only) sets how the twin behaves, comma-separated:
  *   order=0     the job runs at fr_c1_run, before core 0's voices (the default)
@@ -10,7 +10,7 @@
  *   late=N      the Nth job is late (run, then -1: core 1 held for good, core 0 redoes it)
  *   busy=N      fr_c1_busy: N - 1 of every N looks say busy (C1_AHEAD: chunks merged into one job)
  *   off=1       core 1 never started (the one-core fallback from the first block)
- *   front=N     C1_PRE_C0 builds: where each chunk's front runs (frodhes.c c1_front_take): 0 as on the FM-1, 1 core 0,
+ *   front=N     C1_PRE_C0 builds: where each chunk's front runs (bark-ep.c c1_front_take): 0 as on the FM-1, 1 core 0,
  *               2 core 1, 3 alternating blocks, 4 random blocks, 5 random chunks (seed=S: the random's start)
  * The web build: order 0, nothing injected. */
 #pragma once

@@ -27,7 +27,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import hil_scan as h  # noqa: E402
 
-BIN = os.path.join(ROOT, "build", "host", "frodhes")
+BIN = os.path.join(ROOT, "build", "host", "bark-ep")
 FS = h.FS                                           # the analysis rate (48 kHz, as the USB captures)
 HZ = h.mot_hz(78)                                   # the default SPEED, 3.52 Hz
 FXCH = h.FXCH                                       # vibes_jump's chord (C3 G3 C4 E4, v108)
@@ -36,7 +36,7 @@ VKEYS = h.VKEYS                                     # F3 A4 F6
 
 @pytest.fixture(scope="module", autouse=True)
 def host_build():
-    subprocess.run(["make", "-C", ROOT, "build/host/frodhes"], check=True, capture_output=True)
+    subprocess.run(["make", "-C", ROOT, "build/host/bark-ep"], check=True, capture_output=True)
 
 
 def take(tag, motor, notes, vel, on, off, end, cc=()):

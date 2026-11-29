@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The SMK-37 build's app layer on the host (firmware/src/frodhes_smk.h; no SMK-37 to try it on). The scripted parts
+"""The SMK-37 build's app layer on the host (firmware/src/bark-ep_smk.h; no SMK-37 to try it on). The scripted parts
 are tests/smk/*.txt (make test-smk: the knobs, the wheels, the faders' soft takeover, the pads, the pedal, the keys,
 the SMK's own buttons and lights); here what needs numbers: the touch curve (keyvel.c's, at every TOUCH) against its formula, the notes'
 velocities and pitches on USB-MIDI out, a bend half way up, the hidden cards, and the FM-1 build without any of it."""
@@ -9,7 +9,7 @@ import re
 from hostrun import ROOT, build, run
 from test_smk_host import smk_build
 
-SMK_H = os.path.join(ROOT, "firmware", "src", "frodhes_smk.h")
+SMK_H = os.path.join(ROOT, "firmware", "src", "bark-ep_smk.h")
 UMID = 15073
 
 
@@ -24,7 +24,7 @@ def vel_map(u, kvel):           # keyvel.c kv_vmap
     return max(1, min(127, v))
 
 
-def smk_vel(v, touch, kvel=96):  # frodhes_smk.h smk_vel in floating point: s = (v - 1) / 126, u = s ^ gamma
+def smk_vel(v, touch, kvel=96):  # bark-ep_smk.h smk_vel in floating point: s = (v - 1) / 126, u = s ^ gamma
     if touch == 3:
         return kvel
     u = round(32768 * ((v - 1) / 126) ** (GAMMA[touch] / 256))

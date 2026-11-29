@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """The drive's TYPE (P_DRV_SW: OFF / FDRV / KHLON / TSH8 / OHCD / BHLUE) on CC 84, the panel and the records.
 
-CC 84 maps by a band table, the CC 79 way (params.c DRV_CC84, frodhes.c midi_cc): 0..63 OFF, 64..75 KHLON, 76..87 TSH8,
+CC 84 maps by a band table, the CC 79 way (params.c DRV_CC84, bark-ep.c midi_cc): 0..63 OFF, 64..75 KHLON, 76..87 TSH8,
 88..99 OHCD, 100..111 BHLUE, 112..127 FDRV. 0 and 127, the values sent while CC 84 was on / off (0.9.3-0.9.4), keep
 their sound: 127 is still the classic drive, FDRV (tests/py/test_fx_drive_reverb.py sends it and expects the drive as
 before). Only 64..111, "on" before, now mean the other TYPEs. Every tool, test and script selects a TYPE with a stable

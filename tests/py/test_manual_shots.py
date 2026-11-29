@@ -48,7 +48,7 @@ def test_screenshots_are_what_the_code_draws(tmp_path):
 # where each picture belongs: the heading (### or ##) above its first link in docs/MANUAL.md names what it shows. A
 # page's shot sits under that page's heading (tools/manual_shots.py NAME, by file stem); the others are listed here.
 WHERE = {"voice1": "VOICE 1/3 and 2/3", "voice2": "VOICE 1/3 and 2/3", "voice3": "VOICE 3/3: velocity",
-         "voice4-vibes": "VOICE 3/3: velocity", "voice3-marimba": "VOICE 3/3: velocity", "piano": "FRODHES (the main page)",
+         "voice4-vibes": "VOICE 3/3: velocity", "voice3-marimba": "VOICE 3/3: velocity", "piano": "BARK EP (the main page)",
          "reverb-inf": "REVERB", "splash": "Your first sound", "browse": "6. Presets", "save": "6. Presets",
          "bypass": "7. Effects on and off", "piano-vibes": "VIBES: the vibraphone",
          "voice1-vibes": "VIBES: the vibraphone", "voice2-vibes": "VIBES: the vibraphone",
@@ -85,7 +85,7 @@ def test_every_screenshot_is_linked_next_to_its_text():
             if stem not in readme:
                 unused.append(f)
             continue
-        heads = [h for h in man.get(stem, []) if h != "Frodhes: user manual"]   # the title's intro picture
+        heads = [h for h in man.get(stem, []) if h not in ("Frodhes: user manual", "Bark EP: user manual")]   # the title's intro picture
         if not heads:
             unused.append(f)
             continue
