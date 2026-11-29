@@ -10,9 +10,11 @@ DEST="${1:-.local/emsdk}"
 if [ "$(cat "$DEST/upstream/emscripten/emscripten-version.txt" 2>/dev/null)" = "\"$EMSDK_VERSION\"" ]; then
   echo "emsdk $EMSDK_VERSION already in $DEST"
 else
-  [ -d "$DEST/.git" ] || git clone -q --depth 1 https://github.com/emscripten-core/emsdk.git "$DEST"
+  [ -d "$DEST/.git" ] || git clone -c core.autocrlf=false -q --depth 1 https://github.com/emscripten-core/emsdk.git "$DEST"
+  sed -i 's/\r$//' "$DEST/emsdk_env.sh" "$DEST/emsdk" 2>/dev/null || true
   "$DEST/emsdk" install "$EMSDK_VERSION"
 fi
+sed -i 's/\r$//' "$DEST/emsdk_env.sh" "$DEST/emsdk" 2>/dev/null || true
 "$DEST/emsdk" activate "$EMSDK_VERSION" >/dev/null
 cd "$DEST" && . ./emsdk_env.sh >/dev/null 2>&1; cd - >/dev/null   # (from its own folder: under dash it cannot find itself)
 emcc --version | head -1
