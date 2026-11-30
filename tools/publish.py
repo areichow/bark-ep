@@ -25,7 +25,7 @@ FMHUB = ROOT / "fmhub.json"
 VERSION_FILE = ROOT / "VERSION"
 BUILD = ROOT / "build"
 
-ALLOWED_TOP = {"what", "author", "kinds", "play", "editor", "cheat", "image", "color", "sounds", "smk37"}
+ALLOWED_TOP = {"what", "author", "kinds", "play", "editor", "cheat", "image", "color", "sounds", "smk37", "verify"}
 ALLOWED_SMK = {"what", "image", "install", "guide"}
 ALLOWED_KINDS = {"synth", "groove", "drums", "chords", "tracker", "other"}
 AUDIO_EXTS = (".wav", ".aif", ".aiff", ".flac", ".mp3", ".ogg", ".syx", ".sf2")
