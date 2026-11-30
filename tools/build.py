@@ -272,7 +272,7 @@ def build_app():
                     raise SystemExit("app.ld: the .rodata line was not found (--c1 .rodata padding)")
                 txt = txt.replace(r, f" *(.text*) . = . + {int(ro[-1].split('+')[1])}; *(.rodata*)")
     if RAM2:
-        # the one-core FM-1 image: RAMTEXT up to 0x01C07F00 (the room --c1 gives .ramx; crt0's boot status words stay
+        # one-core images (FM-1 and SMK-37): RAMTEXT up to 0x01C07F00 (the room --c1 gives .ramx; crt0's boot status words stay
         # at 0x01C07F00) for more of the audio's hot loops (bark-ep.c FR_RAM2): the code it read from flash had
         # outgrown the 32 KB cache
         a = "RAMTEXT (rwx): ORIGIN = 0x01C00000, LENGTH = 0x6000"
@@ -369,7 +369,7 @@ BAR_LOOPS = [("bar_run_lo", 32, "upper slot Q32, 4 samples"), ("bar_run_hi", 32,
 
 
 C1 = False                          # --c1: two cores (bark-ep.c FR_C1), the FM-1 only
-RAM2 = False                        # the one-core FM-1 image: more hot loops in RAM (bark-ep.c FR_RAM2)
+RAM2 = False                        # one-core FM-1 and SMK-37 images: more hot loops in RAM (bark-ep.c FR_RAM2)
 
 
 def c1_check(rt_names):
@@ -683,7 +683,7 @@ def main():
         C1 = True
         BOARD_APP_DEFS[BOARD] = [*BOARD_APP_DEFS[BOARD], "-DFR_C1=1"] + ([] if a.c1_256 else ["-DFR_C1_LAT=1"])
         name = name[:-len(".fwsc")] + ("-c1-256.fwsc" if a.c1_256 else "-c1.fwsc")
-    RAM2 = BOARD == "fm1" and not C1 and os.environ.get("FR_RAM2", "1") == "1"   # (FR_RAM2=0: the old layout, A/B)
+    RAM2 = not C1 and os.environ.get("FR_RAM2", "1") == "1"   # (FR_RAM2=0: the old layout, A/B)
     if a.usb_name is not None:
         if BOARD != "fm1":
             raise SystemExit("--usb-name: the FM-1 only")

@@ -390,7 +390,7 @@ def _fault_rig():
     import re
     o = int(re.search(r"#define RQH_OUT (\d+)", src).group(1))
     g = int(re.search(r"#define RI_OG (\d+)", src).group(1))
-    b = os.path.join(hostrun.HOST, "fault-rev3db, "bark-ep")
+    b = os.path.join(hostrun.HOST, "fault-rev3db", "bark-ep")
     hostrun.build(b, extra=["-DFR_C1=1", f"-DRQH_OUT={o * 708 // 1000}", f"-DRI_OG={g * 708 // 1000}"])
 
     class R(h.HostRig):

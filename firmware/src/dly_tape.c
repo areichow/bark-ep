@@ -408,7 +408,7 @@ __attribute__((noinline)) static void dly_wr_c(uint32_t w0, uint32_t n, int32_t 
     dly_sgk = msk ? sg16 : 0;
 }
 /* dly_loop for a chunk (its reads, dly_wr_c its writes) */
-static inline __attribute__((always_inline)) void dly_loop_c(int32_t *L, int32_t *R, uint32_t n, const int tape,
+__attribute__((noinline)) static void dly_loop_c(int32_t *L, int32_t *R, uint32_t n, const int tape,
                                                              int32_t target, int32_t col, int32_t fb, int32_t wet,
                                                              int32_t dgt)
 {
@@ -431,10 +431,10 @@ static inline __attribute__((always_inline)) void dly_loop_c(int32_t *L, int32_t
      * echo's read, tone and feedback term (er: the echo before its gain), then its gain and the mix into L / R; the
      * same integers sample for sample */
     for (j0 = o; j0 < e; j0 = j1) {
-    int32_t er[32];
+    int32_t er[32], erR[32];
     j1 = j0 + 32u < e ? j0 + 32u : e;
     for (j = j0; j < j1; j++) {
-        int32_t d, r, f;
+        int32_t d, r, rR, f;
         uint32_t i;
         if (tape)
             d = dly_dt[j];
@@ -451,11 +451,12 @@ static inline __attribute__((always_inline)) void dly_loop_c(int32_t *L, int32_t
                 int32_t a1 = (lb & (DLY_LEN - 1u)) < c ? dly_buf[(i - 1u) & (DLY_LEN - 1u)] : 0;
                 r = (a0 + (((a1 - a0) * (d & 255)) >> 8)) << 1;
             }
-            c++;
         } else if (tape)
             r = DLY_H4(i, d & 255);
         else
             r = (dly_buf[i] + (((dly_buf[(i - 1u) & (DLY_LEN - 1u)] - dly_buf[i]) * (d & 255)) >> 8)) << 1;
+        rR = d >= (512 << 8) ? FR_FAR(dly_tap_r)(w, d, c, dly_rst != 0) : r;
+        if (c <= DLY_LEN) c++;
         lp += (int32_t)(((int64_t)(r - lp) * kcol) >> 15);
         f = tape ? FX_SCK(lp, ek, eg) : lp;
         hp += (f - hp + 64) >> 7;
@@ -464,13 +465,15 @@ static inline __attribute__((always_inline)) void dly_loop_c(int32_t *L, int32_t
         dly_fbv[j] = (int32_t)(((int64_t)f * kfb) >> 15);
         w++;
         er[j - j0] = r;
+        erR[j - j0] = rR;
     }
     for (j = j0; j < j1; j++) {
-        int32_t r;
+        int32_t r, rR;
         wq += ws;
         r = (int32_t)(((int64_t)er[j - j0] * (wq >> 8)) >> 15);
+        rR = (int32_t)(((int64_t)erR[j - j0] * (wq >> 8)) >> 15);
         DLY_DG_STEP(dg, dgt);
-        L[j] = (int32_t)(((int64_t)L[j] * dg) >> 15) + r; R[j] = (int32_t)(((int64_t)R[j] * dg) >> 15) + r;
+        L[j] = (int32_t)(((int64_t)L[j] * dg) >> 15) + r; R[j] = (int32_t)(((int64_t)R[j] * dg) >> 15) + rR;
     }
     }
     dly_w = w; dly_wow = wow; dly_flt = flt; dly_d = dd; dly_lp = lp; dly_hp = hp; dly_dg = dg;
@@ -580,16 +583,17 @@ FX_RAM __attribute__((noinline)) static void tp_loop_c(int32_t *L, int32_t *R, u
     int32_t ws = FR_FAR(dly_wstep)(w0, wet, np), wq = (w0 << 8) + ws * (int32_t)(j0 - p0);
     FX_K32 kf = tp_kf, kr = tp_kq, kh = tp_kh, kfb = fb;
     for (j = j0; j < j1; j++) {
-        int32_t d, r, x, y;
+        int32_t d, r, rR, x, y, yR;
         uint32_t i;
         d = dly_dt[j];
         i = (w - (uint32_t)(d >> 8)) & (DLY_LEN - 1u);
         if (c <= DLY_LEN) {
             uint32_t lb = (w - i) & (DLY_LEN - 1u);
             r = DLY_H4C(i, lb, c, d & 255);
-            c++;
         } else
             r = DLY_H4(i, d & 255);
+        rR = d >= (512 << 8) ? FR_FAR(dly_tap_r)(w, d, c, dly_rst != 0) : r;
+        if (c <= DLY_LEN) c++;
         x = (r << 4) - b2 - (int32_t)(((int64_t)b1 * kr) >> 14);
         {
             int32_t f = kf;
@@ -606,9 +610,11 @@ FX_RAM __attribute__((noinline)) static void tp_loop_c(int32_t *L, int32_t *R, u
         dly_fbv[j] = (int32_t)(((int64_t)y * kfb) >> 15);
         w++;
         wq += ws;
+        yR = d >= (512 << 8) ? rR : y;
         y = (int32_t)(((int64_t)y * (wq >> 8)) >> 15);
+        yR = (int32_t)(((int64_t)yR * (wq >> 8)) >> 15);
         DLY_DG_STEP(dg, dgt);
-        L[j] = (int32_t)(((int64_t)L[j] * dg) >> 15) + y; R[j] = (int32_t)(((int64_t)R[j] * dg) >> 15) + y;
+        L[j] = (int32_t)(((int64_t)L[j] * dg) >> 15) + y; R[j] = (int32_t)(((int64_t)R[j] * dg) >> 15) + yR;
     }
     dly_w = w; tp_b1 = b1; tp_b2 = b2; tp_h1 = h1; tp_h2 = h2; dly_dg = dg;
 }

@@ -20,8 +20,8 @@ LCDMS = 8
 
 
 def bins():
-    return (build(os.path.join(ROOT, "build", "host", "idle1, "bark-ep"), ["-DFR_LCD_IDLE=1"]),
-            build(os.path.join(ROOT, "build", "host", "idle0, "bark-ep"), ["-DFR_LCD_IDLE=0"]))
+    return (build(os.path.join(ROOT, "build", "host", "idle1", "bark-ep"), ["-DFR_LCD_IDLE=1"]),
+            build(os.path.join(ROOT, "build", "host", "idle0", "bark-ep"), ["-DFR_LCD_IDLE=0"]))
 
 
 def take():

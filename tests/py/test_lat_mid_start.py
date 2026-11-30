@@ -45,8 +45,8 @@ N = 14
 
 
 def bins():
-    return {"lat": build(os.path.join(ROOT, "build", "host", "midst_lat, "bark-ep"), ["-DFR_C1=1", "-DFR_C1_LAT=1"]),
-            "one": build(os.path.join(ROOT, "build", "host", "midst_one, "bark-ep"), ["-DFR_VOICES=14u", "-DFR_REV_HQ=1"])}
+    return {"lat": build(os.path.join(ROOT, "build", "host", "midst_lat", "bark-ep"), ["-DFR_C1=1", "-DFR_C1_LAT=1"]),
+            "one": build(os.path.join(ROOT, "build", "host", "midst_one", "bark-ep"), ["-DFR_VOICES=14u", "-DFR_REV_HQ=1"])}
 
 
 def script(eng, seed):

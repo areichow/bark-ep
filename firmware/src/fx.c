@@ -1046,6 +1046,7 @@ FR_RAM2 static void fx_wah_unity(const int32_t *mp, const int32_t *me, int32_t *
  * The squaring of SHAPE 0..64 eases back to the plain sine over the region. Everything is per sub-block (the samples'
  * loop and its gain ramp are as before), so nothing in it can alias; SHAPE 0..64 is bit for bit as before. */
 static int32_t tw_lv, tw_amp, tw_dpt, tw_shp;
+static int32_t tw_sgl[8], tw_sgr[8];            /* per-sub-block L/R trem/pan gains for fx_spread (chunk-invariant) */
 static uint32_t tw_fq, tw_r1, tw_r2;
 /* TWP(id): a TREM/WAH parameter (FXP_TW_SW .. FXP_TW_SHAPE) and TW_SYNC the synced rate as the block uses them: FR_CHUNK
  * latches them at the block's first chunk (fx_trem; fx_set may change fx_p between chunks: 0.9.13, the audio review
@@ -1118,6 +1119,7 @@ __attribute__((noinline)) static void fx_trem_amp(const int32_t *m, int32_t *L, 
             *ro++ += (int32_t)(((int64_t)x * gr) >> 15);
         }
         tw_gl = tl; tw_gr = tr;
+        tw_sgl[sb >> 5] = tl; tw_sgr[sb >> 5] = tr;
     }
 }
 /* noinline (0.9.5): with the filter out of app_audio and the drive / limiter loops slimmer, the allocator moved the
@@ -1203,6 +1205,7 @@ FR_RAM2 static __attribute__((noinline)) void fx_trem_k(const int32_t *m, int32_
             R[j] += (int32_t)(((int64_t)x * gr) >> 15);
         }
         tw_gl = tl; tw_gr = tr;
+        tw_sgl[sb >> 5] = tl; tw_sgr[sb >> 5] = tr;
     }
 }
 /* the wah switched on or off (0.9.6, the bug hunt: it switched from the plain signal to the filtered one in one sample,
@@ -1530,7 +1533,7 @@ static inline __attribute__((always_inline)) int32_t cho_tap_k(int32_t *x, const
 }
 /* one side over the block, its sub-blocks' settings in kb (in place; its own registers: inlined it spilled). Each side
  * reads only the line (written for the whole block first) and its own samples */
-FR_RAM2 __attribute__((noinline)) static int32_t cho_side(int32_t *x, const int32_t *cb, const cho_k_t *kb, uint32_t n, int32_t hl, int32_t *ly)
+__attribute__((noinline)) static int32_t cho_side(int32_t *x, const int32_t *cb, const cho_k_t *kb, uint32_t n, int32_t hl, int32_t *ly)
 {
     uint32_t sb;
     for (sb = 0; sb < n; sb += 32u, kb++) {
@@ -1577,37 +1580,42 @@ static void fx_chorus(int32_t *L, int32_t *R, uint32_t n)   /* (in fx_delay's fu
         }
     }
     w1 = xf_pre_c(cho_xw, con, L, R, n, XF_STEP_CP);
-    {   /* the chunk's stereo lines first, then their taps (250 .. 410 samples back < 512) */
-        uint32_t p = 0u - cho_w;
-        const int32_t *l = L + fxc_o, *r = R + fxc_o, *le = L + fxc_e;
-        for (; l < le; l++, r++) {
-            uint32_t idx = p & 511u;
-            cho_b(0)[idx] = clampi(FX_HC(2, *l, -1048575, 1048575), -1048575, 1048575);
-            cho_b(1)[idx] = clampi(FX_HC(2, *r, -1048575, 1048575), -1048575, 1048575);
-            p--;
+    {   /* compute sub-block descriptors from block-start write index w0, then write & tap in <= 64-sample slices
+         * so 512 - 64 = 448 > 412 samples of history stay intact in each 512-sample stereo ring */
+        uint32_t w0 = cho_w, c0;
+        for (sb = fxc_o; sb < fxc_e; sb += 32u) {
+            int32_t el, er;
+            cho_swq += clampi((sw << 8) - cho_swq, -CHO_SWS, CHO_SWS);
+            el = cho_pos(cp_ph + inc * 32u, cho_swq); er = cho_pos(cp_ph + inc * 32u + 0x80000000u, cho_swq);
+            int32_t sl = el - cho_el, sr = er - cho_er;
+            int32_t mix = cho_km + clampi(mt - cho_km, -CHO_KMS, CHO_KMS), cg;
+            cg = (mix * CHO_MKF >> 14) + (((mix * (16384 - mix)) >> 14) * CHO_HMK >> 3);   /* (as the one-chunk form: CHO_MKF) */
+            uint32_t p = 0u - (w0 + (sb - fxc_o));
+            cho_k_t *kl = &cho_k[0][sb >> 5], *kr = &cho_k[1][sb >> 5];
+            kl->v = (p << 13) + ((uint32_t)cho_el << 5); kr->v = (p << 13) + ((uint32_t)cho_er << 5);
+            kl->e = (uint32_t)sl - 8192u; kr->e = (uint32_t)sr - 8192u;
+            kl->km = kr->km = cho_km; kl->cg = kr->cg = cho_cg;
+            kl->dk = kr->dk = mix - cho_km; kl->dc = kr->dc = cg - cho_cg;
+            cho_el = el; cho_er = er; cho_km = mix; cho_cg = cg;
+            cp_ph += inc * 32u;
         }
-        cho_w += fxc_e - fxc_o;
-        cho_b(0)[-1] = cho_b(0)[511]; cho_b(0)[512] = cho_b(0)[0]; cho_b(0)[513] = cho_b(0)[1];
-        cho_b(1)[-1] = cho_b(1)[511]; cho_b(1)[512] = cho_b(1)[0]; cho_b(1)[513] = cho_b(1)[1];
+        for (c0 = fxc_o; c0 < fxc_e; ) {
+            uint32_t c1 = c0 + 64u < fxc_e ? c0 + 64u : fxc_e, p = 0u - cho_w;
+            const int32_t *l = L + c0, *r = R + c0, *le = L + c1;
+            for (; l < le; l++, r++) {
+                uint32_t idx = p & 511u;
+                cho_b(0)[idx] = clampi(FX_HC(2, *l, -1048575, 1048575), -1048575, 1048575);
+                cho_b(1)[idx] = clampi(FX_HC(2, *r, -1048575, 1048575), -1048575, 1048575);
+                p--;
+            }
+            cho_w += c1 - c0;
+            cho_b(0)[-1] = cho_b(0)[511]; cho_b(0)[512] = cho_b(0)[0]; cho_b(0)[513] = cho_b(0)[1];
+            cho_b(1)[-1] = cho_b(1)[511]; cho_b(1)[512] = cho_b(1)[0]; cho_b(1)[513] = cho_b(1)[1];
+            cho_hl[0] = FR_FAR(cho_side)(L + c0, cho_b(0), cho_k[0] + (c0 >> 5), c1 - c0, cho_hl[0], &cho_ly[0]);
+            cho_hl[1] = FR_FAR(cho_side)(R + c0, cho_b(1), cho_k[1] + (c0 >> 5), c1 - c0, cho_hl[1], &cho_ly[1]);
+            c0 = c1;
+        }
     }
-    for (sb = fxc_o; sb < fxc_e; sb += 32u) {
-        int32_t el, er;
-        cho_swq += clampi((sw << 8) - cho_swq, -CHO_SWS, CHO_SWS);
-        el = cho_pos(cp_ph + inc * 32u, cho_swq); er = cho_pos(cp_ph + inc * 32u + 0x80000000u, cho_swq);
-        int32_t sl = el - cho_el, sr = er - cho_er;
-        int32_t mix = cho_km + clampi(mt - cho_km, -CHO_KMS, CHO_KMS), cg;
-        cg = (mix * CHO_MKF >> 14) + (((mix * (16384 - mix)) >> 14) * CHO_HMK >> 3);   /* (as the one-chunk form: CHO_MKF) */
-        uint32_t p = 0u - (cho_w - fxc_e + sb);
-        cho_k_t *kl = &cho_k[0][sb >> 5], *kr = &cho_k[1][sb >> 5];
-        kl->v = (p << 13) + ((uint32_t)cho_el << 5); kr->v = (p << 13) + ((uint32_t)cho_er << 5);
-        kl->e = (uint32_t)sl - 8192u; kr->e = (uint32_t)sr - 8192u;
-        kl->km = kr->km = cho_km; kl->cg = kr->cg = cho_cg;
-        kl->dk = kr->dk = mix - cho_km; kl->dc = kr->dc = cg - cho_cg;
-        cho_el = el; cho_er = er; cho_km = mix; cho_cg = cg;
-        cp_ph += inc * 32u;
-    }
-    cho_hl[0] = FR_FAR(cho_side)(L + fxc_o, cho_b(0), cho_k[0] + (fxc_o >> 5), fxc_e - fxc_o, cho_hl[0], &cho_ly[0]);
-    cho_hl[1] = FR_FAR(cho_side)(R + fxc_o, cho_b(1), cho_k[1] + (fxc_o >> 5), fxc_e - fxc_o, cho_hl[1], &cho_ly[1]);
     xf_post_c(L, R, xf_d[0], xf_d[1], n, cho_xw, w1);
     if (FXC_Z) cho_xw = w1;
 #else
@@ -1623,44 +1631,48 @@ static void fx_chorus(int32_t *L, int32_t *R, uint32_t n)   /* (in fx_delay's fu
         cho_swq = sw << 8;
         cho_el = cho_pos(cp_ph, cho_swq); cho_er = cho_pos(cp_ph + 0x80000000u, cho_swq);
     }
-    {   /* the stereo lines for the whole block first (written backwards: sample w at -w), then each side's taps:
-         * a tap reads 250 .. 410 samples back, all written by then and none overwritten (each ring holds 512) */
-        uint32_t p = 0u - cho_w;
-        const int32_t *l = L, *r = R, *le = L + n;
-        for (; l < le; l++, r++) {
-            uint32_t idx = p & 511u;
-            cho_b(0)[idx] = clampi(FX_HC(2, *l, -1048575, 1048575), -1048575, 1048575);
-            cho_b(1)[idx] = clampi(FX_HC(2, *r, -1048575, 1048575), -1048575, 1048575);
-            p--;
+    {   /* compute sub-block descriptors from block-start write index w0, then write & tap in <= 64-sample slices
+         * so 512 - 64 = 448 > 412 samples of history stay intact in each 512-sample stereo ring */
+        uint32_t w0 = cho_w, c0;
+        int32_t mv = 0;                                     /* (a sub-block's mix or make-up moves: cho_side) */
+        for (sb = 0; sb < n; sb += 32u) {
+            int32_t el, er;
+            cho_swq += clampi((sw << 8) - cho_swq, -CHO_SWS, CHO_SWS);   /* (held: sw << 8, the same taps as before) */
+            el = cho_pos(cp_ph + inc * 32u, cho_swq); er = cho_pos(cp_ph + inc * 32u + 0x80000000u, cho_swq);
+            int32_t sl = el - cho_el, sr = er - cho_er;     /* per sample, in Q13 (x 32: the 32 steps add up exactly) */
+            int32_t mix = cho_km + clampi(mt - cho_km, -CHO_KMS, CHO_KMS), cg;
+            cg = (mix * CHO_MKF >> 14) + (((mix * (16384 - mix)) >> 14) * CHO_HMK >> 3);
+            uint32_t p = 0u - (w0 + sb);
+            cho_k_t *kl = &cho_k[0][sb >> 5], *kr = &cho_k[1][sb >> 5];
+            kl->v = (p << 13) + ((uint32_t)cho_el << 5); kr->v = (p << 13) + ((uint32_t)cho_er << 5);
+            kl->e = (uint32_t)sl - 8192u; kr->e = (uint32_t)sr - 8192u;
+            kl->km = kr->km = cho_km; kl->cg = kr->cg = cho_cg;
+            kl->dk = kr->dk = mix - cho_km; kl->dc = kr->dc = cg - cho_cg;
+            mv |= kl->dk | kl->dc;
+            cho_el = el; cho_er = er; cho_km = mix; cho_cg = cg;
+            cp_ph += inc * 32u;
         }
-        cho_w += n;
-        cho_b(0)[-1] = cho_b(0)[511]; cho_b(0)[512] = cho_b(0)[0]; cho_b(0)[513] = cho_b(0)[1];
-        cho_b(1)[-1] = cho_b(1)[511]; cho_b(1)[512] = cho_b(1)[0]; cho_b(1)[513] = cho_b(1)[1];
-    }
-    int32_t mv = 0;                                     /* (a sub-block's mix or make-up moves: cho_side) */
-    for (sb = 0; sb < n; sb += 32u) {
-        int32_t el, er;
-        cho_swq += clampi((sw << 8) - cho_swq, -CHO_SWS, CHO_SWS);   /* (held: sw << 8, the same taps as before) */
-        el = cho_pos(cp_ph + inc * 32u, cho_swq); er = cho_pos(cp_ph + inc * 32u + 0x80000000u, cho_swq);
-        int32_t sl = el - cho_el, sr = er - cho_er;     /* per sample, in Q13 (x 32: the 32 steps add up exactly) */
-        int32_t mix = cho_km + clampi(mt - cho_km, -CHO_KMS, CHO_KMS), cg;
-        cg = (mix * CHO_MKF >> 14) + (((mix * (16384 - mix)) >> 14) * CHO_HMK >> 3);
-        uint32_t p = 0u - (cho_w - n + sb);
-        cho_k_t *kl = &cho_k[0][sb >> 5], *kr = &cho_k[1][sb >> 5];
-        kl->v = (p << 13) + ((uint32_t)cho_el << 5); kr->v = (p << 13) + ((uint32_t)cho_er << 5);
-        kl->e = (uint32_t)sl - 8192u; kr->e = (uint32_t)sr - 8192u;
-        kl->km = kr->km = cho_km; kl->cg = kr->cg = cho_cg;
-        kl->dk = kr->dk = mix - cho_km; kl->dc = kr->dc = cg - cho_cg;
-        mv |= kl->dk | kl->dc;
-        cho_el = el; cho_er = er; cho_km = mix; cho_cg = cg;
-        cp_ph += inc * 32u;
-    }
-    if (mv) {                                           /* (DEPTH moving: the ramps, from flash) */
-        cho_hl[0] = FR_FAR2(cho_side)(L, cho_b(0), cho_k[0], n, cho_hl[0], &cho_ly[0]);
-        cho_hl[1] = FR_FAR2(cho_side)(R, cho_b(1), cho_k[1], n, cho_hl[1], &cho_ly[1]);
-    } else {
-        cho_hl[0] = FR_FAR(cho_side_k)(L, cho_b(0), cho_k[0], n, cho_hl[0], &cho_ly[0]);
-        cho_hl[1] = FR_FAR(cho_side_k)(R, cho_b(1), cho_k[1], n, cho_hl[1], &cho_ly[1]);
+        for (c0 = 0; c0 < n; ) {
+            uint32_t c1 = c0 + 64u < n ? c0 + 64u : n, p = 0u - cho_w;
+            const int32_t *l = L + c0, *r = R + c0, *le = L + c1;
+            for (; l < le; l++, r++) {
+                uint32_t idx = p & 511u;
+                cho_b(0)[idx] = clampi(FX_HC(2, *l, -1048575, 1048575), -1048575, 1048575);
+                cho_b(1)[idx] = clampi(FX_HC(2, *r, -1048575, 1048575), -1048575, 1048575);
+                p--;
+            }
+            cho_w += c1 - c0;
+            cho_b(0)[-1] = cho_b(0)[511]; cho_b(0)[512] = cho_b(0)[0]; cho_b(0)[513] = cho_b(0)[1];
+            cho_b(1)[-1] = cho_b(1)[511]; cho_b(1)[512] = cho_b(1)[0]; cho_b(1)[513] = cho_b(1)[1];
+            if (mv) {                                       /* (DEPTH moving: the ramps, from flash) */
+                cho_hl[0] = FR_FAR2(cho_side)(L + c0, cho_b(0), cho_k[0] + (c0 >> 5), c1 - c0, cho_hl[0], &cho_ly[0]);
+                cho_hl[1] = FR_FAR2(cho_side)(R + c0, cho_b(1), cho_k[1] + (c0 >> 5), c1 - c0, cho_hl[1], &cho_ly[1]);
+            } else {
+                cho_hl[0] = FR_FAR(cho_side_k)(L + c0, cho_b(0), cho_k[0] + (c0 >> 5), c1 - c0, cho_hl[0], &cho_ly[0]);
+                cho_hl[1] = FR_FAR(cho_side_k)(R + c0, cho_b(1), cho_k[1] + (c0 >> 5), c1 - c0, cho_hl[1], &cho_ly[1]);
+            }
+            c0 = c1;
+        }
     }
     xf_post(L, R, xf_d[0], xf_d[1], n, cho_xw, w1);
     cho_xw = w1;
@@ -2976,13 +2988,14 @@ FX_RAM __attribute__((noinline)) static void fx_spread(const int32_t *mono, int3
             int32_t *l = L + sb, *r = R + sb, *le = L + e, k = sp_g;
             const int32_t *sd = side + sb;
             int pan = TWP(FXP_TW_SW) == 1 && TWP(FXP_TW_MODE) == 0;
+            int32_t pgl = tw_sgl[sb >> 5], pgr = tw_sgr[sb >> 5];
             while (l < le) {
                 int32_t s;
                 k += dg;
                 s = (int32_t)(((int64_t)*sd++ * k) >> 15);
                 if (pan) {
-                    *l++ += (int32_t)(((int64_t)s * tw_gl) >> 15);
-                    *r++ -= (int32_t)(((int64_t)s * tw_gr) >> 15);
+                    *l++ += (int32_t)(((int64_t)s * pgl) >> 15);
+                    *r++ -= (int32_t)(((int64_t)s * pgr) >> 15);
                 } else {
                     *l++ += s; *r++ -= s;
                 }

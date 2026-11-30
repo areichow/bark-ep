@@ -29,7 +29,7 @@ def _hp(x):
 
 @pytest.fixture(scope="module")
 def one_voice():
-    return build(os.path.join(ROOT, "build", "host", "v1, "bark-ep"), ["-O2", "-DRH_VOICES=1u"])
+    return build(os.path.join(ROOT, "build", "host", "v1", "bark-ep"), ["-O2", "-DRH_VOICES=1u"])
 
 
 def click_db(binary, old, new_vel=30):

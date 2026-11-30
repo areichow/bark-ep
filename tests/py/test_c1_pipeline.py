@@ -20,8 +20,8 @@ import pytest
 
 from hostrun import ROOT, build, cc, note, out, run, rms_db
 
-C1 = os.path.join(ROOT, "build", "host", "c1, "bark-ep")
-REF = os.path.join(ROOT, "build", "host", "c1ref, "bark-ep")
+C1 = os.path.join(ROOT, "build", "host", "c1", "bark-ep")
+REF = os.path.join(ROOT, "build", "host", "c1ref", "bark-ep")
 BLK = 256
 
 

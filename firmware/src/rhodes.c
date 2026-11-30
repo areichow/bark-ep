@@ -2117,12 +2117,12 @@ FR_RAM2 static __attribute__((noinline)) void rh_voice_sub(rh_voice_t *v, int32_
     if (m == RH_NM)
         for (j = 0; j < SUB; j++) rh_x[j] = 0;
     else {
-        sum += (tw_fire && m == tw_o1) ? rh_twang_mode(&v->m[m], tw_fire, rh_x, 1)
+        sum += (tw_fire && m == tw_o1) ? FR_FAR(rh_twang_mode)(&v->m[m], tw_fire, rh_x, 1)
              : fnz ? rh_mode_f1(&v->m[m]) : rh_mode_p1(&v->m[m]);
         for (m++; m < RH_NM; m++)
             if (v->m[m].live) {
-                if (tw_fire && m == tw_o1) sum += rh_twang_mode(&v->m[m], tw_fire, rh_x, 0);
-                else if (tw_fire && !v->wu && m == (uint32_t)RH_O2) sum += rh_twang_mode(&v->m[m], (tw_fire * 77) >> 8, rh_x, 0);
+                if (tw_fire && m == tw_o1) sum += FR_FAR(rh_twang_mode)(&v->m[m], tw_fire, rh_x, 0);
+                else if (tw_fire && !v->wu && m == (uint32_t)RH_O2) sum += FR_FAR(rh_twang_mode)(&v->m[m], (tw_fire * 77) >> 8, rh_x, 0);
                 else sum += fnz ? FR_FAR(rh_mode_f)(&v->m[m]) : FR_FAR(rh_mode_p)(&v->m[m]);
             }
     }

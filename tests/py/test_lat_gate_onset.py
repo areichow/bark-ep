@@ -42,7 +42,7 @@ N = 24
 def bins():
     d = {"b256": ["-DFR_C1=1"], "lat": ["-DFR_C1=1", "-DFR_C1_LAT=1"]}
     d.update({k + "_open": v + ["-DGATE_HOLD=4000000000u"] for k, v in list(d.items())})
-    return {k: build(os.path.join(ROOT, "build", "host", f"gateon_{k}, "bark-ep"), v) for k, v in d.items()}
+    return {k: build(os.path.join(ROOT, "build", "host", f"gateon_{k}", "bark-ep"), v) for k, v in d.items()}
 
 
 def arrivals():

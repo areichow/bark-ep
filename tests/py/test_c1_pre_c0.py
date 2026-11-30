@@ -19,7 +19,7 @@ import pytest
 from hostrun import ROOT, build, cc
 from test_c1_pipeline import c1_bin, render, take
 
-PRE = os.path.join(ROOT, "build", "host", "c1pre, "bark-ep")
+PRE = os.path.join(ROOT, "build", "host", "c1pre", "bark-ep")
 PLACE = ["front=1", "front=2", "front=3", "front=4,seed=7", "front=5,seed=11", "front=0"]
 
 

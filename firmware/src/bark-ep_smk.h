@@ -406,6 +406,16 @@ FR_COLD static int smk_panel(void)
     if (k < FM1_NKEY) { p = smk_int(smk_put(p, " KEY "), (int32_t)k); smk_int(smk_put(p, " V"), fm1_in.key_vel[k]); }
     p = smk_int(smk_put(ln[6], "BAT "), fm1_in.batt);
     if (smk_store_cleared) smk_put(p, "  STORE CLEARED");
+#if !defined(DINGHY_HOST) && FELUCCA_UAC
+    else {
+        p = smk_put(p, " U:");
+        p = smk_int(p, usb.config);
+        p = smk_int(p, uac.alt);
+        p = smk_int(p, uac.flowing);
+        p = smk_put(p, uac.r48 ? "/48 " : "/44 ");
+        p = smk_int(smk_put(p, "P"), (int32_t)(uac.pkts % 10000u));
+    }
+#endif
     smk_put(ln[7], "PADS: READING - BASELINE");
     for (i = 0; i < 4u; i++) {                 /* pads 1-4, 5-8 (top row), 9-12, 13-16 */
         p = smk_put(smk_int(smk_put(smk_int(ln[8 + i], (int32_t)(4u * i + 1u)), "-"), (int32_t)(4u * i + 4u)), ":");
