@@ -115,6 +115,9 @@ def test_every_card_value_is_what_plays(cards, name):
             if abs(true - shown) > max(0.05 * shown, step / 2) + 1e-9:
                 bad.append(f"{v}: '{text}' for {true:.4g}")
         else:
+            if name == "LEVEL" and v == 0:
+                assert text == "MUTE" and raw == 0, (text, raw)
+                continue
             true = TRUE_DB[name](raw)
             if abs(true - card_value(text)[0]) > 0.505:          # (+0.005: the Q12 tables round the gain)
                 bad.append(f"{v}: '{text}' for {true:+.2f} dB")
@@ -515,7 +518,13 @@ def test_level(eng):
     card's dB, "+0.0" included (a quiet note: the limiter stays out of it)"""
     pre = ENGINES[eng] + CLEAN + PEDAL
     ref = run(f"ds-lvl-ref-{eng}", pre + [cc(30, 119, 127)] + note(100, 60, 40, 1500), 1700)
-    for v in (0, 30, 64, 127):
+    w0 = run(f"ds-lvl0-{eng}", pre + [cc(30, 110, 0), "50 dump"] + note(100, 60, 40, 1500), 1700)
+    assert w0.state(50)[f"card.{PG['SETUP']}.1"] == "MUTE"
+    assert rms_db(w0.mid(0.2, 1.5)) < -100.0
+    ref_hi = run(f"ds-lvl-refhi-{eng}", pre + [cc(30, 119, 127)] + note(100, 60, 100, 1500), 1700)
+    w1 = run(f"ds-lvl1-{eng}", pre + [cc(30, 110, 1), "50 dump"] + note(100, 60, 100, 1500), 1700)
+    assert_db(rms_db(w1.mid(0.2, 1.5)) - rms_db(ref_hi.mid(0.2, 1.5)), w1.state(50)[f"card.{PG['SETUP']}.1"], "LEVEL 1", tol=1.0)
+    for v in (30, 64, 127):
         w = run(f"ds-lvl{v}-{eng}", pre + [cc(30, 110, v), "50 dump"] + note(100, 60, 40, 1500), 1700)
         txt = w.state(50)[f"card.{PG['SETUP']}.1"]
         assert_db(rms_db(w.mid(0.2, 1.5)) - rms_db(ref.mid(0.2, 1.5)), txt, f"LEVEL {v}")   # (mono sums: RAW has no width)

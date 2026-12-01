@@ -14,14 +14,15 @@ import pytest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 CASES = {
-    "app": ([], "1209:0006", '"Bark-EP FM-1"', "iJack 2", "178 bytes"),
+    "app": ([], "1209:0006", '"Bark-EP FM-1"', "iJack 2", "252 bytes"),
+    "app-no-uac-out": (["-DFELUCCA_UAC_OUT=0"], "1209:0006", '"Bark-EP FM-1"', "iJack 2", "178 bytes"),
     "app-no-uac": (["-DFELUCCA_UAC=0"], "1209:0006", '"Bark-EP FM-1"', "iJack 2", "101 bytes"),
     "smk-pro": (["-DBOARD_SMK37=1", "-DWANT_PID=0x0007", '-DWANT_PROD="Bark-EP SMK-37 Pro"'], "1209:0007",
-                '"Bark-EP SMK-37 Pro"', "iJack 2", "178 bytes"),
+                '"Bark-EP SMK-37 Pro"', "iJack 2", "252 bytes"),
     "smk-elite": (["-DBOARD_SMK37=1", '-DSMK_MODEL="SMK-37 Elite"', "-DFELUCCA_USB_PID=0x0008", "-DWANT_PID=0x0008",
-                   '-DWANT_PROD="Bark-EP SMK-37 Elite"'], "1209:0008", '"Bark-EP SMK-37 Elite"', "iJack 2", "178 bytes"),
+                   '-DWANT_PROD="Bark-EP SMK-37 Elite"'], "1209:0008", '"Bark-EP SMK-37 Elite"', "iJack 2", "252 bytes"),
     "smk-mke": (["-DBOARD_SMK37=1", '-DSMK_MODEL="MKE-P37"', "-DFELUCCA_USB_PID=0x0009", "-DWANT_PID=0x0009",
-                 '-DWANT_PROD="Bark-EP MKE-P37"'], "1209:0009", '"Bark-EP MKE-P37"', "iJack 2", "178 bytes"),
+                 '-DWANT_PROD="Bark-EP MKE-P37"'], "1209:0009", '"Bark-EP MKE-P37"', "iJack 2", "252 bytes"),
     "loader": (["-DFELUCCA_LOADER=1", "-DFELUCCA_USB_PID=0x0002", "-DFELUCCA_UAC=0"], "1209:0002",
                '"Felucca Update"', "iJack 0", "101 bytes"),
 }

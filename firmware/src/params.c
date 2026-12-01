@@ -219,7 +219,8 @@ typedef struct {
                                                 * SCALE: 0 DARK (every record before), 1 LIT (bark-ep.c key LEDs) */
     uint8_t vc_x[6], vc_y[6];                  /* 1958: 6-point velocity curve (all-zero = default LINEAR) */
     int8_t bk_vel_off;                         /* 1965: black-key velocity offset (-64..+64, default 0) */
-    uint8_t reserved[3];
+    uint8_t usb_in;                            /* 20261130: USB IN playback gain (0 = default 64/+0.0 dB, 1..128 = 0..127) */
+    uint8_t reserved[2];
 #else
     uint8_t play_off;                          /* 0.9.9: DISPLAY PLAY LED: 0 BEAT (every record before), 1 OFF */
     uint8_t vel_resp;                          /* 0.9.10: MIDI RESPONSE, the velocity response (N_VRESP; rhodes.c
@@ -228,7 +229,8 @@ typedef struct {
                                                 * SCALE: 0 DARK (every record before), 1 LIT (bark-ep.c key LEDs) */
     uint8_t vc_x[6], vc_y[6];                  /* 1958: 6-point velocity curve (all-zero = default LINEAR) */
     int8_t bk_vel_off;                         /* 1965: black-key velocity offset (-64..+64, default 0) */
-    uint8_t reserved[5];
+    uint8_t usb_in;                            /* 20261130: USB IN playback gain (0 = default 64/+0.0 dB, 1..128 = 0..127) */
+    uint8_t reserved[4];
 #endif
 } settings_t;
 _Static_assert(sizeof(settings_t) == 256, "settings record is 256 B");
@@ -445,6 +447,17 @@ FR_COLD static void settings_record(settings_t *r)
     r->bpm10 = bpm_hand;
 }
 
+FR_COLD static int32_t usb_in_val(void)
+{
+    return set.usb_in >= 1u && set.usb_in <= 128u ? (int32_t)set.usb_in - 1 : 64;
+}
+FR_COLD static void usb_in_apply(void)
+{
+    int32_t v = usb_in_val();
+    set.usb_in = (uint8_t)(v + 1);
+    usb_in_q12 = (int32_t)FX_LVL[v & 127];
+}
+
 FR_COLD static void params_defaults(void)
 {
     uint32_t i;
@@ -462,6 +475,7 @@ FR_COLD static void params_defaults(void)
     set.last_on[0] = set.last_on[1] = set.last_on[2] = 1;
     set.sc_scale = 0;
     vcurve_load_preset(0u);
+    usb_in_apply();
     for (i = 0; i < P_COUNT; i++) PV(i) = PARAMS[i].def;
 }
 
@@ -564,6 +578,7 @@ FR_COLD static void params_sanitize(void)
         }
     }
     if (set.bk_vel_off < -64 || set.bk_vel_off > 64) set.bk_vel_off = 0;
+    usb_in_apply();
     if (set.tune < -50 || set.tune > 50) set.tune = 0;
     if (set.focus > 2) set.focus = 0;
     if (set.sc_mode > 2) set.sc_mode = 0;
@@ -748,6 +763,11 @@ FR_COLD static void fmt_db10(char *s, int32_t t10, int32_t t1)   /* "+1.5", "-6.
     if (a >= 100) { p_fmt_int(s + n, t1 < 0 ? -t1 : t1); return; }
     s[n++] = (char)('0' + a / 10); s[n++] = '.'; s[n++] = (char)('0' + a % 10); s[n] = 0;
 }
+FR_COLD static void fmt_lvl_db(char *s, int32_t v)
+{
+    int32_t d = v >= 64 ? v - 64 : (v - 64) * 3;
+    fmt_db10(s, (d * 15 + (d >= 0 ? 4 : -4)) / 8, (d * 3 + (d >= 0 ? 8 : -8)) / 16);
+}
 FR_COLD static void param_text(uint32_t id, char *s)
 {
     const pdesc_t *d = &PARAMS[id];
@@ -800,8 +820,9 @@ FR_COLD static void param_text(uint32_t id, char *s)
     case F_GAIN:                                   /* "+6.0" / "+23" dB: fx.c's make-up (log2 Q12) */
         fmt_db10(s, q12_db10((v * 16461) >> 7), q12_db1((v * 16461) >> 7));
         break;
-    case F_DB:                                     /* "+1.5" / "-12" dB: 0.1875 dB a step (FX_LVL) */
-        fmt_db10(s, ((v - 64) * 15 + (v >= 64 ? 4 : -4)) / 8, ((v - 64) * 3 + (v >= 64 ? 8 : -8)) / 16);
+    case F_DB:                                     /* "MUTE" at 0; -35 .. +11.8 dB (0.5625 dB below 64, 0.1875 above) */
+        if (!v) { s[0] = 'M'; s[1] = 'U'; s[2] = 'T'; s[3] = 'E'; s[4] = 0; }
+        else fmt_lvl_db(s, v);
         break;
     case F_EQDB: {                                 /* the EQ's gains: "+3.1" / "-15" dB, 15 / 63 dB a step (0: as 1) */
         int32_t e = v ? v - 64 : -63;

@@ -13,14 +13,16 @@ static const uint8_t BK_IDS[BK_NOBJ] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 32, 33, 34
 
 static settings_t bk_run;
 static sq_hdr_t bk_sq_h;
-static uint32_t bk_sz[BK_NOBJ], bk_crc[BK_NOBJ];
-static uint32_t bk_put_sz, bk_put_crc, bk_put_pos, bk_put_t;
-static uint8_t bk_listed, bk_put_id = 0xFFu;
+static struct {
+    uint32_t sz[BK_NOBJ], crc[BK_NOBJ];
+    uint32_t put_sz, put_crc, put_pos, put_t;
+    uint8_t listed, put_id;          /* put_id: 0 = idle, else id + 1 */
+} bk;
 
 FR_COLD static void bk_usb_reset(void)
 {
-    bk_listed = 0;
-    bk_put_id = 0xFFu;
+    bk.listed = 0;
+    bk.put_id = 0;
 }
 
 FR_COLD static uint32_t bk_crc_add(uint32_t c, const uint8_t *p, uint32_t n)
@@ -155,28 +157,20 @@ FR_COLD static void bk_send_frame(const uint8_t *payload, uint32_t plen)
 
 FR_COLD static void bk_cmd_info(uint32_t arg_len)
 {
-    uint8_t buf[96];
+    static const uint8_t TAIL[] = {
+        3u, (uint8_t)P_COUNT, 0u, 64u, 0u,
+        'R','H','O','D','E','S',0u, 'V','I','B','E','S',0u, 'M','A','R','I','M','B','A',0u,
+        0x42u, 0x01u, 0x03u
+    };
+    uint8_t buf[64];
     uint32_t w = 0, i;
     const char *ver = APP_VER;
-    static const char *const ENG[3] = {"RHODES", "VIBES", "MARIMBA"};
     if (arg_len != 0u) return;
     buf[w++] = 0x01u;
     for (i = 0; i < 24u && ver[i]; i++) buf[w++] = (uint8_t)(ver[i] & 127u);
     buf[w++] = 0u;
-    buf[w++] = 3u;                   /* NENGINES */
-    buf[w++] = (uint8_t)P_COUNT;     /* 80 */
-    buf[w++] = 0u;                   /* G_COUNT */
-    buf[w++] = 64u;                  /* NSTEP */
-    buf[w++] = 0u;                   /* P_E0 */
-    for (i = 0; i < 3u; i++) {
-        const char *s = ENG[i];
-        while (*s) buf[w++] = (uint8_t)(*s++ & 127u);
-        buf[w++] = 0u;
-    }
-    buf[w++] = 0x42u;                /* 'B' full backup capability */
-    buf[w++] = 0x01u;
-    buf[w++] = 0x03u;                /* bit 0 read + bit 1 restore */
-    bk_send_frame(buf, w);
+    memcpy(buf + w, TAIL, sizeof TAIL);
+    bk_send_frame(buf, w + (uint32_t)sizeof TAIL);
 }
 
 FR_COLD static void bk_cmd_list(uint32_t arg_len)
@@ -188,7 +182,7 @@ FR_COLD static void bk_cmd_list(uint32_t arg_len)
         bk_send_frame(buf, 4u);
         return;
     }
-    bk_put_id = 0xFFu;
+    bk.put_id = 0;
     bk_stop_transport();
     bk_flush_saves();
     bk_run = set;
@@ -199,49 +193,30 @@ FR_COLD static void bk_cmd_list(uint32_t arg_len)
     buf[w++] = 0u;                   /* rc = 0 */
     buf[w++] = (uint8_t)BK_NOBJ;     /* count = 13 */
     for (i = 0; i < BK_NOBJ; i++) {
-        bk_obj_meta(BK_IDS[i], &bk_sz[i], &bk_crc[i]);
+        bk_obj_meta(BK_IDS[i], &bk.sz[i], &bk.crc[i]);
         buf[w++] = BK_IDS[i];
-        bk_u32(buf + w, bk_sz[i]); w += 5u;
-        bk_u32(buf + w, bk_crc[i]); w += 5u;
+        bk_u32(buf + w, bk.sz[i]); w += 5u;
+        bk_u32(buf + w, bk.crc[i]); w += 5u;
     }
-    bk_listed = 1u;
+    bk.listed = 1u;
     bk_send_frame(buf, w);
-}
-
-FR_COLD static void bk_get_err(uint8_t id, uint8_t rc, uint32_t off)
-{
-    uint8_t buf[12];
-    buf[0] = 0x42u;
-    buf[1] = id;
-    buf[2] = rc;
-    bk_u32(buf + 3, off);
-    buf[8] = 0u;
-    buf[9] = 0u;
-    bk_send_frame(buf, 10u);
 }
 
 FR_COLD static void bk_cmd_get(const uint8_t *args, uint32_t arg_len)
 {
-    uint32_t off = 0, cnt, cur_sz, cur_crc, pw, i;
-    uint8_t id, raw[256], buf[320];
+    uint32_t off = 0, cnt = 0, cur_sz, cur_crc, pw, i;
+    uint8_t id = 127u, rc = 1u, raw[256], buf[320];
     int idx;
-    if (arg_len == 0u) { bk_get_err(127u, 1u, 0u); return; }
+    if (arg_len == 0u) goto err;
     id = args[0];
-    if (!bk_listed) { bk_get_err(id, 5u, 0u); return; }
-    if (seq_play) { bk_get_err(id, 3u, 0u); return; }
-    if (arg_len != 8u || bk_r32(args + 1, &off) < 0) { bk_get_err(id, 1u, 0u); return; }
+    if (!bk.listed) { rc = 5u; goto err; }
+    if (seq_play) { rc = 3u; goto err; }
+    if (arg_len != 8u || bk_r32(args + 1, &off) < 0) goto err;
     cnt = (uint32_t)args[6] | ((uint32_t)args[7] << 7);
     idx = bk_find_idx(id);
-    if (idx < 0 || bk_sz[idx] == 0u || cnt == 0u || cnt > 256u || off > bk_sz[idx] || cnt > bk_sz[idx] - off) {
-        bk_get_err(id, 1u, off);
-        return;
-    }
+    if (idx < 0 || bk.sz[idx] == 0u || cnt == 0u || cnt > 256u || off > bk.sz[idx] || cnt > bk.sz[idx] - off) goto err;
     bk_obj_meta(id, &cur_sz, &cur_crc);
-    if (cur_sz != bk_sz[idx] || cur_crc != bk_crc[idx]) {
-        bk_listed = 0u;
-        bk_get_err(id, 5u, off);
-        return;
-    }
+    if (cur_sz != bk.sz[idx] || cur_crc != bk.crc[idx]) { bk.listed = 0u; rc = 5u; goto err; }
     if (id == 0u) {
         memcpy(raw, (const uint8_t *)&bk_run + off, cnt);
     } else if (id == 1u) {
@@ -266,6 +241,15 @@ FR_COLD static void bk_cmd_get(const uint8_t *args, uint32_t arg_len)
     buf[9] = (uint8_t)(cnt >> 7);
     pw = bk_pack7(raw, cnt, buf + 10);
     bk_send_frame(buf, 10u + pw);
+    return;
+err:
+    buf[0] = 0x42u;
+    buf[1] = id;
+    buf[2] = rc;
+    bk_u32(buf + 3, off);
+    buf[8] = 0u;
+    buf[9] = 0u;
+    bk_send_frame(buf, 10u);
 }
 
 FR_COLD static void bk_put_reply(uint8_t op, uint8_t id, uint8_t rc)
@@ -280,7 +264,6 @@ FR_COLD static void bk_put_reply(uint8_t op, uint8_t id, uint8_t rc)
 
 FR_COLD static void bk_apply_settings(const settings_t *s)
 {
-    uint32_t i;
     set = *s;
     params_sanitize();
     kv_apply();
@@ -293,10 +276,14 @@ FR_COLD static void bk_apply_settings(const settings_t *s)
     if (set.leds > 4u) set.leds = 0;
     if (set.play_off > 1u) set.play_off = 0;
     usb_pre_master = set.usb_fixed;
+    usb_in_apply();
     uart_midi_on = !set.trs_off;
+#if BOARD_SMK37
+    smo_on(uart_midi_on);
+#endif
     dim_apply();
     tempo_set10(set.bpm10);
-    for (i = 0; i < P_COUNT; i++) param_apply(i);
+    params_apply_all();
     fx_pend_flush();
     rev_relatch();
     tempo_sync_publish();
@@ -312,59 +299,50 @@ FR_COLD static int bk_settings_valid(const uint8_t *raw)
 
 FR_COLD static void bk_cmd_put(const uint8_t *args, uint32_t arg_len)
 {
-    uint8_t op, id;
-    if (bk_put_id != 0xFFu && (uint32_t)(fm1_ms - bk_put_t) > 15000u)
-        bk_put_id = 0xFFu;
-    if (arg_len < 1u) { bk_put_reply(127u, 127u, 1u); return; }
+    uint8_t op = 127u, id = 127u, rc = 1u;
+    if (bk.put_id && (uint32_t)(fm1_ms - bk.put_t) > 15000u)
+        bk.put_id = 0;
+    if (arg_len < 1u) goto done;
     op = args[0];
-    if (arg_len < 2u) { bk_put_reply(op, 127u, 1u); return; }
+    if (arg_len < 2u) goto done;
     id = args[1];
 
     if (op == 0u) {
         uint32_t sz = 0, crc = 0;
         int ok = 0;
-        bk_listed = 0u;
-        bk_put_id = 0xFFu;
-        if (arg_len != 12u || bk_r32(args + 2, &sz) < 0 || bk_r32(args + 7, &crc) < 0) {
-            bk_put_reply(op, id, 1u);
-            return;
-        }
-        if (id == 0u || id == 1u) ok = (sz == (uint32_t)sizeof(settings_t));
-        else if (id == 2u) ok = (sz == 0u) || (sz >= (uint32_t)sizeof(sq_hdr_t) + (uint32_t)sizeof(sq_ev_t) &&
-                                               sz <= (uint32_t)sizeof(sq_hdr_t) + SQ_MAXEV * (uint32_t)sizeof(sq_ev_t) &&
-                                               ((sz - (uint32_t)sizeof(sq_hdr_t)) % (uint32_t)sizeof(sq_ev_t)) == 0u);
-        else if (id == 6u) ok = (sz == 0u || sz == (uint32_t)sizeof pr_user);
-        else if (id == 3u || id == 4u || id == 5u || id == 7u || id == 8u || id == 9u) ok = (sz == 0u);
-        if (!ok || (sz == 0u && crc != 0u)) {
-            bk_put_reply(op, id, 1u);
-            return;
-        }
+        bk.listed = 0u;
+        bk.put_id = 0;
+        if (arg_len != 12u || bk_r32(args + 2, &sz) < 0 || bk_r32(args + 7, &crc) < 0) goto done;
+        if (id <= 1u) ok = (sz == (uint32_t)sizeof(settings_t));
+        else if (id == 2u) ok = !sz || (sz >= (uint32_t)sizeof(sq_hdr_t) + (uint32_t)sizeof(sq_ev_t) &&
+                                        sz <= (uint32_t)sizeof(sq_hdr_t) + SQ_MAXEV * (uint32_t)sizeof(sq_ev_t) &&
+                                        ((sz - (uint32_t)sizeof(sq_hdr_t)) % (uint32_t)sizeof(sq_ev_t)) == 0u);
+        else if (id == 6u) ok = (!sz || sz == (uint32_t)sizeof pr_user);
+        else if (id < 10u) ok = !sz;
+        if (!ok || (sz == 0u && crc != 0u)) goto done;
         bk_stop_transport();
         bk_flush_saves();
         if (id == 2u) { sq_n = 0u; sq_dirty = 0u; }
-        bk_put_id = id;
-        bk_put_sz = sz;
-        bk_put_crc = crc;
-        bk_put_pos = 0u;
-        bk_put_t = fm1_ms;
-        bk_put_reply(op, id, 0u);
-        return;
+        bk.put_id = (uint8_t)(id + 1u);
+        bk.put_sz = sz;
+        bk.put_crc = crc;
+        bk.put_pos = 0u;
+        bk.put_t = fm1_ms;
+        rc = 0u;
+        goto done;
     }
 
     if (op == 1u) {
         uint32_t off = 0, rem, max_chunk, i;
         uint8_t tmp[256];
         int32_t got;
-        if (bk_put_id != id) { bk_put_reply(op, id, 5u); return; }
-        if (seq_play) { bk_put_reply(op, id, 3u); return; }
-        if (arg_len < 9u || bk_r32(args + 2, &off) < 0 || off != bk_put_pos || bk_put_pos >= bk_put_sz) {
-            bk_put_reply(op, id, 1u);
-            return;
-        }
-        rem = bk_put_sz - bk_put_pos;
+        if (bk.put_id != (uint8_t)(id + 1u)) { rc = 5u; goto done; }
+        if (seq_play) { rc = 3u; goto done; }
+        if (arg_len < 9u || bk_r32(args + 2, &off) < 0 || off != bk.put_pos || bk.put_pos >= bk.put_sz) goto done;
+        rem = bk.put_sz - bk.put_pos;
         max_chunk = rem < 256u ? rem : 256u;
         got = bk_unpack7(args + 7, arg_len - 7u, tmp, max_chunk);
-        if (got <= 0) { bk_put_reply(op, id, 1u); return; }
+        if (got <= 0) goto done;
         if (id == 0u || id == 1u || id == 6u) {
             memcpy(st_rec + off, tmp, (uint32_t)got);
         } else if (id == 2u) {
@@ -376,85 +354,67 @@ FR_COLD static void bk_cmd_put(const uint8_t *args, uint32_t arg_len)
                 else ep[p - (uint32_t)sizeof bk_sq_h] = tmp[i];
             }
         }
-        bk_put_pos += (uint32_t)got;
-        bk_put_t = fm1_ms;
-        bk_put_reply(op, id, 0u);
-        return;
+        bk.put_pos += (uint32_t)got;
+        bk.put_t = fm1_ms;
+        rc = 0u;
+        goto done;
     }
 
     if (op == 2u) {
         uint32_t crc = 0u, i;
-        if (arg_len != 2u) { bk_put_reply(op, id, 1u); return; }
-        if (bk_put_id != id) { bk_put_reply(op, id, 5u); return; }
-        if (seq_play) { bk_put_reply(op, id, 3u); return; }
-        bk_put_id = 0xFFu;
-        if (bk_put_pos != bk_put_sz) {
+        if (arg_len != 2u) goto done;
+        if (bk.put_id != (uint8_t)(id + 1u)) { rc = 5u; goto done; }
+        if (seq_play) { rc = 3u; goto done; }
+        bk.put_id = 0;
+        if (bk.put_pos != bk.put_sz) {
             if (id == 2u) sq_n = 0u;
-            bk_put_reply(op, id, 2u);
-            return;
+            rc = 2u; goto done;
         }
-        if (bk_put_sz > 0u) {
+        if (bk.put_sz > 0u) {
             if (id == 2u) {
                 uint32_t c = 0xFFFFFFFFu;
                 c = bk_crc_add(c, (const uint8_t *)&bk_sq_h, (uint32_t)sizeof bk_sq_h);
-                c = bk_crc_add(c, (const uint8_t *)sq_ev, bk_put_sz - (uint32_t)sizeof bk_sq_h);
+                c = bk_crc_add(c, (const uint8_t *)sq_ev, bk.put_sz - (uint32_t)sizeof bk_sq_h);
                 crc = ~c;
             } else {
-                crc = crc32(st_rec, bk_put_sz);
+                crc = crc32(st_rec, bk.put_sz);
             }
         }
-        if (crc != bk_put_crc) {
+        if (crc != bk.put_crc) {
             if (id == 2u) sq_n = 0u;
-            bk_put_reply(op, id, 2u);
-            return;
+            rc = 2u; goto done;
         }
-        if (id == 0u) {
-            if (!bk_settings_valid(st_rec)) { bk_put_reply(op, id, 2u); return; }
-            bk_apply_settings((const settings_t *)st_rec);
-            bk_put_reply(op, id, 0u);
-            return;
-        }
-        if (id == 1u) {
+        if (id == 0u || id == 1u) {
             settings_t tmp_s;
-            if (!bk_settings_valid(st_rec)) { bk_put_reply(op, id, 2u); return; }
+            if (!bk_settings_valid(st_rec)) { rc = 2u; goto done; }
             memcpy(&tmp_s, st_rec, sizeof tmp_s);
             bk_apply_settings(&tmp_s);
-            snd_base_take();
-            bpm_hand = set.bpm10;
-            settings_record(&set_saved);
-            set_pend = set_saved;
-            set_pend_new = 0u;
-            set_dirty = 0u;
-            if (flash_ok && settings_save(&set_saved, (uint32_t)sizeof set_saved) != 0) {
-                bk_put_reply(op, id, 4u);
-                return;
+            if (id == 1u) {
+                snd_base_take();
+                bpm_hand = set.bpm10;
+                settings_record(&set_saved);
+                set_pend = set_saved;
+                set_pend_new = 0u;
+                set_dirty = 0u;
+                if (flash_ok && settings_save(&set_saved, (uint32_t)sizeof set_saved) != 0) { rc = 4u; goto done; }
             }
-            bk_put_reply(op, id, 0u);
-            return;
+            rc = 0u;
+            goto done;
         }
         if (id == 2u) {
-            if (bk_put_sz == 0u) {
+            if (bk.put_sz == 0u) {
                 sq_n = 0u; sq_take = 0u; sq_dirty = 0u;
-                if (flash_ok && seq_save_now() != 0) { bk_put_reply(op, id, 4u); return; }
-                ui_mark(E_TITLE | E_CARDS);
-                bk_put_reply(op, id, 0u);
-                return;
-            }
-            {
-                uint32_t ne = (bk_put_sz - (uint32_t)sizeof(sq_hdr_t)) / (uint32_t)sizeof(sq_ev_t);
+            } else {
+                uint32_t ne = (bk.put_sz - (uint32_t)sizeof(sq_hdr_t)) / (uint32_t)sizeof(sq_ev_t);
                 if (bk_sq_h.magic != SQ_MAGIC || bk_sq_h.n != ne || ne > SQ_MAXEV ||
                     bk_sq_h.crc != crc32((const uint8_t *)sq_ev, ne * (uint32_t)sizeof(sq_ev_t))) {
-                    sq_n = 0u;
-                    bk_put_reply(op, id, 2u);
-                    return;
+                    sq_n = 0u; rc = 2u; goto done;
                 }
                 for (i = 0; i < ne; i++) {
                     const sq_ev_t *e = &sq_ev[i];
                     if (e->note >= 128u || e->vel > 127u || e->tick >= BK_SQ_MAX_LOOP ||
                         e->len == 0u || e->len > BK_SQ_MAX_LOOP) {
-                        sq_n = 0u;
-                        bk_put_reply(op, id, 2u);
-                        return;
+                        sq_n = 0u; rc = 2u; goto done;
                     }
                 }
                 sq_n = ne;
@@ -462,52 +422,47 @@ FR_COLD static void bk_cmd_put(const uint8_t *args, uint32_t arg_len)
                 for (i = 0; i < sq_n; i++)
                     if (sq_ev[i].take > sq_take) sq_take = sq_ev[i].take;
                 sq_dirty = 0u;
-                if (flash_ok && seq_save_now() != 0) { bk_put_reply(op, id, 4u); return; }
-                ui_mark(E_TITLE | E_CARDS);
-                bk_put_reply(op, id, 0u);
-                return;
             }
+            if (flash_ok && seq_save_now() != 0) { rc = 4u; goto done; }
+            ui_mark(E_TITLE | E_CARDS);
+            rc = 0u;
+            goto done;
         }
         if (id == 6u) {
-            if (bk_put_sz == 0u) {
+            if (bk.put_sz == 0u) {
                 memset(pr_user, 0, sizeof pr_user);
             } else {
                 const preset_t *ps = (const preset_t *)st_rec;
                 uint32_t j;
                 for (i = 0; i < PR_NU; i++) {
                     if (!ps[i].used) continue;
-                    if (ps[i].used != 1u || ps[i].ver < 1u || ps[i].ver > 3u || ps[i].np > P_SLOTS) {
-                        bk_put_reply(op, id, 2u);
-                        return;
-                    }
+                    if (ps[i].used != 1u || ps[i].ver < 1u || ps[i].ver > 3u || ps[i].np > P_SLOTS) { rc = 2u; goto done; }
                     for (j = 0; j < 12u && ps[i].name[j]; j++) {
                         uint8_t ch = (uint8_t)ps[i].name[j];
-                        if (ch < 32u || ch >= 127u) { bk_put_reply(op, id, 2u); return; }
+                        if (ch < 32u || ch >= 127u) { rc = 2u; goto done; }
                     }
                 }
                 memcpy(pr_user, st_rec, sizeof pr_user);
             }
-            if (flash_ok && presets_save_bank() != 0) { bk_put_reply(op, id, 4u); return; }
+            if (flash_ok && presets_save_bank() != 0) { rc = 4u; goto done; }
             ui_mark(E_HEADER);
-            bk_put_reply(op, id, 0u);
-            return;
         }
-        bk_put_reply(op, id, 0u);
-        return;
+        rc = 0u;
+        goto done;
     }
 
     if (op == 3u) {
-        if (arg_len != 2u) { bk_put_reply(op, id, 1u); return; }
-        if (bk_put_id == id && id == 2u) { sq_n = 0u; sq_dirty = 0u; }
-        bk_put_id = 0xFFu;
-        bk_put_reply(op, id, 0u);
-        return;
+        if (arg_len != 2u) goto done;
+        if (bk.put_id == (uint8_t)(id + 1u) && id == 2u) { sq_n = 0u; sq_dirty = 0u; }
+        bk.put_id = 0;
+        rc = 0u;
     }
 
-    bk_put_reply(op, id, 1u);
+done:
+    bk_put_reply(op, id, rc);
 }
 
-FR_COLD static void bk_sysex(uint8_t cmd, const uint8_t *args, uint32_t arg_len)
+FR_COLD static __attribute__((noinline)) void bk_sysex(uint8_t cmd, const uint8_t *args, uint32_t arg_len)
 {
     if (cmd == 0x01u) bk_cmd_info(arg_len);
     else if (cmd == 0x41u) bk_cmd_list(arg_len);

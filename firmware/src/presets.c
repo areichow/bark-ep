@@ -480,6 +480,7 @@ FR_COLD static void preset_load(uint32_t idx)
     uint8_t p[P_COUNT];
     uint32_t i;
     if (preset_values(idx, p)) return;
+    if (!PV(P_LEVEL)) p[P_LEVEL] = 0u;                  /* sticky MUTE across preset loads (muted MIDI controller mode) */
     pr_cand = 255;                                      /* (a browse still pending would load over this one: a PC) */
     for (i = 0; i < P_COUNT; i++) UV(i) = PV(i);
     set.undo_valid = 1;

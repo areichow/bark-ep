@@ -43,7 +43,7 @@
 3000 midi 0xB0 84 0
 3300 midi 0xB0 84 127
 3300 midi 0xB0 82 0
-3400 midi 0xB0 110 0
+3400 midi 0xB0 110 40
 3600 midi 0xB0 64 0
 3600 midi 0x80 28 0
 3600 midi 0x80 31 0

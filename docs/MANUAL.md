@@ -761,13 +761,14 @@ DRIVE, FILTER, DELAY and REVERB.
 
 ### SETUP
 
-![SETUP](manual/img/setup.png?v=9eca32ee)
+![SETUP](manual/img/setup.png?v=b2d2420e)
 
 | Knob | Card | What it does |
 | --- | --- | --- |
 | K1 | **DLY TONE** | The delay's echo colour |
-| K2 | **LEVEL** | This preset's volume, −12 to +11.8 dB, saved with the preset |
+| K2 | **LEVEL** | This preset's volume, **MUTE** at 0 or −35 to +11.8 dB, saved with the preset (**MUTE** stays sticky across preset loads so you can use the keyboard as a muted MIDI controller) |
 | K3 | **USB VOL** | **KNOB**: the USB audio follows the MASTER knob, as the headphones do. **FIXED**: the USB audio always comes at full level, whatever the knob (and headphones plugged in) do; the headphone jack still follows MASTER |
+| K4 | **USB IN** | Incoming USB audio playback from the computer to the 3.5 mm jack: **OFF** at 0, or −35 to +11.8 dB (default **+0.0 dB**), mixed after the outgoing USB recording tap so computer playback is never looped back |
 
 The bottom line shows the name and the version installed, the battery's reading (BAT, the raw value the battery
 segments are worked out from), and how busy the audio engine is (its time per block, in µs; useful in a bug

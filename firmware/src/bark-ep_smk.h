@@ -462,6 +462,7 @@ FR_COLD static int smk_host_state(const char *key, char *v, unsigned n)
     else if (!strcmp(key, "btnleds")) snprintf(v, n, "%X", smk_btn_leds);
     else if (!strcmp(key, "master")) snprintf(v, n, "%d", smk_master);
     else if (!strcmp(key, "mastq")) snprintf(v, n, "%d", host_enc[ENC_MASTER]);   /* K1's detents left for MASTER */
+    else if (!strcmp(key, "trsout")) snprintf(v, n, "%u", host_trs_out_n);        /* TRS MIDI Out bytes sent */
     else if (sscanf(key, "vel.%u", &a) == 1 && a < 128u) snprintf(v, n, "%u", smk_vel(a));   /* the curve at a */
     else return 1;
     return 0;

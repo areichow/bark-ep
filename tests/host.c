@@ -97,6 +97,16 @@ static uint32_t fm1_input_note_edges(void) { return 0; }   /* (the script sets f
 static int32_t fm1_enc_take(uint32_t e) { int32_t d = e < 8u ? host_enc[e] : 0; if (e < 8u) host_enc[e] = 0; return d; }
 static void fm1_led_key(uint32_t id, int on) { if (id < 64u) host_led[id] = (uint8_t)(on != 0); }
 static volatile uint8_t usb_pre_master;          /* platform.c: USB audio before MASTER (no USB here) */
+static volatile int32_t usb_in_q12 = 4096;       /* platform.c: USB IN playback gain */
+#if BOARD_SMK37
+static uint32_t host_trs_out_n;
+static uint8_t host_trs_out_last[16];
+static uint32_t host_smo_done(void) { return 1u; }
+static void host_smo_put(uint32_t b) { host_trs_out_last[host_trs_out_n & 15u] = (uint8_t)b; host_trs_out_n++; }
+#define SMO_TX_DONE() host_smo_done()
+#define SMO_TX_PUT(b) host_smo_put(b)
+#include "smk_midi_out.h"
+#endif
 #if !BOARD_SMK37
 static volatile uint8_t uart_midi_on = 1;        /* midi_uart.c: the TRS input ("T trs ...": dropped while 0) */
 static uint8_t fm1_led_duty[2] = {16u, 16u};   /* hal/fm1_input.h: the lit duty of the keys and the buttons, /16 (DISPLAY BRIGHTNESS) */
@@ -280,7 +290,14 @@ static int midi_get(uint8_t *st, uint8_t *d1, uint8_t *d2)   /* 1 (USB) or 2 (TR
     mq_r++;
     return src;
 }
-static void midi_send(uint32_t st, uint32_t d1, uint32_t d2) { printf("%6u ms  MIDI out %02X %u %u\n", fm1_ms, st, d1, d2); }
+static void midi_send(uint32_t st, uint32_t d1, uint32_t d2)
+{
+#if BOARD_SMK37
+    uint32_t cin = st >= 0xF8u ? 15u : (st >> 4) & 0x0Fu;
+    smo_put(cin | (st & 0xFFu) << 8 | (d1 & 0xFFu) << 16 | (d2 & 0xFFu) << 24);
+#endif
+    printf("%6u ms  MIDI out %02X %u %u\n", fm1_ms, st, d1, d2);
+}
 static int ota_wire_send(const uint8_t *p, uint32_t n)
 {
     uint32_t i;
@@ -542,6 +559,7 @@ static void host_ms(void)
     fm1_ms++;
 #if BOARD_SMK37
     fm1_in.frames++;                            /* (the SMK scans ~625 frames a second; enough for "settled") */
+    { uint32_t tk; for (tk = 0; tk < 10u; tk++) smo_tick(); }
 #endif
     while (step < script_n && script[step].t + host_t0 <= fm1_ms) {
         const host_ev_t *e = &script[step];

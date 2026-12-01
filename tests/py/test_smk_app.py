@@ -118,10 +118,10 @@ def test_bend_half_way():
 
 
 def test_hidden_cards_and_words():
-    """the SMK: no TRS IN (MIDI K2), no LEDS (DISPLAY K3), the hints in its printed names; the FM-1: as ever"""
+    """the SMK: TRS OUT on MIDI K2, no LEDS (DISPLAY K3), the hints in its printed names; the FM-1: as ever"""
     b = smk_build()
     s = run("smk-cards", ["300 dump"], 400, binary=b).state(300)
-    assert s["label.18.1"] == "" and s["label.21.2"] == "" and s["card.18.1"] == "" and s["card.21.2"] == ""
+    assert s["label.18.1"] == "TRS OUT" and s["card.18.1"] == "ON" and s["label.21.2"] == "" and s["card.21.2"] == ""
     f = run("fm1-cards", ["300 dump"], 400, binary=build()).state(300)
     assert f["label.18.1"] == "TRS IN" and f["label.21.2"] == "LEDS" and f["card.18.1"] == "ON"
 
@@ -153,3 +153,39 @@ def test_chord_and_para_buttons():
     src = open(os.path.join(ROOT, "firmware", "src", "ui.c")).read()
     tab = dict(re.findall(r'\{"([^"]*)", "([^"]*)"\}', re.search(r"UI_SMK_TEXT\[\]\[2\] = \{(.*?)\n\};", src, re.S).group(1)))
     assert tab["EDIT: CHORDS ON / OFF"].startswith("CHORD:") and tab["ENV BUTTON: ON / OFF"].startswith("PARA:")
+
+
+def test_smk_trs_midi_out():
+    """SMK-37 TRS MIDI Out: sends bytes when TRS OUT is ON, stops when MIDI K2 is turned OFF (USB MIDI Out stays on)"""
+    b = smk_build()
+    lines = [
+        "200 keys 0x80", "260 keys 0", "320 dump",
+        "400 btn 7", "430 btn 7", "460 btn 7",    # GLO x3 -> TEMPO -> SETUP -> MIDI
+        "500 turn 3 -1", "540 dump",              # K2 (FM-1 enc 3): TRS OUT -> OFF
+        "600 keys 0x80", "660 keys 0", "720 dump",
+    ]
+    r = run("smk-trs-out", lines, 800, binary=b)
+    s1, s2, s3 = r.state(320), r.state(540), r.state(720)
+    assert int(s1["trsout"]) >= 6, s1["trsout"]
+    assert s2["page"] == "MIDI" and s2["card1"] == "OFF"
+    assert int(s3["trsout"]) == int(s2["trsout"]), (s2["trsout"], s3["trsout"])
+    assert len([m for m in r.midi_out if m[1] == 0x90]) == 2
+
+
+def test_setup_usb_in_and_reboot(tmp_path):
+    """SETUP K4 (USB IN): defaults to +0.0 dB, turns to OFF at 0 and +11.8 at 127, and persists across a reboot"""
+    b = smk_build()
+    fl = str(tmp_path / "usb_in.flash")
+    lines = [
+        "100 btn 7", "130 btn 7", "160 dump",     # GLO x2 -> SETUP
+        "200 turn 5 -64", "240 dump",             # K4 -> 0 (OFF)
+        "280 turn 5 127", "320 dump",             # K4 -> 127 (+11.8)
+        "360 turn 5 -20", "400 dump",             # K4 -> 107
+    ]
+    r1 = run("smk-usbin-1", lines, 3500, binary=b, env={"FRODHES_FLASH": fl})
+    assert r1.state(160)["label3"] == "USB IN" and r1.state(160)["card3"] == "+0.0"
+    assert r1.state(240)["card3"] == "OFF"
+    assert r1.state(320)["card3"] == "+12"
+    want = r1.state(400)["card3"]
+    r2 = run("smk-usbin-2", ["200 dump"], 300, binary=b, env={"FRODHES_FLASH": fl})
+    assert r2.state(200)["card.17.3"] == want

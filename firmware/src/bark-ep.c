@@ -247,7 +247,6 @@ FR_COLD static int host_fl_check(const char *what, uint32_t at, uint32_t n) { (v
  * shows no TRS IN card); DISPLAY BRIGHTNESS as the FM-1's lit duties /16, [0] the keys' (the SMK: the pads' colours,
  * bark-ep_smk.h smk_leds), [1] the buttons'; fm1_led_build sets the button LEDs' brightness in the HAL (smk_led_dark:
  * the multiplexed LEDs can be lit fully, half or a quarter of the time without a visible flicker) */
-static volatile uint8_t uart_midi_on;           /* (stored by the MIDI page's code, nothing reads it) */
 static uint8_t fm1_led_duty[2] = {16u, 16u};
 FR_COLD static void fm1_led_group_ids(uint32_t id0, uint32_t id1) { (void)id0; (void)id1; }   /* (no key LEDs) */
 FR_COLD static void fm1_led_build(void) { smk_led_dark = fm1_led_duty[1] >= 10u ? 0u : fm1_led_duty[1] >= 5u ? 2u : 6u; }
@@ -1700,7 +1699,11 @@ FR_COLD static void app_main(void)
     if (set.leds > 4u) set.leds = 0;                /* (ui.c LEDS_N: 0 ROOTS 1 OFF 2 PLAYED 3 ALL 4 SCALE) */
     if (set.play_off > 1u) set.play_off = 0;        /* (DISPLAY PLAY LED: 0 BEAT 1 OFF) */
     usb_pre_master = set.usb_fixed;
+    usb_in_apply();
     uart_midi_on = !set.trs_off;
+#if BOARD_SMK37
+    smo_on(uart_midi_on);
+#endif
     fm1_led_group_ids(KEY_LED(0), KEY_LED(26));     /* BRIGHTNESS: the keys' LEDs are their own group */
     dim_apply();                                    /* the palette and the LEDs at BRIGHTNESS (set.color is Dinghy's, unused) */
     params_apply_all();
@@ -2143,7 +2146,7 @@ FR_COLD static void host_dump(void)
 #if BOARD_SMK37
     {                                                   /* the SMK-37's own (bark-ep_smk.h smk_host_state) */
         static const char *const S[] = {"bend", "wbend", "modw", "fbank", "fader.0", "fader.1", "fader.2", "fader.3",
-                                        "smksus", "pedal", "ext", "leddark", "panel", "btnleds", "mastq"};
+                                        "smksus", "pedal", "ext", "leddark", "panel", "btnleds", "mastq", "trsout"};
         for (i = 0; i < sizeof S / sizeof S[0]; i++) { host_state(S[i], v, sizeof v); printf("@ %u %s %s\n", fm1_ms, S[i], v); }
     }
 #endif

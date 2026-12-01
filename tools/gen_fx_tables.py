@@ -268,8 +268,10 @@ def main():
                 return ra + (rb - ra) * (v - a) / (b - a)
         return DRV_RISE[-1][1]
     out.append(arr("FX_DRV_LVL", "uint16_t", [int(round(32767 * 10 ** ((-0.0896 * v - (drv_rise(v) if v > 16 else 0.0)) / 20))) for v in range(128)], 12))   # (<= 16: as before)
-    # LEVEL (the preset's volume trim): Q12 gain, 64 = 0 dB, 0.1875 dB a step
-    out.append(arr("FX_LVL", "uint16_t", [int(round(4096 * 10 ** ((v - 64) * 0.1875 / 20))) for v in range(128)], 12))
+    # LEVEL (the preset's volume trim) and USB IN: Q12 gain, 0 = MUTE/OFF (0), 1..63 = -35.4 .. -0.6 dB (0.5625 dB/step),
+    # 64..127 = 0.0 .. +11.8 dB (0.1875 dB/step, 64 = 4096)
+    out.append(arr("FX_LVL", "uint16_t",
+                   [0] + [int(round(4096 * 10 ** ((v - 64) * (0.1875 if v >= 64 else 0.5625) / 20))) for v in range(1, 128)], 12))
     # FILTER (a TPT state-variable filter, fx.c fx_filter): cutoff 30 Hz .. 16 kHz over 256 log steps
     fl = lambda i: 30 * (16000 / 30) ** (min(i, 256) / 256)
     out.append(arr("FX_FL_G", "uint32_t", [int(round(math.tan(math.pi * fl(i) / FS) * 2 ** 24)) for i in range(258)], 8))

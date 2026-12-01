@@ -120,6 +120,9 @@ static volatile uint32_t fm1_ms;                /* milliseconds since power-on (
 #ifndef FELUCCA_UAC
 #define FELUCCA_UAC 1                           /* USB audio to the computer (0: MIDI only, as zp12) */
 #endif
+#ifndef FELUCCA_UAC_OUT
+#define FELUCCA_UAC_OUT FELUCCA_UAC             /* computer playback -> 3.5 mm jack (EP3 OUT, 44.1 kHz adaptive) */
+#endif
 #ifndef FELUCCA_UAC_PHASE
 #define FELUCCA_UAC_PHASE 1                     /* Frodhes 0.9.9: the EP4 poll follows the host's IN token (usb.c
                                                  * uac_tick; 0: the 2 kHz poll at a fixed phase, as before) */
@@ -141,6 +144,10 @@ static volatile uint32_t fm1_ms;                /* milliseconds since power-on (
 #error "BOARD_SMK37: no UART MIDI IN (RX on PH8, a key-matrix row on the SMK)"
 #endif
 #define MIDI_RX_STAMP() fm1_ms                  /* (Frodhes: usb.c / midi_uart.c stamp the MIDI clock's arrival) */
+#if BOARD_SMK37
+#include "smk_uart_tx.h"
+#include "smk_midi_out.h"
+#endif
 #include "usb.c"
 #if FELUCCA_UART
 #include "midi_uart.c"                          /* (sloopDX's, after Felucca Salt: the ring read by content; cable 1) */
@@ -408,6 +415,9 @@ void fm1_timer5_irq(void)
     uint32_t t0 = fm1_ticks(), usb_due = sub == 0u;
     fm1_timer5_ack();
     fm1_input_tick();
+#if BOARD_SMK37
+    smo_tick();
+#endif
 #if FELUCCA_UAC_PHASE
     {   /* (usb.c uac_tick: the ticks since the last one; an interrupts-off stretch folds several into this one) */
         uint32_t dt = t0 - last, n = 1;
@@ -444,12 +454,21 @@ void fm1_timer5_irq(void)
     return;
 #endif
 #if FELUCCA_UAC_PHASE
-    if (in_audio)
+    if (in_audio) {
+#if FELUCCA_UAC_OUT
+        if (usb_due)
+            uac_out_nested();
+#endif
         return;                                 /* (EP4: uac_tick above, every tick) */
+    }
 #else
     if (in_audio) {
-        if (usb_due)
+        if (usb_due) {
             UAC_ONLY(uac_service());
+#if FELUCCA_UAC_OUT
+            uac_out_nested();
+#endif
+        }
         return;
     }
 #endif
@@ -492,6 +511,7 @@ static int32_t tap_q[64] __attribute__((section(".bss.tap_q")));   /* Frodhes: 3
 #define TAIL_KEEP(q) ((void)0)
 #endif
 static volatile uint8_t usb_pre_master;        /* the app: 1 = the USB audio does not follow the MASTER knob */
+static volatile int32_t usb_in_q12 = 4096;     /* the app: USB IN playback gain (Q12, FX_LVL; 0 = OFF) */
 static void app_audio(int32_t *out, uint32_t n);
 static void app_main(void);
 
@@ -554,6 +574,61 @@ static __attribute__((noinline)) void master_ramp(int32_t *o, int32_t m)
     }
     master_prev = m;
 }
+#if FELUCCA_UAC_OUT
+static __attribute__((noinline)) void usb_play_mix(int32_t *o, uint32_t n, int32_t m, int32_t in_q12)
+{
+    uint32_t step, i, frac;
+    int32_t adj, ug, cl, cr, nl, nr;
+    if (pb.flush || !pb.alt || in_q12 <= 0) {
+        pb.r = pb.w;
+        pb.play = 0;
+        pb.frac = 0;
+        pb.flush = 0;
+        return;
+    }
+    if (!pb.play) {
+        uint32_t w0, w1;
+        if (pb.w - pb.r < PB_PRIME) return;
+        w0 = pb_ring[pb.r++ & (PB_N - 1u)];
+        pb.cur_l = (int16_t)w0; pb.cur_r = (int16_t)(w0 >> 16);
+        w1 = pb_ring[pb.r++ & (PB_N - 1u)];
+        pb.nxt_l = (int16_t)w1; pb.nxt_r = (int16_t)(w1 >> 16);
+        pb.frac = 0;
+        pb.play = 1;
+    }
+    adj = ((int32_t)(pb.w - pb.r) - (int32_t)PB_TARGET) * PB_K;
+    if (adj > PB_STEP_MAX) adj = PB_STEP_MAX;
+    if (adj < -PB_STEP_MAX) adj = -PB_STEP_MAX;
+    step = (uint32_t)(65536 + adj);
+    ug = (m * in_q12) >> 12;
+    cl = pb.cur_l; cr = pb.cur_r; nl = pb.nxt_l; nr = pb.nxt_r; frac = pb.frac;
+    for (i = 0; i < n; i++, o += 2) {
+        int32_t f = (int32_t)(frac >> 1);
+        int32_t l = cl + (((nl - cl) * f) >> 15);
+        int32_t r = cr + (((nr - cr) * f) >> 15);
+        int32_t xl = o[0] + ((l * ug) >> MASTER_JACK_SH);
+        int32_t xr = o[1] + ((r * ug) >> MASTER_JACK_SH);
+        o[0] = TAIL_JACK(xl);
+        o[1] = TAIL_JACK(xr);
+        frac += step;
+        while (frac >= 65536u) {
+            frac -= 65536u;
+            if (pb.w != pb.r) {
+                uint32_t w = pb_ring[pb.r++ & (PB_N - 1u)];
+                cl = nl; cr = nr;
+                nl = (int16_t)w; nr = (int16_t)(w >> 16);
+            } else {
+                pb.play = 0;
+                pb.frac = 0;
+                return;
+            }
+        }
+    }
+    pb.cur_l = (int16_t)cl; pb.cur_r = (int16_t)cr;
+    pb.nxt_l = (int16_t)nl; pb.nxt_r = (int16_t)nr;
+    pb.frac = frac;
+}
+#endif
 #undef TAIL_PRE
 #ifndef APP_TAIL_EARLY
 #define APP_TAIL_EARLY 0
@@ -695,6 +770,9 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) 
 #undef TAIL_PRE
 #if APP_TAIL_EARLY
     tail_done:
+#endif
+#if FELUCCA_UAC_OUT
+        usb_play_mix(o, HALF_FRAMES, master_q12, usb_in_q12);
 #endif
         fm1_audio_ack_half();
         isr_stats(t0, t1, fill);
@@ -867,6 +945,9 @@ void fm1_cstart(void)
     usb_start();
 #if FELUCCA_UART
     uart_midi_init();                           /* before TIMER5: PORTH read-modify-write */
+#endif
+#if BOARD_SMK37
+    smk_uart1_tx_init();                        /* before TIMER5: TRS MIDI Out (PC7, 31250 baud) */
 #endif
     fm1_timer5_start(isr_timer5, 4);
     fm1_guard_lock_top();
