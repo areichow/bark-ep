@@ -330,8 +330,15 @@ MPC_VER ?= $(shell cat VERSION)
 mpc:                       ## build/mpc: the plugin folder (both ARM builds, validated), bark-ep-<VER>-mpc.zip, native test build
 	nice -n 15 $(PY) mpc/build.py --target all --tools --version $(MPC_VER) -j$(MPC_J)
 
-web:                       ## build web/dist (WebAssembly emulator + web installer) for VERSION
-	./web/build.sh --release $$(cat VERSION)
+web:                       ## build web/dist (WebAssembly emulator + web installer + firmware.json) for VERSION
+	@VER=$$(cat VERSION); \
+	./web/build.sh --release "$$VER" && \
+	{ [ -s "build/bark-ep-$$VER-c1.fwsc" ] || ./build.sh --c1 --release "$$VER"; } && \
+	{ [ -s "build/bark-ep-$$VER-smk37.fwsc" ] || ./build.sh --board smk37 --release "$$VER"; } && \
+	{ [ -s "build/bark-ep-$$VER-smk37-elite.fwsc" ] || ./build.sh --board smk37 --model elite --release "$$VER"; } && \
+	{ [ -s "build/bark-ep-$$VER-smk37-mke.fwsc" ] || ./build.sh --board smk37 --model mke --release "$$VER"; } && \
+	./tools/web_firmware.sh "build/bark-ep-$$VER-c1.fwsc" web/dist "$$VER" \
+	  "build/bark-ep-$$VER-smk37.fwsc" "build/bark-ep-$$VER-smk37-elite.fwsc" "build/bark-ep-$$VER-smk37-mke.fwsc"
 
 dist:                      ## build all 5 release artifacts for VERSION + build/SHA256SUMS.txt
 	@VER=$$(cat VERSION); \

@@ -19,7 +19,8 @@
     $("inst-go").textContent = dev && dev.id.loader ? "Resume the install" : dev ? `Install on ${dev.id.text}` : "Find my FM-1 or SMK-37";
     $("inst-file").disabled = busy;
     if ($("bk-save")) $("bk-save").disabled = busy;
-    if ($("bk-load")) $("bk-load").disabled = busy;
+    if ($("bk-file")) $("bk-file").disabled = busy;
+    if ($("bk-load")) $("bk-load").classList.toggle("disabled", busy);
   }
   function showPackage(p, from) {
     $("inst-ver").textContent = from;
@@ -119,20 +120,27 @@
     buttons();
   }
 
+  const BK_PORT_RE = /fm-1|bark|frodhes|smk|elite|mke-p37|felucca|sloop|ota|usb-midi/i;
   async function openBackup(B) {
+    if (dev && dev.link) { try { dev.link.close(); } catch (e) { /* gone */ } dev = null; buttons(); }
     const acc = await navigator.requestMIDIAccess({ sysex: true });
     const ins = [...acc.inputs.values()].filter((p) => p.state !== "disconnected");
     const outs = [...acc.outputs.values()].filter((p) => p.state !== "disconnected");
+    const base = (s) => (s || "").replace(/\s+\d+$/, "");
     const pairs = [];
-    for (const o of outs) {
-      const m = ins.find((i) => i.name && i.name === o.name);
-      if (m) pairs.push([m, o]);
-    }
-    for (const i of ins) for (const o of outs) if (!pairs.some(([a, b]) => a === i && b === o)) pairs.push([i, o]);
+    const addPair = (i, o) => { if (i && o && !pairs.some(([a, b]) => a === i && b === o)) pairs.push([i, o]); };
+    const matchOut = (i, list) =>
+      list.find((o) => o.name && o.name === i.name) ||
+      list.find((o) => base(o.name) && base(o.name) === base(i.name));
+    const pIns = ins.filter((i) => BK_PORT_RE.test(i.name || ""));
+    const pOuts = outs.filter((o) => BK_PORT_RE.test(o.name || ""));
+    for (const i of pIns) addPair(i, matchOut(i, pOuts) || matchOut(i, outs));
+    for (const i of pIns) for (const o of pOuts) addPair(i, o);
+    for (const i of ins) addPair(i, matchOut(i, outs));
     for (const [inp, out] of pairs) {
       const conn = new B.BackupConnection(inp, out);
       try {
-        const info = await conn.request([1, []], { timeout: 600 });
+        const info = await conn.request([1, []], { timeout: 600, retries: 2 });
         const nul = info.indexOf(0);
         if (nul < 0) { conn.close(); continue; }
         const firmware = String.fromCharCode(...info.slice(0, nul));
@@ -150,6 +158,12 @@
         conn.close();
       }
     }
+    const b = X.webMidiBackend(acc);
+    const d = await X.find(b);
+    if (d) {
+      try { d.link.close(); } catch (e) { /* gone */ }
+      throw new Error(`Found ${d.id.text}, but its currently installed firmware does not have backup support yet: install the latest Bark EP firmware first.`);
+    }
     throw new Error("No Bark EP device with backup support found: connect it with a USB data cable and try again");
   }
 
@@ -158,7 +172,7 @@
     busy = true; buttons(); bar(0);
     let conn = null;
     try {
-      const B = window.FM1Backup || await import("./fm1backup.js");
+      const B = window.FM1Backup || await import("./fm1backup.js?v=20261130.1");
       say("Looking for Bark EP ...");
       const h = await openBackup(B);
       conn = h.conn;
@@ -192,7 +206,7 @@
     busy = true; buttons(); bar(0);
     let conn = null;
     try {
-      const B = window.FM1Backup || await import("./fm1backup.js");
+      const B = window.FM1Backup || await import("./fm1backup.js?v=20261130.1");
       const archive = B.readBackup(await f.text());
       say("Looking for Bark EP ...");
       const h = await openBackup(B);
@@ -225,7 +239,6 @@
     $("inst-go").onclick = go;
     $("inst-file").onchange = chooseFile;
     if ($("bk-save")) $("bk-save").onclick = doBackup;
-    if ($("bk-load")) $("bk-load").onclick = () => $("bk-file").click();
     if ($("bk-file")) $("bk-file").onchange = doRestore;
     published();
     if (location.search.includes("installtest")) selftest();

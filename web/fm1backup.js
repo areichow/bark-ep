@@ -199,27 +199,52 @@ export async function captureRawStore(request, firmware, onProgress = () => {}) 
   return { format: "felucca-store", version: 1, firmware, created: new Date().toISOString(), objects };
 }
 
-// Installer connection: no editor page or watcher owns this input simultaneously.
+// Installer connection: uses addEventListener so it does not clobber other listeners (e.g. emulator MIDI in).
 export class BackupConnection {
   constructor(input, output) {
-    this.input = input; this.output = output; this.pending = null;
-    input.onmidimessage = (e) => {
+    this.input = input; this.output = output; this.pending = null; this.opened = false; this.closed = false;
+    this.onmsg = (e) => {
       const d = e.data;
-      if (d.length < 6 || d[0] !== 240 || d[1] !== 125 || d[2] !== 70 || d[3] !== 76 || d.at(-1) !== 247) return;
-      if (this.pending?.cmd === d[4]) { const p = this.pending; this.pending = null; clearTimeout(p.timer); p.resolve(Array.from(d.slice(5, -1))); }
+      if (!d || d.length < 6 || d[0] !== 240 || d[1] !== 125 || d[2] !== 70 || d[3] !== 76 || d[d.length - 1] !== 247) return;
+      if (this.pending && this.pending.cmd === d[4]) {
+        const p = this.pending; this.pending = null; clearTimeout(p.timer);
+        p.resolve(Array.from(d.slice(5, -1)));
+      }
     };
+    input.addEventListener("midimessage", this.onmsg);
+  }
+  async open() {
+    if (this.opened) return;
+    if (this.input.open) await this.input.open();
+    if (this.output.open) await this.output.open();
+    this.opened = true;
   }
   async request([cmd, args], opt = {}) {
-    if (this.pending || this.closed || this.input.state === "disconnected" || this.output.state === "disconnected") throw new Error("Backup connection closed or busy");
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { this.pending = null; reject(new Error("Backup timed out. Keep the FM-1 connected and stopped.")); }, opt.timeout || 1200);
-      this.pending = { cmd, timer, resolve, reject };
-      try { this.output.send([240, 125, 70, 76, cmd, ...args, 247]); }
-      catch (e) { clearTimeout(timer); this.pending = null; reject(e); }
-    });
+    await this.open();
+    const retries = opt.retries || 0;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      if (this.pending || this.closed || this.input.state === "disconnected" || this.output.state === "disconnected")
+        throw new Error("Backup connection closed or busy");
+      try {
+        return await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => {
+            this.pending = null;
+            const err = new Error("Backup timed out. Keep the FM-1 connected and stopped.");
+            err.timeout = true;
+            reject(err);
+          }, opt.timeout || 1200);
+          this.pending = { cmd, timer, resolve, reject };
+          try { this.output.send([240, 125, 70, 76, cmd, ...args, 247]); }
+          catch (e) { clearTimeout(timer); this.pending = null; reject(e); }
+        });
+      } catch (e) {
+        if (!e.timeout || attempt >= retries) throw e;
+      }
+    }
   }
   close() {
-    this.closed = true; this.input.onmidimessage = null;
+    this.closed = true;
+    this.input.removeEventListener("midimessage", this.onmsg);
     if (this.pending) { const p = this.pending; this.pending = null; clearTimeout(p.timer); p.reject(new Error("Backup connection closed")); }
   }
 }
