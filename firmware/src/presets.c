@@ -10,8 +10,8 @@
  *   MIDI PC           0..15 -> F01..F16, 16..31 -> U01..U16 (as before 0.9.5), 32..34 -> F17..F19 (preset_of_pc) */
 #include "fr_cold.h"   /* FR_COLD (the cold code: minsize on the firmware) */
 
-#define PR_NF 31u                               /* 12 Rhodes (F01..F12), bars (F13..F16), F17..F19 Rhodes,
-                                                 * F20..F31 Wurlitzer 140B & 200A (1959) */
+#define PR_NF 32u                               /* 12 Rhodes (F01..F12), bars (F13..F16), F17..F19 Rhodes,
+                                                 * F20..F31 Wurlitzer 140B & 200A (1959), F99 CONTROLLER */
 #define PR_NU 16u
 _Static_assert(PR_NF == PR_NF_UI && PR_NF + PR_NU == PR_NALL_UI && PR_NF == PR_NF_SET, "ui.c / params.c preset counts");
 _Static_assert(PR_NF >= 16u && PR_NF <= 16u + 96u, "program changes 0..15: F01..F16, 16..31: U01..U16, 32..: F17..");
@@ -89,7 +89,7 @@ static const char *const PR_FNAME[PR_NF] = {
     "STAGE 77", "SUITCASE", "EARLY FELT", "BELL DYNO", "WARM 77", "PUNCH 77", "BALLAD", "SUIT TREM", "70S PHASER",
     "FUNK WAH", "RESO SWEEP", "LUSH CHO", "VIBES", "VIBES ECHO", "MARIMBA", "WOOD ECHO", "TAPE ECHO", "DREAM",
     "WARM DRIVE", "WURLI 200A", "WURLI 140B", "WARM 140B", "PUNCH 200A", "WURLI BLD", "WURLI TREM", "200A PHASE",
-    "WURLI WAH", "WURLI SWP", "WURLI CHO", "WURLI TAPE", "WURLI DRV"};   /* (header: 14 chars -> names <= 10) */
+    "WURLI WAH", "WURLI SWP", "WURLI CHO", "WURLI TAPE", "WURLI DRV", "CONTROLLER"};   /* (header: 14 chars -> names <= 10) */
 static const uint8_t PR_FDATA[] = {   /* the factory records, one after another: id / value pairs, 0xFF ends each */
     /* F01 STAGE 77: the clean stage piano (the boot sound and the level reference): a bright TONE, the bell full, the
      * bark lower, a trace of hall */
@@ -236,6 +236,8 @@ static const uint8_t PR_FDATA[] = {   /* the factory records, one after another:
     P_RV_DEPTH, 16, P_RV_TYPE, 2, P_RV_LOCUT, 80, P_DRIVE, 38, P_DRV_SW, 2, P_DRV_TONE, 70, P_CP_SW, 1,
     P_CP_DEPTH, 48, P_CP_SPEED, 36, P_DL_SW, 3, P_DL_DEPTH, 12, P_DL_SYNC, 8, P_DL_FDBK, 30, P_DL_TONE, 56,
     P_LEVEL, 45, 0xFF,
+    /* F99 CONTROLLER: silent local synth (LEVEL = MUTE) + MIDI Out controller mode */
+    P_TYPE, 0, P_CMP_SW, 0, P_CMP_AMT, 0, P_RV_TYPE, 0, P_RV_DEPTH, 0, P_LEVEL, 0, 0xFF,
 };
 /* factory record idx (< PR_NF): the records are stored back to back (0.9.6: no padding to 64 bytes, 423 B less) */
 FR_COLD static const uint8_t *pr_fdata(uint32_t idx)
@@ -429,9 +431,9 @@ FR_COLD static int presets_save_bank(void)                 /* main loop, only wh
 static uint8_t pr_cand = 255, pr_save_mode, pr_save_slot, pr_save_pending;
 static uint32_t pr_cand_t;
 
-FR_COLD static void preset_name(uint32_t idx, char *s)          /* "F03 SUITCASE" / "U05 ST77 TRM" */
+FR_COLD static void preset_name(uint32_t idx, char *s)          /* "F03 SUITCASE" / "F99 CONTROLLER" / "U05 ST77 TRM" */
 {
-    uint32_t i = 0, n = idx < PR_NF ? idx + 1u : idx - PR_NF + 1u;
+    uint32_t i = 0, n = idx + 1u == PR_NF ? 99u : idx < PR_NF ? idx + 1u : idx - PR_NF + 1u;
     const char *nm = idx < PR_NF ? PR_FNAME[idx] : pr_user[idx - PR_NF].used ? pr_user[idx - PR_NF].name : "----";
     s[i++] = idx < PR_NF ? 'F' : 'U';
     s[i++] = (char)('0' + n / 10u); s[i++] = (char)('0' + n % 10u); s[i++] = ' ';
@@ -441,9 +443,9 @@ FR_COLD static void preset_name(uint32_t idx, char *s)          /* "F03 SUITCASE
 }
 
 FR_COLD static uint32_t preset_of_pc(uint32_t pc)              /* a MIDI program change: 0..15 F01..F16, 16..31 U01..U16 (the
-                                                        * map before 0.9.5, kept), 32.. F17..; else 255 (none) */
+                                                        * map before 0.9.5, kept), 32.. F17..F99, 98 -> F99; else 255 (none) */
 {
-    return pc < 16u ? pc : pc < 32u ? PR_NF + pc - 16u : pc < 16u + PR_NF ? pc - 16u : 255u;
+    return pc < 16u ? pc : pc < 32u ? PR_NF + pc - 16u : pc < 16u + PR_NF ? pc - 16u : pc == 98u ? PR_NF - 1u : 255u;
 }
 
 FR_COLD static int preset_values(uint32_t idx, uint8_t *p)      /* the parameters preset idx sets; -1: no preset there */
@@ -480,7 +482,6 @@ FR_COLD static void preset_load(uint32_t idx)
     uint8_t p[P_COUNT];
     uint32_t i;
     if (preset_values(idx, p)) return;
-    if (!PV(P_LEVEL)) p[P_LEVEL] = 0u;                  /* sticky MUTE across preset loads (muted MIDI controller mode) */
     pr_cand = 255;                                      /* (a browse still pending would load over this one: a PC) */
     for (i = 0; i < P_COUNT; i++) UV(i) = PV(i);
     set.undo_valid = 1;
@@ -488,6 +489,9 @@ FR_COLD static void preset_load(uint32_t idx)
     fx_hold = 1;                                        /* (the effects' values: over the next blocks, fx_set) */
     for (i = 0; i < P_COUNT; i++) param_set(i, p[i]);
     fx_hold = 0;
+#if defined(BOARD_SMK37) && BOARD_SMK37 && defined(SMO_PRESENT)
+    if (idx == PR_NF - 1u) { set.trs_off = 0; uart_midi_on = 1; smo_on(1); }
+#endif
     fx_ps = 1; fx_pb = blk_n;                           /* (from the first step again: one under way keeps its
                                                          * values, newer ones over them, until its step comes) */
     rev_relatch();                                      /* (a sound's own PLATE AUTO size, as before) */

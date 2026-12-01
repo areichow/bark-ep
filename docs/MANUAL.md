@@ -766,7 +766,7 @@ DRIVE, FILTER, DELAY and REVERB.
 | Knob | Card | What it does |
 | --- | --- | --- |
 | K1 | **DLY TONE** | The delay's echo colour |
-| K2 | **LEVEL** | This preset's volume, **MUTE** at 0 or −35 to +11.8 dB, saved with the preset (**MUTE** stays sticky across preset loads so you can use the keyboard as a muted MIDI controller) |
+| K2 | **LEVEL** | This preset's volume, **MUTE** at 0 or −35 to +11.8 dB, saved with the preset (select **F99 CONTROLLER** for muted MIDI controller mode) |
 | K3 | **USB VOL** | **KNOB**: the USB audio follows the MASTER knob, as the headphones do. **FIXED**: the USB audio always comes at full level, whatever the knob (and headphones plugged in) do; the headphone jack still follows MASTER |
 | K4 | **USB IN** | Incoming USB audio playback from the computer to the 3.5 mm jack: **OFF** at 0, or −35 to +11.8 dB (default **+0.0 dB**), mixed after the outgoing USB recording tap so computer playback is never looped back |
 
@@ -997,7 +997,7 @@ starts (or if its settings are ever lost), it plays **F01 STAGE 77**.
 | F17 TAPE ECHO | F18 DREAM | F19 WARM DRIVE | F20 WURLI 200A |
 | F21 WURLI 140B | F22 WARM 140B | F23 PUNCH 200A | F24 WURLI BLD |
 | F25 WURLI TREM | F26 200A PHASE | F27 WURLI WAH | F28 WURLI SWP |
-| F29 WURLI CHO | F30 WURLI TAPE | F31 WURLI DRV | |
+| F29 WURLI CHO | F30 WURLI TAPE | F31 WURLI DRV | F99 CONTROLLER |
 
 **New in 0.9.10: the factory presets changed, and so did some of their numbers.** Every electric piano preset was
 voiced again (its tone, bark, bell, hammer and decay, its compressor and its reverb), and four are new: F05 WARM 77,
@@ -1044,6 +1044,7 @@ the tail.
 | F29 WURLI CHO | Wurlitzer 140B with lush stereo chorus, dotted-1/8 tape echo on the tempo and a plate |
 | F30 WURLI TAPE | Crisp Wurlitzer 200A with subtle drive into the saturating tape echo (dotted-1/8 on the tempo) and a plate |
 | F31 WURLI DRV | Singing Wurlitzer 200A through KHLON clean-blend overdrive, stereo chorus, dotted-1/8 tape echo and a plate |
+| F99 CONTROLLER | Silent local synth (**LEVEL = MUTE**) with MIDI Out enabled (including SMK-37 **TRS OUT**), passing incoming **USB IN** audio through the 3.5 mm jack so the keyboard acts as a silent MIDI controller |
 
 The echoes and sweeps marked "on the tempo" follow the TEMPO page's BPM (120 when you start; PLAY taps it), so they
 fit what you play. Each factory preset is as loud as 0.9.9's preset of the same name, measured by its loudness across

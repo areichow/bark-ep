@@ -63,7 +63,8 @@ def test_assign_list_matches_perf_t():
 def test_factory_presets_listed():
     names = re.findall(r'"([^"]+)"', src("presets.c")[src("presets.c").index("PR_FNAME[PR_NF] = {"):].split("};")[0])
     table = section("## 6. Presets")
-    missing = [f"F{i + 1:02d} {n}" for i, n in enumerate(names) if f"F{i + 1:02d} {n}" not in table]
+    missing = [f"F{99 if i + 1 == len(names) else i + 1:02d} {n}" for i, n in enumerate(names)
+               if f"F{99 if i + 1 == len(names) else i + 1:02d} {n}" not in table]
     assert not missing, missing
 
 

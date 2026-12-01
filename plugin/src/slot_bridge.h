@@ -46,8 +46,8 @@
 #define SB_NFACT (PR_NF + MB_PX_N)       /* the factory presets: 57 */
 #define SB_NOWN 7u                       /* the plugin's own parameters (params_map.h, ids 0x10000 + k) */
 #define SB_LEARN_OWN 200u                /* a learned own parameter's code: 200 + k (the app's ids are < P_COUNT) */
-_Static_assert(SB_NFACT == FRP_NFACTORY, "bridge.h FRP_NFACTORY: F01..F31 + F32..F69");
-_Static_assert(MB_PX_FIRST == PR_NF + 1u && SB_PX_BASE == 47u, "move_presets.h follows presets.c (F32 = index 47)");
+_Static_assert(SB_NFACT == FRP_NFACTORY, "bridge.h FRP_NFACTORY: F01..F31, F99 + F33..F70");
+_Static_assert(MB_PX_FIRST == PR_NF + 1u && SB_PX_BASE == 48u, "move_presets.h follows presets.c (F33 = index 48)");
 _Static_assert(P_COUNT <= FRP_NPARAM_APP && P_COUNT < SB_LEARN_OWN, "the learn codes");
 
 typedef struct { uint8_t kind, x; uint32_t at, a; int32_t v; } sb_ev_t;   /* x: at is an app frame x 256 (exact) */

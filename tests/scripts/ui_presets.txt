@@ -40,7 +40,7 @@
 3900 midi 0xC0 13 0
 4000 expect led 5 0
 4000 expect state vcard.2.0 OFF
-# PRESETS after F14: F15, F16 (MARIMBA), F17..F19 (Rhodes), F20..F31 (Wurlitzer), then U01 (18 detents),
+# PRESETS after F14: F15, F16 (MARIMBA), F17..F19 (Rhodes), F20..F31 (Wurlitzer), F99 (CONTROLLER), then U01 (19 detents),
 # back: F14, F13
 4100 turn 6 1
 4105 turn 6 1
@@ -60,6 +60,7 @@
 4175 turn 6 1
 4180 turn 6 1
 4185 turn 6 1
+4190 turn 6 1
 4700 expect led 5 1
 4700 expect state header U01_SUIT_TRM
 4800 turn 6 -1
@@ -80,12 +81,13 @@
 4875 turn 6 -1
 4880 turn 6 -1
 4885 turn 6 -1
+4890 turn 6 -1
 5400 expect led 5 0
 5400 expect state header F14_VIBES_ECHO
 5500 turn 6 -1
 6000 expect led 5 0
 6000 expect state vcard.2.0 ON
-# F17..F31 by program change 32..46 (0..15 F01..F16 and 16..31 U01..U16 as before); 47 is no preset
+# F17..F31 by program change 32..46, F99 CONTROLLER by 47 (or 98); 48 is no preset
 6100 midi 0xC0 32 0
 6200 expect state header F17_TAPE_ECHO
 6200 expect preset
@@ -99,14 +101,23 @@
 6600 expect sound
 6650 midi 0xC0 46 0
 6680 expect state header F31_WURLI_DRV
+6680 expect state preset 30
 6680 expect preset
 6700 midi 0xC0 47 0
-6800 expect state header F31_WURLI_DRV
-6800 expect state preset 30
-# PRESETS from F31: U01 (one detent), back: F31
+6740 expect state header F99_CONTROLLER
+6740 expect state preset 31
+6740 expect preset
+6760 midi 0xC0 48 0
+6780 expect state header F99_CONTROLLER
+6780 expect state preset 31
+6800 midi 0xC0 0 0
+6820 midi 0xC0 98 0
+6850 expect state header F99_CONTROLLER
+6850 expect state preset 31
+# PRESETS from F99: U01 (one detent), back: F99
 6900 turn 6 1
 7400 expect state header U01_SUIT_TRM
-7400 expect state preset 31
+7400 expect state preset 32
 7500 turn 6 -1
-8000 expect state header F31_WURLI_DRV
+8000 expect state header F99_CONTROLLER
 8100 end

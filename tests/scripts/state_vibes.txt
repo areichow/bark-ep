@@ -45,7 +45,7 @@
 2800 expect sound
 2800 expect state bars 1
 2800 expect state vcard.2.0 ON
-# ---- browse back over F31..F20 (Wurlitzer), F19..F17, F16, F15 (MARIMBA), F14 to F13 VIBES (loads after 400 ms), then hold SAVE: undo to U01, the header with it
+# ---- browse back over F99 CONTROLLER, F31..F20 (Wurlitzer), F19..F17, F16, F15 (MARIMBA), F14 to F13 VIBES (loads after 400 ms), then hold SAVE: undo to U01, the header with it
 2900 turn 6 -1
 2910 turn 6 -1
 2920 turn 6 -1
@@ -65,6 +65,7 @@
 3060 turn 6 -1
 3070 turn 6 -1
 3080 turn 6 -1
+3090 turn 6 -1
 3600 expect state header F13_VIBES
 3600 expect preset
 3600 expect state vcard.2.2 2.6HZ
