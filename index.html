@@ -152,6 +152,11 @@
       <button id="inst-go" disabled>Find my FM-1 or SMK-37</button>
       <label>or a file: <input type="file" id="inst-file" accept=".fwsc"></label>
     </div>
+    <div class="row" style="margin-top:8px">
+      <button id="bk-save">Back up to file</button>
+      <button id="bk-load">Restore backup...</button>
+      <input type="file" id="bk-file" accept=".json" hidden>
+    </div>
     <progress id="inst-bar" max="100" value="0"></progress>
     <p id="inst-warn" hidden>Do not unplug the device or close this page while it writes.</p>
     <p id="inst-msg">Connect the FM-1, or an SMK-37 Pro, SMK-37 Elite or MKE-P37, with a USB data cable.
@@ -183,6 +188,7 @@
 <script src="app.js"></script>
 <script src="bark-ep.js"></script>
 <script src="fm1install.js"></script>
+<script type="module">import * as B from "./fm1backup.js"; window.FM1Backup = B;</script>
 <script src="install.js"></script>
 </body>
 </html>
