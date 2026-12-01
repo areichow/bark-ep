@@ -89,8 +89,8 @@
   .install dt { font-weight: 800; }
   .install dd { margin: 0; color: #444; overflow-wrap: anywhere; }
   .install code { font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
-  .install button { background: #111; color: #ffb8c0; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 700; cursor: pointer; }
-  .install button:disabled { opacity: .45; cursor: default; }
+  .install button, .install label.btn { background: #111; color: #ffb8c0; border: 0; border-radius: 8px; padding: 9px 16px; font-weight: 700; cursor: pointer; font-size: 13.333px; font-family: inherit; display: inline-block; }
+  .install button:disabled, .install label.btn.disabled { opacity: .45; cursor: default; pointer-events: none; }
   .install progress { width: 100%; height: 14px; margin: 10px 0 4px; }
   .install .row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
   #inst-warn { color: #a01e10; font-weight: 800; }
@@ -153,9 +153,8 @@
       <label>or a file: <input type="file" id="inst-file" accept=".fwsc"></label>
     </div>
     <div class="row" style="margin-top:8px">
-      <button id="bk-save">Back up to file</button>
-      <button id="bk-load">Restore backup...</button>
-      <input type="file" id="bk-file" accept=".json" hidden>
+      <button type="button" id="bk-save">Back up to file</button>
+      <label class="btn" id="bk-load">Restore backup...<input type="file" id="bk-file" accept=".json" hidden></label>
     </div>
     <progress id="inst-bar" max="100" value="0"></progress>
     <p id="inst-warn" hidden>Do not unplug the device or close this page while it writes.</p>
@@ -184,11 +183,11 @@
   <br>An independent open-source project, not affiliated with or endorsed by M-VAVE, the Rhodes, Wurlitzer or Fender trademark owners or any instrument maker.
   No warranty: install at your own risk; see <a href="https://github.com/areichow/bark-ep/blob/main/LICENSING.md">LICENSING.md</a>.
 </div>
-<script src="version.js"></script>
-<script src="app.js"></script>
-<script src="bark-ep.js"></script>
-<script src="fm1install.js"></script>
-<script type="module">import * as B from "./fm1backup.js"; window.FM1Backup = B;</script>
-<script src="install.js"></script>
+<script src="version.js?v=20261130.1"></script>
+<script src="app.js?v=20261130.1"></script>
+<script src="bark-ep.js?v=20261130.1"></script>
+<script src="fm1install.js?v=20261130.1"></script>
+<script type="module">import * as B from "./fm1backup.js?v=20261130.1"; window.FM1Backup = B;</script>
+<script src="install.js?v=20261130.1"></script>
 </body>
 </html>
