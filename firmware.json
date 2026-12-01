@@ -3,31 +3,31 @@
  "identity": "FM-1_1968",
  "file": "bark-ep.fwsc",
  "size": 612233,
- "sha256": "6ad8f0c416a39e84177f5f68f0eed531e4bb88084e28c3a3b9ecec2bf3c25edb",
+ "sha256": "0e9aba74dbff4071b280d05811892df21a6bcf857f3c4fcf69c0ed9591686761",
  "packages": [
   {
    "identity": "FM-1_1968",
    "file": "bark-ep.fwsc",
    "size": 612233,
-   "sha256": "6ad8f0c416a39e84177f5f68f0eed531e4bb88084e28c3a3b9ecec2bf3c25edb"
+   "sha256": "0e9aba74dbff4071b280d05811892df21a6bcf857f3c4fcf69c0ed9591686761"
   },
   {
    "identity": "SMK-37 Pro_1968",
    "file": "bark-ep-smk37-pro.fwsc",
    "size": 651389,
-   "sha256": "2cd50083f5f51bd005cf400a3e80c60317da44646b656134f1cc2f29a21671ee"
+   "sha256": "17768c9394aecdbb2567ae92e1f00be86d66a2b855634e081cfa2f4fdf14d6f2"
   },
   {
    "identity": "SMK-37 Elite_1968",
    "file": "bark-ep-smk37-elite.fwsc",
    "size": 651389,
-   "sha256": "a95823c18c3e58f967b626b13724f9fed8d147294c4d776942f8f7ef59e91da7"
+   "sha256": "217f872109c695c9a0ad0b15e3b8afbee67e43e7f2056dd53c4b1ae4d3c0ac1f"
   },
   {
    "identity": "MKE-P37_1968",
    "file": "bark-ep-mke-p37.fwsc",
    "size": 651385,
-   "sha256": "aa647535fd3b9b3b3770284da19419d80a6366dc77e49d13377debb6a8baf859"
+   "sha256": "0a10f87747f6b22df1aae232af2b1f4c294bdaa41eae11a627f580dda32e7a9e"
   }
  ]
 }
