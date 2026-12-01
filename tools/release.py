@@ -792,7 +792,7 @@ class Release:
         head = out(["git", "log", "-1", "--format=%h %s", "FETCH_HEAD"])
         ev = [f"release.yml deployed the emulator before publishing (tools/deploy_pages.sh, tools/pages_wait.sh): verify only; gh-pages {head}"]
         want = {f: blob_sha("FETCH_HEAD", f) for f in WEB_FILES}
-        for f in ("index.html", "app.js", "fm1install.js", "install.js"):   # web/build.sh copies these unchanged
+        for f in ("index.html", "app.js", "fm1install.js", "fm1backup.js", "install.js"):   # web/build.sh copies these unchanged
             if want[f] != blob_sha(tag, "web/" + f):
                 raise Stop(f"gh-pages {f} is not {tag}'s web/{f}: the emulator was not deployed from {tag}")
         stamp = hashlib.sha256(f'window.FRODHES_VERSION = "{self.ver}";\n'.encode()).hexdigest()
@@ -1316,7 +1316,7 @@ def wait_run(workflow, sha, appear_s=300, ok=("success",), need=()):
     return f"{workflow} {v['url']}: success, jobs {', '.join(f'{n} {c}' for n, c in jobs)}"
 
 
-WEB_FILES = ("index.html", "app.js", "fm1install.js", "install.js", "version.js", "bark-ep.js", "bark-ep.wasm",
+WEB_FILES = ("index.html", "app.js", "fm1install.js", "fm1backup.js", "install.js", "version.js", "bark-ep.js", "bark-ep.wasm",
              "frodhes.fwsc", *SMK_ASSETS, "firmware.json")   # web/build.sh's web/dist, the packages (tools/web_firmware.sh)
 
 

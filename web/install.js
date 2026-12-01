@@ -18,6 +18,8 @@
     $("inst-go").disabled = busy || !(pkg || pub);
     $("inst-go").textContent = dev && dev.id.loader ? "Resume the install" : dev ? `Install on ${dev.id.text}` : "Find my FM-1 or SMK-37";
     $("inst-file").disabled = busy;
+    if ($("bk-save")) $("bk-save").disabled = busy;
+    if ($("bk-load")) $("bk-load").disabled = busy;
   }
   function showPackage(p, from) {
     $("inst-ver").textContent = from;
@@ -117,6 +119,102 @@
     buttons();
   }
 
+  async function openBackup(B) {
+    const acc = await navigator.requestMIDIAccess({ sysex: true });
+    const ins = [...acc.inputs.values()].filter((p) => p.state !== "disconnected");
+    const outs = [...acc.outputs.values()].filter((p) => p.state !== "disconnected");
+    const pairs = [];
+    for (const o of outs) {
+      const m = ins.find((i) => i.name && i.name === o.name);
+      if (m) pairs.push([m, o]);
+    }
+    for (const i of ins) for (const o of outs) if (!pairs.some(([a, b]) => a === i && b === o)) pairs.push([i, o]);
+    for (const [inp, out] of pairs) {
+      const conn = new B.BackupConnection(inp, out);
+      try {
+        const info = await conn.request([1, []], { timeout: 600 });
+        const nul = info.indexOf(0);
+        if (nul < 0) { conn.close(); continue; }
+        const firmware = String.fromCharCode(...info.slice(0, nul));
+        let p = nul + 1 + 5;
+        const neng = info[nul + 1] || 0;
+        for (let k = 0; k < neng && p < info.length; k++) {
+          const z = info.indexOf(0, p);
+          if (z < 0) { p = info.length; break; }
+          p = z + 1;
+        }
+        let caps = 0;
+        if (p + 2 < info.length && info[p] === 0x42 && info[p + 1] === 0x01) caps = info[p + 2];
+        return { conn, firmware, caps };
+      } catch (e) {
+        conn.close();
+      }
+    }
+    throw new Error("No Bark EP device with backup support found: connect it with a USB data cable and try again");
+  }
+
+  async function doBackup() {
+    if (busy) return;
+    busy = true; buttons(); bar(0);
+    let conn = null;
+    try {
+      const B = window.FM1Backup || await import("./fm1backup.js");
+      say("Looking for Bark EP ...");
+      const h = await openBackup(B);
+      conn = h.conn;
+      if (!(h.caps & 1)) throw new Error("This firmware does not support backup");
+      say("Backing up presets, settings and sequence ...");
+      const archive = await B.captureBackup((r, o) => conn.request(r, o), h.firmware, (done, total) => {
+        bar(total ? Math.round((done * 100) / total) : 100);
+      });
+      const blob = new Blob([JSON.stringify(archive, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `bark-ep-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      bar(100);
+      say(`Backup saved (${archive.objects.filter((o) => o.size > 0).length} objects, firmware ${h.firmware}).`, "ok");
+    } catch (e) {
+      say(e.name === "SecurityError" || e.name === "NotAllowedError"
+        ? "MIDI with SysEx was not allowed: allow it for this page (the lock icon) and try again" : String(e.message || e), "err");
+      bar(0);
+    } finally {
+      if (conn) conn.close();
+      busy = false; buttons();
+    }
+  }
+
+  async function doRestore(ev) {
+    const f = ev.target.files[0];
+    ev.target.value = "";
+    if (!f || busy) return;
+    busy = true; buttons(); bar(0);
+    let conn = null;
+    try {
+      const B = window.FM1Backup || await import("./fm1backup.js");
+      const archive = B.readBackup(await f.text());
+      say("Looking for Bark EP ...");
+      const h = await openBackup(B);
+      conn = h.conn;
+      if (!(h.caps & 2)) throw new Error("This firmware does not support restore");
+      $("inst-warn").hidden = false;
+      say(`Restoring ${f.name} ...`);
+      await B.restoreBackup((r, o) => conn.request(r, o), archive, (done, total) => {
+        bar(total ? Math.round((done * 100) / total) : 100);
+      });
+      bar(100);
+      say(`Restore complete from ${f.name}.`, "ok");
+    } catch (e) {
+      say(e.name === "SecurityError" || e.name === "NotAllowedError"
+        ? "MIDI with SysEx was not allowed: allow it for this page (the lock icon) and try again" : String(e.message || e), "err");
+      bar(0);
+    } finally {
+      if (conn) conn.close();
+      busy = false; $("inst-warn").hidden = true; buttons();
+    }
+  }
+
   function init() {
     if (!$("install")) return;
     if (!navigator.requestMIDIAccess && !location.search.includes("installtest")) {
@@ -126,6 +224,9 @@
     }
     $("inst-go").onclick = go;
     $("inst-file").onchange = chooseFile;
+    if ($("bk-save")) $("bk-save").onclick = doBackup;
+    if ($("bk-load")) $("bk-load").onclick = () => $("bk-file").click();
+    if ($("bk-file")) $("bk-file").onchange = doRestore;
     published();
     if (location.search.includes("installtest")) selftest();
   }

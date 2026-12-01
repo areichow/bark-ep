@@ -281,6 +281,14 @@ static int midi_get(uint8_t *st, uint8_t *d1, uint8_t *d2)   /* 1 (USB) or 2 (TR
     return src;
 }
 static void midi_send(uint32_t st, uint32_t d1, uint32_t d2) { printf("%6u ms  MIDI out %02X %u %u\n", fm1_ms, st, d1, d2); }
+static int ota_wire_send(const uint8_t *p, uint32_t n)
+{
+    uint32_t i;
+    printf("%6u ms  sysex-out", fm1_ms);
+    for (i = 0; i < n; i++) printf(" %02X", p[i]);
+    putchar('\n');
+    return 0;
+}
 
 static void app_audio(int32_t *out, uint32_t n);
 static void app_main(void);
@@ -331,7 +339,11 @@ static void eng_host_report(void);              /* engine.c: the engines' host c
  * With FRODHES_FLASH=FILE the flash is kept in FILE across runs (host_flash_load / host_flash_save). */
 enum { EV_KEYS, EV_BTN, EV_PRESS, EV_RELEASE, EV_TURN, EV_MIDI, EV_SHOT, EV_EXP_LED, EV_EXP_RMS, EV_EXP_PRESET,
        EV_EXP_SOUND, EV_EXP_STATE, EV_DUMP, EV_USBREC, EV_USBLINK, EV_VKEY, EV_TRS,
-       EV_VEL, EV_XKEY, EV_PAD, EV_FADER, EV_WHEEL, EV_PEDAL, EV_STALL, EV_RLOAD, EV_SHED, EV_TUNE, EV_TEMPO };
+       EV_VEL, EV_XKEY, EV_PAD, EV_FADER, EV_WHEEL, EV_PEDAL, EV_STALL, EV_RLOAD, EV_SHED, EV_TUNE, EV_TEMPO, EV_SYSEX };
+static uint8_t host_sx_pool[131072];
+static uint32_t host_sx_used;
+static struct { uint32_t off, len; } host_sx_q[32];
+static uint32_t host_sx_qr, host_sx_qw;
 static void host_shed(void);                        /* bark-ep.c: the overload's voice shed ("T shed") */
 static void host_tune(int c);                       /* bark-ep.c: TUNE in cents ("T tune") */
 static void tempo_set10(uint32_t b);                /* tempo.c: the tempo in 0.1 BPM ("T tempo") */
@@ -374,7 +386,7 @@ static int host_led_id(int id, int raw) { (void)raw; return id; }
 static void read_script(const char *path)
 {
     static host_ev_t ev[131072];                 /* (build/soak276.py: a soak row's 400 s, ~70k events) */
-    char line[256], what[16];
+    char line[1400], what[16];
     FILE *f = fopen(path, "r");
     uint32_t n = 0;
     int raw = 0;                                /* "T ids smk": the SMK's own ids from here on */
@@ -410,6 +422,26 @@ static void read_script(const char *path)
         else if (!strcmp(what, "usblink")) { e.kind = EV_USBLINK; sscanf(line, "%*u %*s %d", &e.a); }
         else if (!strcmp(what, "usbrec")) { e.kind = EV_USBREC; sscanf(line, "%*u %*s %d", &e.a); }
         else if (!strcmp(what, "vkey")) { e.kind = EV_VKEY; sscanf(line, "%*u %*s %d %d", &e.a, &e.b); }
+        else if (!strcmp(what, "sysex")) {
+            char *p = strstr(line, "sysex");
+            uint32_t off = host_sx_used;
+            if (p) {
+                p += 5;
+                while (*p) {
+                    unsigned long v;
+                    char *end;
+                    while (*p == ' ' || *p == '\t') p++;
+                    if (!*p || *p == '\n' || *p == '\r' || *p == '#') break;
+                    v = strtoul(p, &end, 16);
+                    if (end == p) break;
+                    if (host_sx_used < sizeof host_sx_pool) host_sx_pool[host_sx_used++] = (uint8_t)v;
+                    p = end;
+                }
+            }
+            e.kind = EV_SYSEX;
+            e.a = (int32_t)off;
+            e.b = (int32_t)(host_sx_used - off);
+        }
         else if (!strcmp(what, "expect") && sscanf(line, "%*u %*s %15s", sub) == 1) {
             if (!strcmp(sub, "preset")) e.kind = EV_EXP_PRESET;
             else if (!strcmp(sub, "sound")) e.kind = EV_EXP_SOUND;
@@ -482,12 +514,26 @@ static uint32_t host_stall, host_rload;         /* "T stall": milliseconds the n
 static void host_ms(void);
 static void platform_poll(void)                 /* one call = one millisecond (or a stall's) */
 {
+    static int in_sx;
 #if BOARD_SMK37
     smk_master += fm1_enc_take(ENC_MASTER) * 24;   /* (smk_input.h fm1_adc_read: K1 as the MASTER pot, 24 a detent) */
     smk_master = smk_master < 0 ? 0 : smk_master > 1023 ? 1023 : smk_master;
 #endif
     host_ms();
     while (host_stall) { host_stall--; host_ms(); }
+    if (!in_sx) {
+        in_sx = 1;
+        while (host_sx_qr != host_sx_qw) {
+            uint32_t off = host_sx_q[host_sx_qr % 32u].off;
+            uint32_t len = host_sx_q[host_sx_qr % 32u].len;
+            host_sx_qr++;
+            if (len >= 6u && host_sx_pool[off] == 0xF0u && host_sx_pool[off + len - 1u] == 0xF7u &&
+                host_sx_pool[off + 1u] == 0x7Du && host_sx_pool[off + 2u] == 0x46u && host_sx_pool[off + 3u] == 0x4Cu) {
+                bk_sysex(host_sx_pool[off + 4u], host_sx_pool + off + 5u, len - 6u);
+            }
+        }
+        in_sx = 0;
+    }
 }
 static void host_ms(void)
 {
@@ -578,6 +624,13 @@ static void host_ms(void)
         case EV_USBREC: host_usb_rec = e->a != 0; break;
         case EV_USBLINK: host_usb_link = e->a != 0; break;
         case EV_VKEY: kv_host_vkey((uint32_t)e->a, (uint32_t)e->b); break;
+        case EV_SYSEX:
+            if (host_sx_qw - host_sx_qr < 32u) {
+                host_sx_q[host_sx_qw % 32u].off = (uint32_t)e->a;
+                host_sx_q[host_sx_qw % 32u].len = (uint32_t)e->b;
+                host_sx_qw++;
+            }
+            break;
         case EV_EXP_LED:
             if ((uint32_t)e->a >= 64u || host_led[e->a] != (uint8_t)e->b) {
                 printf("%6u ms  FAIL expect led %d = %d (is %d)\n", fm1_ms, e->a, e->b, (uint32_t)e->a < 64u ? host_led[e->a] : -1);

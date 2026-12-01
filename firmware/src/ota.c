@@ -181,9 +181,20 @@ FR_COLD static uint32_t ota_take(void)
     return d;
 }
 
-/* main loop, outside a session: answer handshakes */
+/* main loop, outside a session: answer handshakes (and Felucca backup SysEx when BK_SYSEX_HOOK is enabled) */
 FR_COLD static void ota_service(void)
 {
+#ifdef BK_SYSEX_HOOK
+    {
+        const uint8_t *p;
+        uint32_t n;
+        if (ota_frame_get(&p, &n) && n >= 4u && p[0] == 0x7Du && p[1] == 0x46u && p[2] == 0x4Cu) {
+            bk_sysex(p[3], p + 4, n - 4u);
+            ota_frame_done();
+            return;
+        }
+    }
+#endif
     uint32_t d = ota_take();
     if (d == 7u && ota_dec[2] == 0x11)
         ota_reply_identity();

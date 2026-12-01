@@ -233,6 +233,10 @@ static int fr_wd_c1_ok(uint32_t now)            /* the watchdog (platform.c wd_p
 #endif
 #define APP_TAIL_EARLY FR_TAIL_EARLY
 #endif
+#if !defined(DINGHY_WEB)
+#define BK_SYSEX_HOOK 1
+static void bk_sysex(uint8_t cmd, const uint8_t *args, uint32_t arg_len);
+#endif
 #include "platform.c"
 #if defined(DINGHY_HOST) && !defined(HOST_FL_CHECK)
 /* (the web build: no flash log; a place the firmware's allow-list refuses fails as on the device) */
@@ -1582,6 +1586,9 @@ FR_COLD static void settings_poll(void)
         set_pend_new = 0;
     }
 }
+#if !defined(DINGHY_WEB)
+#include "backup.c"
+#endif
 
 /* What of the places before 0.9.6 to take (st_mig). No record yet: all of it (the first boot after 0.9.5). A record:
  * only what 0.9.5 saved after the record took those places in (back to 0.9.5 and up again, BUGHUNT #40): each is
@@ -1768,7 +1775,12 @@ FR_COLD static void app_main(void)
         }
 #endif
 
-        if (link && !usb_link()) eng_bend_reset();   /* the USB cable out (or the computer let go): no bend left on */
+        if (link && !usb_link()) {
+            eng_bend_reset();
+#if !defined(DINGHY_WEB)
+            bk_usb_reset();
+#endif
+        }   /* the USB cable out (or the computer let go): no bend left on */
         link = usb_link();
         while ((src = midi_get_h(&st, &d1, &d2, lat_mid())) != 0) {   /* USB-MIDI and the TRS jack; the MIDI page's
                                                  * CHANNEL (0 = all) */
