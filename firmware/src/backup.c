@@ -38,18 +38,16 @@ FR_COLD static uint32_t bk_crc_add(uint32_t c, const uint8_t *p, uint32_t n)
 
 FR_COLD static void bk_u32(uint8_t *o, uint32_t v)
 {
-    o[0] = (uint8_t)(v & 127u);
-    o[1] = (uint8_t)((v >> 7) & 127u);
-    o[2] = (uint8_t)((v >> 14) & 127u);
-    o[3] = (uint8_t)((v >> 21) & 127u);
-    o[4] = (uint8_t)((v >> 28) & 15u);
+    uint32_t i;
+    for (i = 0; i < 5u; i++, v >>= 7) o[i] = (uint8_t)(v & (i == 4u ? 15u : 127u));
 }
 
 FR_COLD static int bk_r32(const uint8_t *p, uint32_t *v)
 {
+    uint32_t i, x = 0;
     if (p[4] > 15u) return -1;
-    *v = (uint32_t)p[0] | ((uint32_t)p[1] << 7) | ((uint32_t)p[2] << 14) |
-         ((uint32_t)p[3] << 21) | ((uint32_t)p[4] << 28);
+    for (i = 0; i < 5u; i++) x |= (uint32_t)p[i] << (i * 7u);
+    *v = x;
     return 0;
 }
 
@@ -102,6 +100,20 @@ FR_COLD static void bk_sq_make_hdr(sq_hdr_t *h)
     h->seq = sq_flash_seq;
     h->n = sq_n;
     h->crc = crc32((const uint8_t *)sq_ev, sq_n * (uint32_t)sizeof(sq_ev_t));
+}
+
+FR_COLD static void bk_sq_io(uint32_t off, uint8_t *buf, uint32_t n, int wr)
+{
+    sq_hdr_t h;
+    uint8_t *hp = wr ? (uint8_t *)&bk_sq_h : (uint8_t *)&h;
+    uint8_t *ep = (uint8_t *)sq_ev;
+    uint32_t i;
+    if (!wr) bk_sq_make_hdr(&h);
+    for (i = 0; i < n; i++) {
+        uint32_t p = off + i;
+        uint8_t *q = p < (uint32_t)sizeof h ? &hp[p] : &ep[p - (uint32_t)sizeof h];
+        if (wr) *q = buf[i]; else buf[i] = *q;
+    }
 }
 
 FR_COLD static void bk_obj_meta(uint8_t id, uint32_t *sz, uint32_t *crc)
@@ -204,7 +216,7 @@ FR_COLD static void bk_cmd_list(uint32_t arg_len)
 
 FR_COLD static void bk_cmd_get(const uint8_t *args, uint32_t arg_len)
 {
-    uint32_t off = 0, cnt = 0, cur_sz, cur_crc, pw, i;
+    uint32_t off = 0, cnt = 0, cur_sz, cur_crc, pw;
     uint8_t id = 127u, rc = 1u, raw[256], buf[320];
     int idx;
     if (arg_len == 0u) goto err;
@@ -217,22 +229,10 @@ FR_COLD static void bk_cmd_get(const uint8_t *args, uint32_t arg_len)
     if (idx < 0 || bk.sz[idx] == 0u || cnt == 0u || cnt > 256u || off > bk.sz[idx] || cnt > bk.sz[idx] - off) goto err;
     bk_obj_meta(id, &cur_sz, &cur_crc);
     if (cur_sz != bk.sz[idx] || cur_crc != bk.crc[idx]) { bk.listed = 0u; rc = 5u; goto err; }
-    if (id == 0u) {
-        memcpy(raw, (const uint8_t *)&bk_run + off, cnt);
-    } else if (id == 1u) {
-        memcpy(raw, (const uint8_t *)&set_pend + off, cnt);
-    } else if (id == 2u) {
-        sq_hdr_t h;
-        const uint8_t *hp = (const uint8_t *)&h;
-        const uint8_t *ep = (const uint8_t *)sq_ev;
-        bk_sq_make_hdr(&h);
-        for (i = 0; i < cnt; i++) {
-            uint32_t p = off + i;
-            raw[i] = p < (uint32_t)sizeof h ? hp[p] : ep[p - (uint32_t)sizeof h];
-        }
-    } else if (id == 6u) {
-        memcpy(raw, (const uint8_t *)pr_user + off, cnt);
-    }
+    if (id == 0u) memcpy(raw, (const uint8_t *)&bk_run + off, cnt);
+    else if (id == 1u) memcpy(raw, (const uint8_t *)&set_pend + off, cnt);
+    else if (id == 2u) bk_sq_io(off, raw, cnt, 0);
+    else if (id == 6u) memcpy(raw, (const uint8_t *)pr_user + off, cnt);
     buf[0] = 0x42u;
     buf[1] = id;
     buf[2] = 0u;
@@ -333,27 +333,18 @@ FR_COLD static void bk_cmd_put(const uint8_t *args, uint32_t arg_len)
     }
 
     if (op == 1u) {
-        uint32_t off = 0, rem, max_chunk, i;
-        uint8_t tmp[256];
+        uint32_t off = 0, rem, max_chunk;
+        uint8_t tmp[256], *dst;
         int32_t got;
         if (bk.put_id != (uint8_t)(id + 1u)) { rc = 5u; goto done; }
         if (seq_play) { rc = 3u; goto done; }
         if (arg_len < 9u || bk_r32(args + 2, &off) < 0 || off != bk.put_pos || bk.put_pos >= bk.put_sz) goto done;
         rem = bk.put_sz - bk.put_pos;
         max_chunk = rem < 256u ? rem : 256u;
-        got = bk_unpack7(args + 7, arg_len - 7u, tmp, max_chunk);
+        dst = (id == 0u || id == 1u || id == 6u) ? st_rec + off : tmp;
+        got = bk_unpack7(args + 7, arg_len - 7u, dst, max_chunk);
         if (got <= 0) goto done;
-        if (id == 0u || id == 1u || id == 6u) {
-            memcpy(st_rec + off, tmp, (uint32_t)got);
-        } else if (id == 2u) {
-            uint8_t *hp = (uint8_t *)&bk_sq_h;
-            uint8_t *ep = (uint8_t *)sq_ev;
-            for (i = 0; i < (uint32_t)got; i++) {
-                uint32_t p = off + i;
-                if (p < (uint32_t)sizeof bk_sq_h) hp[p] = tmp[i];
-                else ep[p - (uint32_t)sizeof bk_sq_h] = tmp[i];
-            }
-        }
+        if (id == 2u) bk_sq_io(off, tmp, (uint32_t)got, 1);
         bk.put_pos += (uint32_t)got;
         bk.put_t = fm1_ms;
         rc = 0u;

@@ -599,7 +599,7 @@ static __attribute__((noinline)) void usb_play_mix(int32_t *o, uint32_t n, int32
     adj = ((int32_t)(pb.w - pb.r) - (int32_t)PB_TARGET) * PB_K;
     if (adj > PB_STEP_MAX) adj = PB_STEP_MAX;
     if (adj < -PB_STEP_MAX) adj = -PB_STEP_MAX;
-    step = (uint32_t)(65536 + adj);
+    step = (uint32_t)((pb.r48 ? 71332 : 65536) + adj);
     ug = (m * in_q12) >> 12;
     cl = pb.cur_l; cr = pb.cur_r; nl = pb.nxt_l; nr = pb.nxt_r; frac = pb.frac;
     for (i = 0; i < n; i++, o += 2) {
