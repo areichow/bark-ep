@@ -167,7 +167,7 @@ def test_cpu_model_holds(fxus):
 def test_cpu_model_with_the_effects_on():
     """The same with the real effects chain running (RAW off): the effects' cost comes from fx.c's table"""
     heavy = [(85, 64), (12, 127), (13, 127), (16, 127), (81, 127), (106, 127), (107, 100), (17, 64), (21, 127),
-             (18, 127), (86, 127), (88, 80), (89, 127), (90, 127), (26, 127), (91, 127), (70, 45), (74, 60), (71, 100),
+             (18, 127), (86, 127), (115, 80), (89, 127), (90, 127), (26, 127), (91, 127), (70, 45), (74, 60), (71, 100),
              (72, 64)]                                # tools/hil_cpu.py's heavy set (CC 85 first), the motor
     s = edge_chord().replace(RAW, "").replace("70 midi 0xB0 64 127\n", "70 midi 0xB0 64 127\n" + "".join(
         f"71 midi 0xB0 {c} {v}\n" for c, v in heavy))
@@ -236,7 +236,7 @@ def test_budget_order_when_it_must_cut(bark, cap, limit):
 
 
 HIL_HEAVY = [(85, 64), (81, 127), (106, 127), (107, 100), (17, 127), (18, 127), (12, 127), (13, 127), (16, 127),
-             (86, 127), (88, 80), (89, 127), (90, 127), (26, 127), (91, 127), (70, 45), (74, 60), (71, 100), (72, 64),
+             (86, 127), (115, 80), (89, 127), (90, 127), (26, 127), (91, 127), (70, 45), (74, 60), (71, 100), (72, 64),
              (28, 127), (29, 127), (30, 127), (31, 127)]   # tools/hil_cpu.py's heavy set + the edge voicing (CC 85 first)
 
 

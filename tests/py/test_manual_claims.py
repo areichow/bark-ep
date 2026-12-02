@@ -66,9 +66,9 @@ CLICKS = [
     ("filter-glides-in", "turning FREQ down glides into the filter, without a click",
      cc(70, 46, 30) + cc(74, 127, 31), cc(74, 100), None),
     ("delay-off", "Switching the delay off or on while echoes ring does not click",
-     cc(88, 40, 30) + cc(89, 90, 31) + cc(90, 50, 32), cc(88, 0), None),
+     cc(115, 40, 30) + cc(89, 90, 31) + cc(90, 50, 32), cc(115, 0), None),
     ("delay-to-tape", "Switching to or from TAPE while echoes ring fades the old type out, then the new one in",
-     cc(88, 40, 30) + cc(89, 90, 31) + cc(90, 50, 32), cc(88, 110), None),
+     cc(115, 40, 30) + cc(89, 90, 31) + cc(90, 50, 32), cc(115, 110), None),
     ("reverb-type", "A new type takes over at once: the old tail fades out in a few milliseconds",
      cc(95, 40, 30) + cc(91, 80, 31), cc(95, 80), None),
     ("reverb-mix-glides", "MIX, DECAY and TONE glide when moved (MIX 90 -> 0)",
@@ -96,7 +96,7 @@ def test_synced_delay_follows_tempo():
     echo due 500 ms after the last one comes 667 ms after it (the tap moved back): over one new delay time (750 ms)
     the echoes hold the energy of the quieter held tempo (within 3 dB), and the first 350 ms are no dropout (within
     8 dB; 0.9.5: -23 dB, the read head standing still on one sample)"""
-    s = CLEAN + cc(88, 40, 30) + cc(89, 127, 31) + cc(25, 83, 32) + cc(26, 100, 33) + \
+    s = CLEAN + cc(115, 40, 30) + cc(89, 127, 31) + cc(25, 83, 32) + cc(26, 100, 33) + \
         [f"{40 + 3 * i} turn 0 1" for i in range(13)] + [l for n in (60, 64, 67) for l in hr.note(300, n, 110, 80)]
     a = hr.run("claim-sync-a", s + [f"{TE} turn 2 -60"], 2600)
     b = hr.run("claim-sync-b", s, 2600)
@@ -168,7 +168,7 @@ def test_comp_from_off_keeps_the_playing_level():
     ("drive AMOUNT 0", cc(84, 127, 30) + cc(81, 0, 31)),
     ("drive MIX 0", cc(84, 64, 30) + cc(81, 80, 31) + cc(83, 0, 32)),
     ("filter fully open", cc(70, 46, 30) + cc(74, 127, 31)),
-    ("delay MIX 0", cc(88, 40, 30) + cc(89, 0, 31)),
+    ("delay MIX 0", cc(115, 40, 30) + cc(89, 0, 31)),
     ("reverb MIX 0", cc(95, 40, 30) + cc(91, 0, 31)),
 ])
 def test_dry_at_zero(name, setup):
@@ -182,7 +182,7 @@ def test_dry_at_zero(name, setup):
 def test_echoes_die_at_113(kind, v):
     """DELAY FEEDBK: 'up to about 113 the echoes always die away' (DIG at any FEEDBK)"""
     fb = 127 if kind == "DIG" else 113
-    r = hr.run(f"claim-fb-{kind}", CLEAN + cc(88, v, 30) + cc(89, 100, 31) + cc(90, 60, 32) + cc(26, fb, 33)
+    r = hr.run(f"claim-fb-{kind}", CLEAN + cc(115, v, 30) + cc(89, 100, 31) + cc(90, 60, 32) + cc(26, fb, 33)
                + hr.note(300, 60, 110, 100) + hr.note(300, 64, 110, 100), 16000)
     early, late = lvl(r, 1000, 3000), lvl(r, 14000, 16000)
     assert late < early - 20, f"{kind} FDBK {fb}: {early:.1f} -> {late:.1f} dBFS"
@@ -191,6 +191,6 @@ def test_echoes_die_at_113(kind, v):
 def test_limiter_ten_notes():
     """'The limiter at the end keeps even big chords of ten notes from ever clipping' (every effect on)"""
     s = cc(84, 76, 30) + cc(81, 100, 31) + cc(17, 64, 32) + cc(18, 90, 33) + cc(13, 90, 34) + cc(12, 127, 35) + \
-        cc(88, 110, 36) + cc(89, 127, 37) + cc(95, 112, 38) + cc(91, 127, 39) + cc(106, 127, 40) + cc(107, 40, 41)
+        cc(115, 110, 36) + cc(89, 127, 37) + cc(95, 112, 38) + cc(91, 127, 39) + cc(106, 127, 40) + cc(107, 40, 41)
     r = R(s + chord(notes=(24, 31, 36, 43, 48, 55, 60, 67, 72, 79), v=127), 3000)
     assert max(np.abs(r.L).max(), np.abs(r.R).max()) <= 24000

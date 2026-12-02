@@ -718,8 +718,8 @@ def test_take_tape_reads_the_preset_and_the_ccs():
     assert mh.program_preset(20) is None                   # (U05: a user slot, no factory record)
     assert [pc for pc in range(16) if mh.take_tape(pc)] == [11, 13]
     assert mh.take_tape(32) and not mh.take_tape(33) and mh.take_tape(34)
-    assert mh.take_tape(0, [(88, 127), (89, 64)]) and not mh.take_tape(32, [(89, 0)])
-    assert not mh.take_tape(32, [(88, 40)])                # (DIG)
+    assert mh.take_tape(0, [(115, 127), (89, 64)]) and not mh.take_tape(32, [(89, 0)])
+    assert not mh.take_tape(32, [(115, 40)])                # (DIG)
 
 
 class _Shifted(mh.FakeRig):
@@ -762,7 +762,7 @@ def test_usb_host_dig_stays_on_the_residual(tmp_path):
     """DELAY DIG at DEPTH 64 (no wow) on F15 MARIMBA (no LFO effect on): the same one-block shift is exact after the
     alignment, so DIG stays on the residual and passes"""
     orig = mh.phrase_events
-    dig = [(0.06, "cc", 88, 40), (0.06, "cc", 89, 64)]
+    dig = [(0.06, "cc", 115, 40), (0.06, "cc", 89, 64)]
     try:
         mh.phrase_events = lambda t0=0.4: (lambda e: (e[0][:1] + dig + e[0][1:], e[1], e[2]))(orig(t0))
         ok, rep = mh.usb_host(_Shifted(14, 256 / 44100), str(tmp_path / "dig"), program=14, out=lambda s: None)

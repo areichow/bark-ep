@@ -106,7 +106,7 @@ def sound_ccs(eng="rhodes"):
         notes.append(f"drive {dt[0][0]}")
     tv = F.tape_cc()
     if tv is not None:
-        ccs.append((88, tv))
+        ccs.append((115, tv))
         notes.append("delay TAPE")
     rc = F.rev_cc()
     pick, _ = F.rev_pick("INFINITE") if rc else (None, [])

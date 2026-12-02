@@ -96,7 +96,7 @@ static void eng_post(uint32_t type, uint32_t note, uint32_t val)
 }
 
 /* ---- main loop */
-static void eng_note_on(uint32_t note, uint32_t vel) { if (note < 128u && vel && vel < 128u) eng_post(EV_NOTE_ON, note, vel); }
+static void eng_note_on(uint32_t note, uint32_t vel) { if (note < 128u && vel) { if (vel < 128u) vel <<= 7; if (vel <= 16383u) eng_post(EV_NOTE_ON, note, vel); } }
 /* rv: the release velocity, 1..127 (MIDI note-off velocity); 0 = none given (a note-on at velocity 0, a note-off at 0,
  * the FM-1's keys: their domes give no release speed): the neutral release. The Rhodes uses it (rhodes.c rh_events);
  * the bar engines ignore it */
@@ -280,7 +280,7 @@ static void eng_render(int32_t *mono, uint32_t n)
             eq_ofs[eq_r & 31u] = 0;
 #endif
 #if FR_BARS
-            if (eng_cur == ENG_BARS ? type == EV_NOTE_ON && !bar_strike(note, val) : ev_w - ev_r >= 32u) break;
+            if (eng_cur == ENG_BARS ? type == EV_NOTE_ON && !bar_strike(note, val >> 7) : ev_w - ev_r >= 32u) break;
 #else
             if (ev_w - ev_r >= 32u) break;
 #endif
@@ -395,7 +395,7 @@ static void eng_begin(uint32_t n)
         while (eq_r != eq_w) {
             uint32_t e = eq[eq_r & 31u], type = e >> 28, note = e >> 16 & 127u, val = e & 0xFFFFu;
 #if FR_BARS
-            if (eng_cur == ENG_BARS ? type == EV_NOTE_ON && !bar_strike(note, val) : ev_w - ev_r >= 32u) break;
+            if (eng_cur == ENG_BARS ? type == EV_NOTE_ON && !bar_strike(note, val >> 7) : ev_w - ev_r >= 32u) break;
 #else
             if (ev_w - ev_r >= 32u) break;
 #endif
@@ -504,7 +504,7 @@ static void eng_mid(uint32_t o)
         bar_mid(o, o + FR_LAT_HALF >= engc_n);
         while (eq_r != eq_w) {
             uint32_t e = eq[eq_r & 31u];
-            if (e >> 28 != EV_NOTE_ON || !bar_mid_one(e >> 16 & 127u, e & 0xFFFFu)) break;
+            if (e >> 28 != EV_NOTE_ON || !bar_mid_one(e >> 16 & 127u, (e & 0xFFFFu) >> 7)) break;
             eq_r = eq_r + 1u;
             eng_mid_at = o;
         }

@@ -416,8 +416,11 @@ static int32_t hq_hd_step(rh_voice_t *v, int32_t Hp)
         o = mx; v->hd_y2 = mx - v->hd_off0;
         if (v->hd_y1 > v->hd_y2) v->hd_y1 = v->hd_y2;
     }
-    t = v->vel <= HQ_HD_V0 ? 1.0f : v->vel >= HQ_HD_V1 ? 0.0f
-        : (float)(HQ_HD_V1 - v->vel) * (1.0f / (float)(HQ_HD_V1 - HQ_HD_V0));
+    {
+        float vf = (float)v->vel * (1.0f / 128.0f);
+        t = vf <= (float)HQ_HD_V0 ? 1.0f : vf >= (float)HQ_HD_V1 ? 0.0f
+            : ((float)HQ_HD_V1 - vf) * (1.0f / (float)(HQ_HD_V1 - HQ_HD_V0));
+    }
     t = HQ_HD_EXT ? t * t * (3.0f - 2.0f * t) : 0.0f;
     hx = mx + ((int32_t)((float)((HQ_OFF_MAX >> sh) - mx) * t));     /* this strike's limit */
     if (hx > mx && v->hd_d > 0) {              /* (a glide toward the axis: past Classic's limit) */

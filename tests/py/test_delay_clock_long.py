@@ -14,7 +14,7 @@ import numpy as np
 import hostrun
 
 FS = 44100
-CC_DL_SW, CC_DL_DEPTH, CC_DL_FDBK, CC_DL_SYNC, CC_RESET = 88, 89, 26, 25, 10
+CC_DL_SW, CC_DL_DEPTH, CC_DL_FDBK, CC_DL_SYNC, CC_RESET = 115, 89, 26, 25, 10
 PROBE = 84
 
 

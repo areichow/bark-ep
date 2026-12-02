@@ -24,7 +24,7 @@ CASES = {
 
 def sg_log(tag, fx):
     build(BIN, extra=("-DFX_DLY_SG_LOG",))
-    ev = fx + [cc(70, 88, 48), cc(75, 89, 80), cc(80, 90, 40), cc(90, 64, 127)]
+    ev = fx + [cc(70, 115, 48), cc(75, 89, 80), cc(80, 90, 40), cc(90, 64, 127)]
     ev += [f"300 midi 0x90 {n} 100" for n in (48, 55, 60, 64, 67)]
     r = run(f"dlysg-{tag}", ev, 4300, binary=BIN)
     v = np.array([[int(a), int(b)] for a, b in re.findall(r"^dly_sg (-?\d+) (-?\d+)$", r.out, re.M)])

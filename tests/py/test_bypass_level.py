@@ -18,10 +18,10 @@ CC = ["cc", "-O2", "-Wall", "-Wno-unused-function", "-DDINGHY_HOST", '-DAPP_VER=
 FS = hostrun.FS
 NOTES = (48, 55, 60, 64)
 # every effect off (COMP, DRIVE, TREM, CHO/PHA, DELAY, REVERB MIX, FILTER, SPREAD, EQ flat)
-CLEAN = [(106, 0), (84, 0), (17, 0), (85, 0), (88, 0), (91, 0), (70, 0), (105, 0), (34, 64), (35, 64), (37, 64)]
+CLEAN = [(106, 0), (84, 0), (17, 0), (85, 0), (115, 0), (91, 0), (70, 0), (105, 0), (34, 64), (35, 64), (37, 64)]
 COMP = [(106, 127), (107, 64), (113, 48)]               # COMP on, THR -20 dB, 4:1, make-up +9 dB
 AT0 = {                                                 # each effect on at MIX / DEPTH 0
-    "delay": [(88, 40), (89, 0)],
+    "delay": [(115, 40), (89, 0)],
     "reverb": [(95, 40), (91, 0)],
     "drive": [(84, 40), (81, 64), (83, 0)],
     "trem": [(17, 64), (18, 0)],

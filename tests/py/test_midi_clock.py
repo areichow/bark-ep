@@ -21,7 +21,7 @@ import dry_dist  # noqa: E402
 
 FS = 44100
 CC_TW_SW, CC_TW_DEPTH, CC_TW_SYNC, CC_TW_MODE, CC_TW_SHAPE = 17, 18, 20, 21, 22
-CC_DL_SW, CC_DL_DEPTH, CC_DL_SYNC = 88, 89, 25
+CC_DL_SW, CC_DL_DEPTH, CC_DL_SYNC = 115, 89, 25
 
 
 def band(x, hi):
@@ -351,7 +351,7 @@ def test_delay_follows(kind):
     ps = pulses(t_fa + 1, bpm, 24 * 16)
     end = int(ps[-1][0]) + 20
     t_note = int(ps[24 * 12][0])                                     # (TAPE's speed takes some beats to settle, as a tape's)
-    lines = [hostrun.cc(20, 88, band(kind, 3)), hostrun.cc(20, 89, 64), hostrun.cc(20, 25, band(9, 13)),
+    lines = [hostrun.cc(20, 115, band(kind, 3)), hostrun.cc(20, 89, 64), hostrun.cc(20, 25, band(9, 13)),
              hostrun.cc(20, 26, 40)] + hostrun.note(t_note, 72, 120, 60) + ["600 midi 0xFA 0 0"] + emit(ps)
     r = run(f"delay-{kind}", lines, end, dumps=[t_note - 5])
     assert abs(int(r.state(t_note - 5)["dlysync"]) / (FS * 60 / bpm) - 1) < 0.001

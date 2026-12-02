@@ -7,7 +7,7 @@
 0 midi 0xB0 106 0
 0 midi 0xB0 84 0
 0 midi 0xB0 70 0
-0 midi 0xB0 88 70
+0 midi 0xB0 115 70
 0 midi 0xB0 89 64
 0 midi 0xB0 26 90
 0 midi 0xB0 90 20

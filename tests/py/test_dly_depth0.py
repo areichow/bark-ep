@@ -17,7 +17,7 @@ CHORD = (57, 60, 64)
 
 
 def take(tag, sw, depth):
-    ev = ["50 midi 0xB0 10 127", "60 midi 0xB0 91 0", f"100 midi 0xB0 88 {sw}", f"110 midi 0xB0 89 {depth}"]
+    ev = ["50 midi 0xB0 10 127", "60 midi 0xB0 91 0", f"100 midi 0xB0 115 {sw}", f"110 midi 0xB0 89 {depth}"]
     ev += [f"200 midi 0x90 {n} 100" for n in CHORD] + [f"700 midi 0x80 {n} 0" for n in CHORD]
     ev += ["900 midi 0xB0 89 0"]                                   # DEPTH 0, the delay still on
     ev += [f"9000 midi 0x90 {n} 100" for n in CHORD] + [f"10000 midi 0x80 {n} 0" for n in CHORD]
@@ -26,7 +26,7 @@ def take(tag, sw, depth):
     return x[int(9.0 * FS):int(9.9 * FS)]
 
 
-@pytest.mark.parametrize("sw", (40, 80, 120), ids=["DIG", "ANA", "TAPE"])   # (CC 88 in 4 bands)
+@pytest.mark.parametrize("sw", (40, 80, 120), ids=["DIG", "ANA", "TAPE"])   # (CC 115 in 4 bands)
 def test_depth0_is_bypass(sw):
     a, b = take(f"sw{sw}", sw, 64), take(f"sw{sw}", sw, 0)      # a take at DEPTH 64 first / DEPTH 0 all along
     g = np.dot(a, b) / np.dot(b, b)

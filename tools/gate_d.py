@@ -267,7 +267,7 @@ def mode_core(g):
     rows = param_rows()
     knobs = [3, 14, 19, 37, 41, 63]          # TREMOLO depth, DELAY mix, REVERB mix, LEVEL, FILTER cutoff, EQ low
     assert all(rows[k][1] == 127 and rows[k][2] for k in knobs), "the sweep's knobs: 0..127 with a CC"
-    head = ["0 midi 0xB0 17 64", "0 midi 0xB0 88 40", "0 midi 0xB0 70 19", "20 midi 0x90 48 100",
+    head = ["0 midi 0xB0 17 64", "0 midi 0xB0 115 40", "0 midi 0xB0 70 19", "20 midi 0x90 48 100",
             "25 midi 0x90 55 90", "30 midi 0x90 64 80", "35 midi 0x90 72 100"]
     cc, pa, px = list(head), list(head), list(head)
     t = 100
@@ -300,7 +300,7 @@ def mode_core(g):
         print("Gate D: core tempo skipped (no numpy: run it with the venv, make gate-d)")
         return
     # (DELAY MIX 64: the dry and the echo whole; 0.9.13 E2's law: at 127 the echo alone, no note onset to time it from)
-    scr = ["0 midi 0xB0 88 40", "0 midi 0xB0 89 64", "0 midi 0xB0 26 0", "0 midi 0xB0 25 83", "0 midi 0xB0 91 0",
+    scr = ["0 midi 0xB0 115 40", "0 midi 0xB0 89 64", "0 midi 0xB0 26 0", "0 midi 0xB0 25 83", "0 midi 0xB0 91 0",
            "0 midi 0xB0 106 0", "300 midi 0x90 72 127", "330 midi 0x80 72 0", "3000 end"]
     (d / "echo.txt").write_text("\n".join(scr) + "\n")
     for bpm in (100, 120):

@@ -48,11 +48,12 @@ static void eng_send(uint32_t type, uint32_t n, uint32_t v)
     uint32_t i;
     if (type == EV_NOTE_ON) {
         if (n < 128u && v) {
+            if (v < 128u) v <<= 7;
             ped.down[n >> 5] |= 1u << (n & 31u);
             if (ped.on) ped.sus[n >> 5] |= 1u << (n & 31u);
-            v = vcurve_apply_offset(n, v);
-            vcurve_note_on(n, v);
-            v = vcurve_map(v);
+            v = vcurve_apply_offset14(n, v);
+            vcurve_note_on(n, v >> 7);
+            v = vcurve_map14(v);
         }
         eng_note_on(n, v);
     } else if (type == EV_NOTE_OFF) {
@@ -78,7 +79,7 @@ static void eng_q(uint32_t type, uint32_t n, uint32_t v)
 {
     if (engq_r == engq_w && eng_ring_room()) { eng_send(type, n, v); return; }
     if (engq_w - engq_r >= ENGQ_N) { engq_drop++; return; }
-    engq[engq_w % ENGQ_N] = type << 24 | (n & 127u) << 8 | (v & 255u);
+    engq[engq_w % ENGQ_N] = type << 28 | (n & 127u) << 16 | (v & 0xFFFFu);
     engq_w++;
 }
 FR_COLD static void eng_pump(void)
@@ -86,7 +87,7 @@ FR_COLD static void eng_pump(void)
     while (engq_r != engq_w && eng_ring_room()) {
         uint32_t e = engq[engq_r % ENGQ_N];
         engq_r++;
-        eng_send(e >> 24, e >> 8 & 127u, e & 255u);
+        eng_send(e >> 28, e >> 16 & 127u, e & 0xFFFFu);
     }
 }
 static int eng_idle(void) { return engq_r == engq_w && eng_quiet(); }   /* nothing waiting, nothing sounding */
@@ -97,10 +98,11 @@ static uint8_t out_quiet_off;                    /* all notes off (bark-ep.c): t
                                                   * of a note-off per note (a burst of them overflowed its ring) */
 FR_COLD static void note_in_on(uint32_t n, uint32_t vel, int echo)
 {
+    if (vel && vel < 128u) vel <<= 7;
     if (arp_on()) { note_to_arp[n] = 1; arp_in_on(n, vel); return; }
     note_to_arp[n] = 0;
     eng_q(EV_NOTE_ON, n, vel);
-    if (echo) midi_send(0x90 | MIDI_OUT_CH, n, vel);
+    if (echo) midi_send(0x90 | MIDI_OUT_CH, n, vel >> 7);
 }
 /* rv: the release velocity (MIDI note-off velocity 1..127; 0 = none given: the engines' neutral release) */
 FR_COLD static void note_in_off(uint32_t n, uint32_t rv, int echo)
@@ -232,24 +234,26 @@ FR_COLD static void chord_name(const uint8_t *notes, uint32_t c, char *s)
 }
 
 /* ---- sources */
-typedef struct { uint8_t n[CH_MAX], c, started, vel, echo; uint32_t t0; } src_t;
+typedef struct { uint8_t n[CH_MAX], c, started; uint16_t vel; uint8_t echo; uint32_t t0; } src_t;
 static src_t src[SRC_N];
 static uint8_t src_active[SRC_N];
 static void live_note_on(uint32_t n, uint32_t vel);   /* seq.c: what is played, for the recorder */
 static void live_note_off(uint32_t n);
 FR_COLD static void src_note_on(uint32_t slot, uint32_t n, uint32_t vel, int echo)
 {
+    if (vel && vel < 128u) vel <<= 7;
     out_on(n, vel, echo);
-    if (slot != SRC_SEQ) live_note_on(n, vel);
+    if (slot != SRC_SEQ) live_note_on(n, vel >> 7);
 }
 
 FR_COLD static void src_start(uint32_t slot, const uint8_t *notes, uint32_t c, uint32_t vel, int echo)
 {
     src_t *s = &src[slot];
     uint32_t i;
+    if (vel && vel < 128u) vel <<= 7;
     s->c = (uint8_t)(c > CH_MAX ? CH_MAX : c);
     for (i = 0; i < s->c; i++) s->n[i] = notes[i];
-    s->vel = (uint8_t)vel; s->echo = (uint8_t)echo; s->t0 = fm1_ms; s->started = 0;
+    s->vel = (uint16_t)vel; s->echo = (uint8_t)echo; s->t0 = fm1_ms; s->started = 0;
     src_active[slot] = 1;
     if (s->c) { src_note_on(slot, s->n[0], vel, echo); s->started = 1; }
     for (i = 1; i < s->c && !CH_STRUM; i++) { src_note_on(slot, s->n[i], vel, echo); s->started = (uint8_t)(i + 1u); }

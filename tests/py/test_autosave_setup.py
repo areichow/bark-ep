@@ -13,7 +13,7 @@ import test_persistence as tp
 
 GO_MIDI = ["50 btn 7", "60 btn 7", "70 btn 7"]           # GLO three times: TEMPO, SETUP, MIDI
 KNOBS = [cc(100 + 300 * i, n, v) for i, (n, v) in enumerate(
-    [(81, 90), (91, 40), (74, 20), (88, 127), (79, 0), (80, 64), (73, 100), (93, 70), (95, 80), (85, 30)])]
+    [(81, 90), (91, 40), (74, 20), (115, 127), (79, 0), (80, 64), (73, 100), (93, 70), (95, 80), (85, 30)])]
 
 
 def pvals(s):

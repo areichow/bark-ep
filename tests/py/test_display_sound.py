@@ -227,7 +227,7 @@ def echo_spacing(x, d_guess, dry, t0=0.2):
 def test_echo_spacing_finds_a_wrong_time():
     """the detector against a delay at the wrong time: the dry note plus its copy 4 ms late (TIME 10's card 28 ms, the
     echo at 32) reads 32 (out of the 1.5 ms tolerance), at 28 reads 28, and a 175 ms card with the echo at 190 reads 190"""
-    dry = run("ds-dly-dry-rhodes", ENGINES["rhodes"] + CLEAN + SHORT + [cc(30, 88, 0)] + note(200, 72, 110, 30), 2500).L
+    dry = run("ds-dly-dry-rhodes", ENGINES["rhodes"] + CLEAN + SHORT + [cc(30, 115, 0)] + note(200, 72, 110, 30), 2500).L
     for card, true in ((28, 32), (28, 28), (175, 190)):
         L = int(round(true * FS / 1000))
         x = 0.8 * dry + 0.5 * np.concatenate([np.zeros(L), dry[:-L]])
@@ -240,9 +240,9 @@ def test_delay_time(eng):
     """DELAY TIME: the echoes come at the card's time; synced (TEMPO page DLY SYNC, BPM 100 by the knob) at the note
     value, and an echo longer than the line's 1.486 s at half of it (the manual says so)"""
     cases = [(10, None), (64, None), (127, None), (64, 3), (64, 9), (64, 12)]       # 1/16, 1/4, 1/1 (2.4 s -> 1.2)
-    dry = run(f"ds-dly-dry-{eng}", ENGINES[eng] + CLEAN + SHORT + [cc(30, 88, 0)] + note(200, 72, 110, 30), 5500).L
+    dry = run(f"ds-dly-dry-{eng}", ENGINES[eng] + CLEAN + SHORT + [cc(30, 115, 0)] + note(200, 72, 110, 30), 5500).L
     for v, sync in cases:
-        p = [cc(30, 88, 48), cc(31, 89, 100), cc(32, 26, 50), cc(33, 90, v)]
+        p = [cc(30, 115, 48), cc(31, 89, 100), cc(32, 26, 50), cc(33, 90, v)]
         if sync is not None:
             p += [cc(34, 25, -(-sync * 128 // 14)), "40 btn 7", "60 turn 2 -40"]   # TEMPO page, BPM 120 -> 100
         w = run(f"ds-dly{v}-{sync}-{eng}", ENGINES[eng] + CLEAN + SHORT + p + ["150 dump"] + note(200, 72, 110, 30), 5500)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The delay's TAPE type (EFFECT = TAPE, value 3 after OFF / DIG / ANA): its plumbing. CC 88 picks the four types in
+"""The delay's TAPE type (EFFECT = TAPE, value 3 after OFF / DIG / ANA): its plumbing. CC 115 picks the four types in
 the card's order (0-31 OFF, 32-63 DIG, 64-95 ANA, 96-127 TAPE: the generic enum bands of midi_cc); the DELAY page's
 K1 card has four options and stops at its ends; SEL brings the delay back as the type it last used (set.last_on[2],
 TAPE too, kept across a power cycle); the settings record and user presets store the type (a byte, append-only ids),
@@ -19,18 +19,18 @@ GO_DELAY = ["50 btn 3"]                                 # SEL: the DELAY page (f
 
 
 def test_params_table():
-    """params.c: P_DL_SW has 4 options, TAPE the fourth, CC 88, default OFF"""
+    """params.c: P_DL_SW has 4 options, TAPE the fourth, CC 115, default OFF"""
     src = open(tp.os.path.join(tp.os.path.dirname(__file__), "..", "..", "firmware", "src", "params.c")).read()
     assert 'static const char *const N_DL[] = {"OFF", "DIG", "ANA", "TAPE"};' in src
-    assert '[P_DL_SW] = {"DLY", 3, 0, F_ENUM, 88, N_DL},' in src
+    assert '[P_DL_SW] = {"DLY", 3, 0, F_ENUM, 115, N_DL},' in src
     assert tp.defaults()[DL_SW] == 0
 
 
 @pytest.mark.parametrize("v,want", [(0, 0), (31, 0), (32, 1), (48, 1), (63, 1), (64, 2), (80, 2), (95, 2), (96, 3),
                                     (112, 3), (127, 3)])
 def test_cc88_bands(v, want):
-    """CC 88 at every band edge: the parameter and the DELAY page's card"""
-    r = run(f"dltape-cc{v}", [cc(100, 88, v), "300 dump"], 400)
+    """CC 115 at every band edge: the parameter and the DELAY page's card"""
+    r = run(f"dltape-cc{v}", [cc(100, 115, v), "300 dump"], 400)
     s = r.state(300)
     assert s[f"p.{DL_SW}"] == str(want), (v, s[f"p.{DL_SW}"])
     assert s["card.10.0"] == NAMES[want], (v, s["card.10.0"])
@@ -54,30 +54,30 @@ def test_k1_card_four_options():
 
 def test_sel_remembers_tape():
     """SEL on the DELAY page: TAPE off, then back on as TAPE (not DIG)"""
-    r = run("dltape-sel", GO_DELAY + [cc(100, 88, 127), "200 btn 3", "250 dump", "300 btn 3", "350 dump"], 450)
+    r = run("dltape-sel", GO_DELAY + [cc(100, 115, 127), "200 btn 3", "250 dump", "300 btn 3", "350 dump"], 450)
     assert r.state(250)[f"p.{DL_SW}"] == "0" and r.state(350)[f"p.{DL_SW}"] == "3", (
         r.state(250)[f"p.{DL_SW}"], r.state(350)[f"p.{DL_SW}"])
     assert r.state(350)["card0"] == "TAPE"
 
 
 def test_tape_kept_across_power_cycle():
-    """TAPE set by CC 88 is a sound change: not saved (on again F01 plays as stored, the delay off); SEL's memory of
+    """TAPE set by CC 115 is a sound change: not saved (on again F01 plays as stored, the delay off); SEL's memory of
     it is the FM-1's and is kept: SEL on the DELAY page turns the delay on as TAPE. TAPE saved in a user preset comes
     back with that preset"""
     fl = tp.flash_file("dltape-pc")
-    r1 = run("dltape-pc-1", [cc(100, 88, 127), "200 btn 3", "300 btn 3", "3500 dump"], 4000, flash=fl)
+    r1 = run("dltape-pc-1", [cc(100, 115, 127), "200 btn 3", "300 btn 3", "3500 dump"], 4000, flash=fl)
     assert r1.saves and r1.state(3500)[f"p.{DL_SW}"] == "0", (r1.saves, r1.state(3500)[f"p.{DL_SW}"])
     rec = tp.settings_record(tp.read_img(fl))
     assert rec[tp.O_PANEL + DL_SW] == 0 and rec[O_LAST_ON_DL] == 3, (rec[tp.O_PANEL + DL_SW], rec[O_LAST_ON_DL])
     r2 = tp.boot("dltape-pc-2", fl, ["150 btn 3", "200 btn 3", "300 dump"], 400)
     assert r2.state(300)[f"p.{DL_SW}"] == "3" and r2.state(300)["card0"] == "TAPE", r2.state(300)["card0"]
     fl2 = tp.flash_file("dltape-pc-on")
-    r = run("dltape-pc-on-1", [cc(100, 88, 127)], 3500, flash=fl2)
+    r = run("dltape-pc-on-1", [cc(100, 115, 127)], 3500, flash=fl2)
     assert not r.saves, r.saves                           # a knob alone: nothing written
     s = tp.boot("dltape-pc-on-2", fl2).state(100)
     assert s[f"p.{DL_SW}"] == "0", s[f"p.{DL_SW}"]          # F01 as stored
     fl3 = tp.flash_file("dltape-pc-u")
-    run("dltape-pc-u-1", [cc(100, 88, 127), "200 btn 9", "300 btn 9"], 3500, flash=fl3)   # SAVE to U01
+    run("dltape-pc-u-1", [cc(100, 115, 127), "200 btn 9", "300 btn 9"], 3500, flash=fl3)   # SAVE to U01
     s = tp.boot("dltape-pc-u-2", fl3).state(100)
     assert s["header"].startswith("U01") and s[f"p.{DL_SW}"] == "3" and s["card.10.0"] == "TAPE", s["header"]
 
@@ -142,12 +142,12 @@ def test_old_preset_bank_keeps_the_delay():
 def test_user_preset_with_tape_round_trips():
     """a user preset saved with TAPE: named "... TD", stored as 3, and after a power cycle it loads as TAPE"""
     fl = tp.flash_file("dltape-preset")
-    lines = [cc(20, 88, 127), cc(21, 89, 50), "100 btn 9", "140 btn 9", "3500 dump"]
+    lines = [cc(20, 115, 127), cc(21, 89, 50), "100 btn 9", "140 btn 9", "3500 dump"]
     r1 = run("dltape-preset-1", lines, 4000, flash=fl)
     assert r1.bank_saves, r1.bank_saves
     hdr = r1.state(3500)["header"]
     assert hdr.startswith("U01 ") and hdr.split()[-1] == "TD", hdr
-    r2 = tp.boot("dltape-preset-2", fl, [cc(150, 88, 0), "200 midi 0xC0 16 0", "300 dump", "300 expect preset",
+    r2 = tp.boot("dltape-preset-2", fl, [cc(150, 115, 0), "200 midi 0xC0 16 0", "300 dump", "300 expect preset",
                                          "300 expect sound"], 400)
     assert not r2.fails, r2.fails
     s = r2.state(300)

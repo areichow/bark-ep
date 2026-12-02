@@ -14,7 +14,7 @@
 100 expect state fxcost 0
 100 expect state dlyrest 0/0/0/0
 # DIG, FEEDBK 110
-200 midi 0xB0 88 40
+200 midi 0xB0 115 40
 200 midi 0xB0 26 110
 500 midi 0x90 48 100
 1000 midi 0x80 48 0
@@ -28,7 +28,7 @@
 7500 expect state dlyring 1
 12000 expect state dlyrest 0/0/0/0
 # ANA, FEEDBK 110
-12000 midi 0xB0 88 70
+12000 midi 0xB0 115 70
 12000 midi 0xB0 26 110
 12500 midi 0x90 48 100
 13000 midi 0x80 48 0
@@ -41,7 +41,7 @@
 19500 expect state dlyring 1
 24000 expect state dlyrest 0/0/0/0
 # TAPE, FEEDBK 110 (its echoes take longer to die)
-24000 midi 0xB0 88 110
+24000 midi 0xB0 115 110
 24000 midi 0xB0 26 110
 24500 midi 0x90 48 100
 25000 midi 0x80 48 0
@@ -54,20 +54,20 @@
 35500 expect state dlyring 1
 44000 expect state dlyrest 0/0/0/0
 # DIG, FEEDBK 110, then OFF under its echoes: the tail rings (counted), then rests (not counted)
-44000 midi 0xB0 88 40
+44000 midi 0xB0 115 40
 44000 midi 0xB0 26 110
 44500 midi 0x90 48 100
 45000 midi 0x80 48 0
-45200 midi 0xB0 88 0
+45200 midi 0xB0 115 0
 45500 expect state dlyring 1
 45500 expect state fxcost 150
 51000 expect state dlyrest 0/0/0/0
 51000 expect state fxcost 0
 # the same with TAPE: its tail after OFF ends too
-51000 midi 0xB0 88 110
+51000 midi 0xB0 115 110
 51500 midi 0x90 48 100
 52000 midi 0x80 48 0
-52200 midi 0xB0 88 0
+52200 midi 0xB0 115 0
 52500 expect state fxcost 150
 62000 expect state dlyrest 0/0/0/0
 62000 expect state fxcost 0

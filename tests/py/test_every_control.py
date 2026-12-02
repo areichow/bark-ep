@@ -977,7 +977,7 @@ def _dsw():
 @case("DELAY-MIX")
 def _dmix():
     """MIX (CC 89): the first echo -35 dB at 2.5, -23.5 dB at 10; at least 6 louder (and none at 0)"""
-    e = [echoes(dly([(88, 48), (89, v), (90, 64), (26, 64)]), 175)[0] for v in (0, 32, 127)]
+    e = [echoes(dly([(115, 48), (89, v), (90, 64), (26, 64)]), 175)[0] for v in (0, 32, 127)]
     assert e[0] < -200
     return e[2] - e[1], 6.0, f"{e[1]:.1f} -> {e[2]:.1f} dB"
 
@@ -991,8 +991,8 @@ def _dtime():
         t = np.arange(len(e)) * 44 / FS + 0.25 - 0.2
         m = (t >= lo) & (t < hi)
         return t[m][np.argmax(e[m])]
-    a = first(dly([(88, 48), (89, 127), (90, 10), (26, 0)], end=2500), 0.04, 0.2)
-    b = first(dly([(88, 48), (89, 127), (90, 127), (26, 0)], end=2500), 0.5, 1.8)
+    a = first(dly([(115, 48), (89, 127), (90, 10), (26, 0)], end=2500), 0.04, 0.2)
+    b = first(dly([(115, 48), (89, 127), (90, 127), (26, 0)], end=2500), 0.5, 1.8)
     return b / a, 10.0, f"{a * 1000:.0f} -> {b * 1000:.0f} ms"
 
 
@@ -1000,7 +1000,7 @@ def _dtime():
 def _dfb():
     """FEEDBK (CC 26) at MIX 7.9: 1 echo above -60 dB at 0, 7 at 5.0; at least 4 more (the runaway at high MIX and
     FEEDBK: see the audit)"""
-    n = [sum(x > -60 for x in echoes(dly([(88, 48), (89, 100), (90, 64), (26, v)]), 175)) for v in (0, 64)]
+    n = [sum(x > -60 for x in echoes(dly([(115, 48), (89, 100), (90, 64), (26, v)]), 175)) for v in (0, 64)]
     return n[1] - n[0], 4.0, f"{n[0]} -> {n[1]} echoes"
 
 
@@ -1010,7 +1010,7 @@ def _dtone():
     0): a bright source (the Rhodes C5 has little above 2 kHz since 0.9.10: its tine mode turned down)"""
     h = []
     for v in (0, 127):
-        w = dly([(79, 0), (88, 48), (89, 100), (90, 64), (26, 64), (27, v)])
+        w = dly([(79, 0), (115, 48), (89, 100), (90, 64), (26, 64), (27, v)])
         h.append(band_db(np.concatenate([w.seg(0.2 + k * 0.1753, 0.26 + k * 0.1753) for k in (1, 2, 3)]), 2000, 16000))
     return h[1] - h[0], 4.0, f"{h[0]:.1f} -> {h[1]:.1f} dB"
 
@@ -1030,8 +1030,8 @@ def _dana():
     """EFFECT DIG / ANA: the tape's wow and flutter. A held A5 under its echoes at TIME 593 ms wobbles 0.2 cents p-p
     on DIG, 83 on ANA (too much: see the audit); at least 5 more on ANA"""
     w = []
-    for t in (48, 80):                                              # CC 88: DIG, ANA
-        x = R(CLEAN + PEDAL + [cc(23, 102, 127), cc(30, 88, t), cc(31, 89, 127), cc(32, 90, 100), cc(33, 26, 0)]
+    for t in (48, 80):                                              # CC 115: DIG, ANA
+        x = R(CLEAN + PEDAL + [cc(23, 102, 127), cc(30, 115, t), cc(31, 89, 127), cc(32, 90, 100), cc(33, 26, 0)]
               + note(200, 81, 100, 5000), 5500)
         w.append(wobble(x.seg(2.5, 5.0), 880.0))
     return w[1] - w[0], 5.0, f"DIG {w[0]:.1f}, ANA {w[1]:.1f} cents p-p"
@@ -1042,7 +1042,7 @@ def _dsync():
     """DLY SYNC (TEMPO K4): 1/8 at 120 BPM = 250 ms between the note and its echo (+-3 %; the note comes 0.5 s after
     the change: the line's time slews 1 sample a sample, and an echo written while it moves comes late; MIX 64: the
     note and its echo whole, 0.9.13 E2)"""
-    w = R(CLEAN + SHORT + [cc(30, 88, 48), cc(31, 89, 64), cc(32, 26, 0)] + goto("TEMPO", 40) + detents(5, 1, 6, 100)
+    w = R(CLEAN + SHORT + [cc(30, 115, 48), cc(31, 89, 64), cc(32, 26, 0)] + goto("TEMPO", 40) + detents(5, 1, 6, 100)
           + ["150 dump"] + note(700, 72, 110, 40), 1700)
     assert w.state(150)[f"card.{PG['TEMPO']}.3"] == "1/8" and w.state(150)[f"card.{PG['DELAY']}.2"] == "1/8"
     x = w.seg(0.6, 1.6)                                                 # the onsets' strength, correlated
@@ -1486,7 +1486,7 @@ def _half():
     return lv[1] - lv[0], 3.0, f"{lv[0]:.1f} -> {lv[1]:.1f} dB"
 
 
-HEAVY = [cc(30, 81, 127), cc(31, 17, 64), cc(32, 18, 127), cc(33, 85, 127), cc(34, 13, 127), cc(35, 88, 48),
+HEAVY = [cc(30, 81, 127), cc(31, 17, 64), cc(32, 18, 127), cc(33, 85, 127), cc(34, 13, 127), cc(35, 115, 48),
          cc(36, 89, 127), cc(37, 91, 127), cc(38, 70, 20), cc(39, 74, 30)]
 
 

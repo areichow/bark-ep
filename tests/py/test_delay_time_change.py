@@ -25,7 +25,7 @@ def env(r):
 def take(tag, eff, t0, t1, binary=hr.BIN):
     """a staccato chord every 120 ms from 0.3 to 1.4 s (the line full of echoes), MIX 127, FDBK 100, TIME t0; at 1.5 s
     TIME t1"""
-    ls = [hr.cc(20, 88, eff), hr.cc(22, 89, 127), hr.cc(24, 26, 100), hr.cc(26, 90, t0)]
+    ls = [hr.cc(20, 115, eff), hr.cc(22, 89, 127), hr.cc(24, 26, 100), hr.cc(26, 90, t0)]
     for k in range(10):
         for n in (48, 55, 60, 64):
             ls += hr.note(300 + 120 * k, n + (k % 3) * 2, 100, 60)

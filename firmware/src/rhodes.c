@@ -138,12 +138,14 @@ typedef struct {
 typedef struct {
     rh_ms_t m[RH_NM];
     const rh_key_t *k;
-    uint8_t note, vel, alive, held;
+    uint8_t note, alive, held;
+    uint16_t vel;
     uint8_t ramp;                              /* damper crossfade sub-blocks left */
     uint8_t rlen;                              /* its length (RAMP_SUB, or the release velocity's: rh_rel_len) */
     uint16_t rgain;                            /* Q15: the release velocity's damper weight scale (key up only) */
     int32_t w_tgt;                             /* damper weight Q15: 0 = undamped, 32768 = full felt */
-    uint8_t pend, pend_note, pend_vel;         /* a start waiting for the steal fade */
+    uint8_t pend, pend_note;                   /* a start waiting for the steal fade */
+    uint16_t pend_vel;
     int32_t fade;                              /* Q15 output gain while fading out (32768 = not fading) */
     uint32_t age, life;
     int32_t Hprev, off, gain;
@@ -207,7 +209,8 @@ typedef struct {
 
 static rh_voice_t rv[RH_NV];
 #ifdef DINGHY_HOST
-static uint8_t rh_host_vel;                          /* (host: rh_strike's last velocity) */
+static uint8_t rh_host_vel;                          /* (host: rh_strike's last velocity, 7-bit) */
+static uint16_t rh_host_vel14;                       /* (host: rh_strike's last 14-bit velocity) */
 #endif
 #ifdef RH_DRIVE
 #define RH_KILL(v, k) ((v)->kl)                /* the kill level in the voice's own gain (rh_init) */
@@ -268,11 +271,31 @@ static uint8_t rh_type;
  * interpolated in the code; the code to a Q12 gain: 4096 x 2^((c - 128) / 32), from the octave's 32 steps (Q15) */
 static const uint16_t RH_MK_F[32] = {32768,33486,34219,34968,35734,36516,37316,38133,38968,39821,40693,41584,42495,43425,44376,45348,46341,47356,48393,49452,50535,51642,52773,53928,55109,56316,57549,58809,60097,61413,62757,64132};
 static uint32_t rh_mk_l(uint32_t c) { return ((uint32_t)RH_MK_F[c & 31u] << (c >> 5)) >> 7; }   /* c <= 256 */
-static uint32_t rh_mk_q12(const uint8_t *row, uint32_t vel)      /* Q12, < 2^16 */
+static inline uint32_t rh_vpos14(uint32_t v14, uint32_t *f15)
 {
-    uint32_t u = vel < 40u ? 0u : vel - 40u;
-    const uint8_t *m = row + (u >> 3);
-    uint32_t c = ((uint32_t)m[0] << 3) + (uint32_t)(((int32_t)m[1] - (int32_t)m[0]) * (int32_t)(u & 7u));
+    uint32_t v7 = v14 >> 7, lsb = v14 & 127u, i = RH_VPOS_I[v7];
+    if (v7 >= 127u) { *f15 = (uint32_t)RH_VPOS_F[127] << 7; return i; }
+    {
+        uint32_t f0 = RH_VPOS_F[v7], f1 = RH_VPOS_I[v7 + 1u] > i ? 256u : RH_VPOS_F[v7 + 1u];
+        *f15 = (f0 << 7) + (f1 - f0) * lsb;
+    }
+    return i;
+}
+static inline uint32_t rh_vlay14(uint32_t v14, int32_t *w_out)
+{
+    uint32_t v7 = v14 >> 7, lsb = v14 & 127u, l = RH_VLAY_I[v7];
+    if (lsb && v7 < 127u && (RH_VLAY_W[v7] || RH_VLAY_I[v7 + 1u] > l || RH_VLAY_W[v7 + 1u])) {
+        uint32_t w0 = RH_VLAY_W[v7], w1 = RH_VLAY_I[v7 + 1u] > l ? 32768u : RH_VLAY_W[v7 + 1u];
+        *w_out = (int32_t)(w0 + (((w1 - w0) * lsb) >> 7));
+    } else
+        *w_out = RH_VLAY_W[v7];
+    return l;
+}
+static uint32_t rh_mk_q12(const uint8_t *row, uint32_t v14)      /* Q12, < 2^16 */
+{
+    uint32_t u14 = v14 < (40u << 7) ? 0u : v14 - (40u << 7);
+    const uint8_t *m = row + (u14 >> 10);
+    uint32_t c = ((uint32_t)m[0] << 3) + (uint32_t)((((int32_t)m[1] - (int32_t)m[0]) * (int32_t)(u14 & 1023u)) >> 7);
     int32_t x0 = (int32_t)rh_mk_l(c >> 3), x1 = (int32_t)rh_mk_l((c >> 3) + 1u);
     return (uint32_t)(x0 + (((x1 - x0) * (int32_t)(c & 7u)) >> 3));
 }
@@ -301,25 +324,30 @@ static uint32_t rh_mk_q12(const uint8_t *row, uint32_t vel)      /* Q12, < 2^16 
  * ramp as steep as the H2 it holds under tools/rh_top.py CAP_POINTS), and RH_TOP_G on the ramp's square. Both velocity
  * methods: the drive's force (RH_PDRV) and make-up, MAP's X and G. Note-on / re-strike only */
 #ifdef RH_TOP_Q
-static uint32_t rh_top_x(uint32_t key, uint32_t vel, uint32_t *g8)   /* the cut and the gain back, 1/256 octave */
+static uint32_t rh_top_x(uint32_t key, uint32_t v14, uint32_t *g8)   /* the cut and the gain back, 1/256 octave */
 {
-    uint32_t r, span, g, u;
+    uint32_t r, span, g, u, span14;
     *g8 = 0;
     if (rh_is_wurli(rh_type)) return 0;
     r = RH_TOP_R[rh_type & 3u][key]; span = RH_TOP_S[rh_type & 3u][key]; g = RH_TOP_G[rh_type & 3u][key];
     if (span) {                               /* above key 72: the ceiling's own span (1 .. 255 steps); its loudness
                                                * gain back on the square of the ramp (the fundamental's large-swing
                                                * part is lost only near v127; v64 keeps its level) */
-        if (!r || vel + span <= 127u) return 0;
-        u = vel + span - 127u;
-        *g8 = (r * 8u * u) / span + (g * 8u * u * u) / (span * span);   /* (32-bit: g <= 8, u <= span <= 255) */
-        return (r * 8u * u) / span;
+        span14 = span << 7;
+        if (!r || v14 + span14 <= (127u << 7)) return 0;
+        u = v14 + span14 - (127u << 7);
+        {
+            uint32_t us = u >> 3, ss = span << 4;
+            *g8 = (r * 8u * u) / span14 + (g * 8u * us * us) / (ss * ss);   /* (32-bit: g <= 8, us <= ss <= 4080) */
+        }
+        return (r * 8u * u) / span14;
     }
     span = r + (r >> 2);
-    if (!r || vel + span <= 127u) return 0;
-    u = vel + span - 127u;                                   /* 1 .. span */
-    *g8 = ((r + g) * 8u * u) / span;                         /* (32-bit divides; r + g <= 128) */
-    return (r * 8u * u) / span;
+    span14 = span << 7;
+    if (!r || v14 + span14 <= (127u << 7)) return 0;
+    u = v14 + span14 - (127u << 7);                          /* 1 .. span14 */
+    *g8 = ((r + g) * 8u * u) / span14;                       /* (32-bit divides; r + g <= 128) */
+    return (r * 8u * u) / span14;
 }
 static uint32_t rh_q12_of(uint32_t c8)                       /* 4096 x 2^((c8 - 1024) / 256), c8 8 .. 2047 */
 {
@@ -451,7 +479,7 @@ static void rh_post(uint32_t type, uint32_t note, uint32_t val)
     ev_w = w + 1u;
 }
 
-static void rh_note_on(uint32_t note, uint32_t vel) { if (note < 128u && vel && vel < 128u) rh_post(EV_NOTE_ON, note, vel); }
+static void rh_note_on(uint32_t note, uint32_t vel) { if (note < 128u && vel) { if (vel < 128u) vel <<= 7; if (vel <= 16383u) rh_post(EV_NOTE_ON, note, vel); } }
 static void rh_note_off(uint32_t note, uint32_t rv) { if (note < 128u) rh_post(EV_NOTE_OFF, note, rv < 128u ? rv : 0u); }
 static void rh_pedal_level(uint32_t cc) { rh_hold = (uint8_t)(cc >= 64u); rh_post(EV_PEDAL, 0, cc > 127u ? 127u : cc); }
 static void rh_pedal(int on) { rh_pedal_level(on ? 127u : 0u); }
@@ -654,15 +682,23 @@ static const uint16_t RH_DYN_V[RH_DYN_V_HI] = {             /* Q15, v 0..126 (12
 static const uint16_t RH_DYN_K[RH_KEY_LO + RH_NKEY - RH_DYN_K_LO] = {   /* Q15, keys 82..108 (below: 32768) */
     32768, 32557, 31967, 31073, 29949, 28673, 27312, 25928, 24573, 23288, 22108, 21059, 20161, 19432, 18888, 18546,
     18427, 18427, 18427, 18427, 18427, 18427, 18427, 18427, 18427, 18427, 18427};
-static uint32_t rh_dyn(uint32_t n, uint32_t vel, uint32_t lt)   /* Q15 (<= 32768): the key n (clamped), velocity vel;
+static uint32_t rh_dyn(uint32_t n, uint32_t v14, uint32_t lt)   /* Q15 (<= 32768): the key n (clamped), velocity v14;
                                                 * lt: RESPONSE B (light: 0.9.9's velocity law, the key taper only) */
 {   /* (-DRH_NO_DYN: without it, as tests/py/test_rhodes_dyn.py compares; off in the velocity map's probe builds:
      * gen_velmap.py measures the map without it) */
 #if defined(RH_NO_DYN) || defined(RH_VM_PROBE)
-    (void)n; (void)vel; (void)lt;
+    (void)n; (void)v14; (void)lt;
     return 32768u;
 #else
-    uint32_t g = vel < RH_DYN_V_HI && !lt ? RH_DYN_V[vel] : 32768u;
+    uint32_t v7 = v14 >> 7, lsb = v14 & 127u, g;
+    if (lt) g = 32768u;
+    else {
+        uint32_t g0 = v7 < RH_DYN_V_HI ? RH_DYN_V[v7] : 32768u;
+        if (lsb) {
+            uint32_t g1 = (v7 + 1u) < RH_DYN_V_HI ? RH_DYN_V[v7 + 1u] : 32768u;
+            g = g0 + (uint32_t)((((int32_t)g1 - (int32_t)g0) * (int32_t)lsb) >> 7);
+        } else g = g0;
+    }
     if (n > RH_KEY_LO + RH_NKEY - 1u) n = RH_KEY_LO + RH_NKEY - 1u;   /* (a MIDI note over 108 plays the top key's
                                                 * values: the table ended there, read past its end: the sanitizer) */
     if (n >= RH_DYN_K_LO) g = (g * RH_DYN_K[n - RH_DYN_K_LO]) >> 15;
@@ -696,11 +732,11 @@ static int32_t rh_dyn_gain(int32_t gain, uint32_t gd)       /* gain x gd (32768:
  * is small) is linear between anchors (tools/rhodes_model.py vgain: the same integers). Note-on / re-strike only */
 static int32_t rh_drive_g(uint32_t key, uint32_t vel, uint32_t lt)
 {
-    uint32_t i = RH_VPOS_I[vel], f = RH_VPOS_F[vel], wu = (uint32_t)rh_is_wurli(rh_type);
+    uint32_t f, i = rh_vpos14(vel, &f), wu = (uint32_t)rh_is_wurli(rh_type);
     const uint16_t *pg = wu ? WU_PGF[WU_KEYS[key].band] : RH_PGF[key];
     const uint16_t *pd = wu ? WU_PDRV[WU_KEYS[key].band] : RH_PDRV[key];
-    int32_t q = (int32_t)pg[i] + ((((int32_t)pg[i + 1] - (int32_t)pg[i]) * (int32_t)f) >> 8);
-    int32_t d = (int32_t)pd[i] + ((((int32_t)pd[i + 1] - (int32_t)pd[i]) * (int32_t)f) >> 8);
+    int32_t q = (int32_t)pg[i] + ((((int32_t)pg[i + 1] - (int32_t)pg[i]) * (int32_t)f) >> 15);
+    int32_t d = (int32_t)pd[i] + ((((int32_t)pd[i + 1] - (int32_t)pd[i]) * (int32_t)f) >> 15);
     uint32_t g = ((uint32_t)q << 15) / (uint32_t)(d < 1 ? 1 : d);   /* q < 2^16: 32-bit */
     if (g > 65535u) g = 65535u;
     g = (g * rh_dyn(key + RH_KEY_LO, vel, lt)) >> 15;                     /* x the dynamics stage (rh_dyn, <= 2^15) */
@@ -713,9 +749,9 @@ static int32_t rh_drive_g(uint32_t key, uint32_t vel, uint32_t lt)
 static int32_t rh_hermite(const int32_t *T, int64_t s);
 static int32_t rh_pd(uint32_t ki, uint32_t vel)        /* the drive's force at vel (RH_PDRV / WU_PDRV) x the top */
 {
-    uint32_t i = RH_VPOS_I[vel], f = RH_VPOS_F[vel], t = rh_top_q12(ki, vel);
+    uint32_t f, i = rh_vpos14(vel, &f), t = rh_top_q12(ki, vel);
     const uint16_t *row = rh_is_wurli(rh_type) ? WU_PDRV[WU_KEYS[ki].band] : RH_PDRV[ki];
-    int32_t pd = (int32_t)row[i] + ((((int32_t)row[i + 1] - (int32_t)row[i]) * (int32_t)f) >> 8);
+    int32_t pd = (int32_t)row[i] + ((((int32_t)row[i + 1] - (int32_t)row[i]) * (int32_t)f) >> 15);
     return t >= 4096u ? pd : (int32_t)(((uint32_t)pd * t) >> 12);   /* (pd < 2^16) */
 }
 static int32_t rh_pdrv_at(uint32_t ki, uint32_t vel)   /* ... at least 16 (a ratio's divisor) */
@@ -736,9 +772,9 @@ static void rh_drv_level(rh_voice_t *v, uint32_t ki, uint32_t vel)
     if (!v->wu) hq_v[v - rv].dq = rh_dyn(ki + RH_KEY_LO, vel, v->lt);   /* (the live contact keeps the level map: hq_pulse_gain) */
 #endif
     {
-        uint32_t i = RH_VPOS_I[vel], f = RH_VPOS_F[vel];
+        uint32_t f, i = rh_vpos14(vel, &f);
         const uint16_t *par = v->wu ? WU_PLEV[WU_KEYS[ki].band] : RH_PAMP[ki];
-        int32_t pa = (int32_t)par[i] + ((((int32_t)par[i + 1] - (int32_t)par[i]) * (int32_t)f) >> 8);
+        int32_t pa = (int32_t)par[i] + ((((int32_t)par[i + 1] - (int32_t)par[i]) * (int32_t)f) >> 15);
         int32_t pd = rh_pd(ki, vel);
         uint32_t ib = v->wu ? 4096u : (uint32_t)RH_DRV_IB[ki];
         uint64_t r = ((uint64_t)(((uint32_t)(pa < 1 ? 1 : pa) << 12) / (uint32_t)(pd < 1 ? 1 : pd)) * ib) >> 12;
@@ -820,11 +856,12 @@ static void rh_drv_restrike(rh_voice_t *v, uint32_t ki, uint32_t vel)
 #endif
 static void rh_load_pulse(rh_voice_t *v, uint32_t vel, int fresh)   /* fresh: rh_init's (the drive's level just set) */
 {
-    uint32_t key = (uint32_t)(v->k - RH_KEYS), i = RH_VPOS_I[vel], f = RH_VPOS_F[vel], l = RH_VLAY_I[vel];
+    uint32_t key = (uint32_t)(v->k - RH_KEYS), f, i = rh_vpos14(vel, &f), vc;
+    int32_t w;
+    uint32_t l = rh_vlay14(vel, &w);
     uint32_t wu = v->wu, wb = wu ? WU_KEYS[key].band : 0u;
     const uint16_t *pr = wu ? WU_PRATE[wb] : RH_PRATE[key];
     uint32_t prb = wu ? (uint32_t)WU_PRATE_B[wb] : (uint32_t)RH_PRATE_B[key];
-    int32_t w = RH_VLAY_W[vel];
     (void)fresh;
     if (wu) {
         FR_FAR2(rh_pz)(v->pbuf, &WU_PZB, WU_PZI(wb, l));
@@ -834,10 +871,11 @@ static void rh_load_pulse(rh_voice_t *v, uint32_t vel, int fresh)   /* fresh: rh
         if (w) FR_FAR2(rh_pz_mix)(v->pbuf, &RH_PZB_USE, RH_PZI(key, l + 1u < RH_NLAYER ? l + 1u : RH_NLAYER - 1u), w);
     }
     v->ptab = v->pbuf;
-    v->atk = wu ? 0u : (uint16_t)(vel <= RH_ATK_V ? RH_ATK_A : (RH_ATK_A * (127u - vel)) / (127u - RH_ATK_V));
+    vc = vel > (127u << 7) ? (127u << 7) : vel;
+    v->atk = wu ? 0u : (uint16_t)(vc <= (RH_ATK_V << 7) ? RH_ATK_A : (RH_ATK_A * ((127u << 7) - vc)) / ((127u - RH_ATK_V) << 7));
     if (!wu) {
         const uint16_t *pa = RH_PAMP[key];
-        v->pamp = (int32_t)pa[i] + ((((int32_t)pa[i + 1] - (int32_t)pa[i]) * (int32_t)f) >> 8);
+        v->pamp = (int32_t)pa[i] + ((((int32_t)pa[i + 1] - (int32_t)pa[i]) * (int32_t)f) >> 15);
     }
 #ifdef RH_DRIVE
     if (!wu && RH_IS_MAP(v)) v->pphys = v->pamp;             /* MAP: the physical force is the modes' force */
@@ -845,18 +883,18 @@ static void rh_load_pulse(rh_voice_t *v, uint32_t vel, int fresh)   /* fresh: rh
     {   /* the note's level law (rh_left's measure of the note: the physical force was it before the drive), and the
          * excursion law's force for the modes (the same interpolation) */
         const uint16_t *pl = wu ? WU_PLEV[wb] : RH_PLEV[key];
-        v->pphys = (int32_t)pl[i] + ((((int32_t)pl[i + 1] - (int32_t)pl[i]) * (int32_t)f) >> 8);
+        v->pphys = (int32_t)pl[i] + ((((int32_t)pl[i + 1] - (int32_t)pl[i]) * (int32_t)f) >> 15);
         v->pamp = rh_pd(key, vel);                    /* (the clean top's cut in it: rh_top_q12) */
     }
 #else
     if (wu) {
         const uint16_t *pa = WU_PAMP[wb];
-        v->pamp = (int32_t)pa[i] + ((((int32_t)pa[i + 1] - (int32_t)pa[i]) * (int32_t)f) >> 8);
+        v->pamp = (int32_t)pa[i] + ((((int32_t)pa[i + 1] - (int32_t)pa[i]) * (int32_t)f) >> 15);
     }
 #endif
-    v->prate = (uint32_t)((int32_t)prb + pr[i] + ((((int32_t)pr[i + 1] - (int32_t)pr[i]) * (int32_t)f) >> 8)) << 4;  /* Q12 -> Q16 */
+    v->prate = (uint32_t)((int32_t)prb + pr[i] + ((((int32_t)pr[i + 1] - (int32_t)pr[i]) * (int32_t)f) >> 15)) << 4;  /* Q12 -> Q16 */
 #ifdef FR_HQ
-    if (!wu) hq_pulse(v, vel);
+    if (!wu) hq_pulse(v, vel >> 7);
 #endif
 #ifdef RH_DRIVE
     if ((wu || !RH_IS_MAP(v)) && fresh)
@@ -1108,8 +1146,10 @@ static int32_t __attribute__((noinline)) rh_tone_gain(int32_t gain, int32_t o64,
     /* S1a: with the pickup drive each key swings its own way at each velocity, so the blend is per TYPE, key and
      * velocity anchor (tone_level.py fit_w), x RH_TONE_W_Q, extrapolated past the two curves where the swing is past them */
     const uint8_t *wt = RH_TONE_W[rh_type & 3u][ki];
-    uint32_t vi = RH_VPOS_I[vel], vf = RH_VPOS_F[vel] > 255u ? 255u : RH_VPOS_F[vel];
-    int32_t w = (int32_t)wt[vi] + ((((int32_t)wt[vi + 1u] - (int32_t)wt[vi]) * (int32_t)vf) >> 8) - RH_TONE_W_Q;
+    uint32_t vf, vi = rh_vpos14(vel, &vf);
+    int32_t w;
+    if (vf > 32640u) vf = 32640u;
+    w = (int32_t)wt[vi] + ((((int32_t)wt[vi + 1u] - (int32_t)wt[vi]) * (int32_t)vf) >> 15) - RH_TONE_W_Q;
     s = rh_tone_a(As, o64); h = rh_tone_a(Ah, o64); a64 = s + (h - s) * w / RH_TONE_W_Q;
     s = rh_tone_a(As, o); h = rh_tone_a(Ah, o); a = s + (h - s) * w / RH_TONE_W_Q;
     if (a64 < 1) a64 = 1;
@@ -1179,7 +1219,7 @@ static void rh_hd_target(rh_voice_t *v, uint32_t n, uint32_t vel)   /* the glide
 {
     int32_t w, r, a1;
     r = n <= 69u ? 32768 : n >= 72u ? 0 : (int32_t)(72u - n) * 32768 / 3;          /* the register, Q15 */
-    w = vel <= 40u ? 0 : vel >= 110u ? 32768 : ((int32_t)vel - 40) * 32768 / 70;  /* soft 0 .. hard 1, Q15 */
+    w = vel <= (40u << 7) ? 0 : vel >= (110u << 7) ? 32768 : ((int32_t)vel - (40 << 7)) * 256 / 70;  /* soft 0 .. hard 1, Q15 */
     a1 = v->k->m[RH_V1].d * RH_HD_RS;           /* d < 2^17 at every key: no overflow */
     if (a1 > Q30 / 64) a1 = Q30 / 64;
     v->hd_d = (int32_t)(((((int64_t)RH_HD_DS * (32768 - w) + (int64_t)RH_HD_DH * w) >> 15) * r) >> 15)
@@ -1514,7 +1554,7 @@ static void rh_init(rh_voice_t *v, uint32_t note, uint32_t vel)
             s->b = b > 0x7FFFFFFF ? 0x7FFFFFFF : b < -0x7FFFFFFF ? -0x7FFFFFFF : (int32_t)b;
         }
     }
-    v->note = (uint8_t)note; v->vel = (uint8_t)vel; v->lvl = v->lvl0 = 0;
+    v->note = (uint8_t)note; v->vel = (uint16_t)vel; v->lvl = v->lvl0 = 0;
     {   /* SPREAD: the key's place on the 88-key harp, A0 hard left .. C8 hard right at 127 (0: none, the mono sum) */
         int32_t p = rh_spread ? ((2 * (int32_t)note - 129) * rh_spread * 256) / (87 * 127) : 0;
         v->pan = p > 256 ? 256 : p < -256 ? -256 : p;
@@ -1647,10 +1687,10 @@ static void __attribute__((noinline)) rh_knock_strike(uint32_t note, uint32_t ve
     if (!rh_knock || rh_is_wurli(rh_type) || !RH_KNOCK_ON[rh_type & 3u]) return;
     if (rh_kn_tab && rh_kn_pos) return;                 /* a knock from an earlier block still sounds */
     n = note < RH_KEY_LO ? RH_KEY_LO : note > RH_KEY_LO + RH_NKEY - 1u ? RH_KEY_LO + RH_NKEY - 1u : note;
-    key = n - RH_KEY_LO; i = RH_VPOS_I[vel]; f = RH_VPOS_F[vel];
-    pamp = (int32_t)RH_PAMP[key][i] + ((((int32_t)RH_PAMP[key][i + 1] - (int32_t)RH_PAMP[key][i]) * (int32_t)f) >> 8);
+    key = n - RH_KEY_LO; i = rh_vpos14(vel, &f);
+    pamp = (int32_t)RH_PAMP[key][i] + ((((int32_t)RH_PAMP[key][i + 1] - (int32_t)RH_PAMP[key][i]) * (int32_t)f) >> 15);
     prate = (uint32_t)((int32_t)RH_PRATE_B[key] + RH_PRATE[key][i] + ((((int32_t)RH_PRATE[key][i + 1] - (int32_t)RH_PRATE[key][i])
-                                                       * (int32_t)f) >> 8)) << 4;
+                                                       * (int32_t)f) >> 15)) << 4;
     h = (uint32_t)(((uint64_t)(uint32_t)rh_ham * (uint32_t)RH_TYPE[rh_type & 3u].ham) >> 16);
     prate = (uint32_t)(((uint64_t)prate * h) >> 16);
     pamp = (int32_t)(((int64_t)pamp * h) >> 16);
@@ -1663,8 +1703,11 @@ static void __attribute__((noinline)) rh_knock_strike(uint32_t note, uint32_t ve
     a = (int32_t)RH_NZ_S(a);                            /* (the notes' level; MAP played at the noises' own) */
     a = rh_dyn_gain(a, rh_dyn(n, vel, rh_touch_mode != 0));   /* the dynamics stage, as the note's own */
 #endif
-    l = RH_VLAY_I[vel];
-    if (RH_VLAY_W[vel] >= 16384 && l + 1u < RH_NLAYER) l++;
+    {
+        int32_t lw;
+        l = rh_vlay14(vel, &lw);
+        if (lw >= 16384 && l + 1u < RH_NLAYER) l++;
+    }
     if (rh_kn_tab) {                                    /* another strike of this block: one knock, the forces add */
         a += rh_kn_amp;
         if (a > 65535) a = 65535;                       /* x the pulse (<= 32767): still under 2^31 */
@@ -1704,8 +1747,9 @@ static int rh_strike(uint32_t note, uint32_t vel)      /* 0: every voice already
     rh_starts++;
 #endif
 #ifdef DINGHY_HOST
-    rh_host_vel = (uint8_t)vel;                         /* (host: the velocity that reached the engine, bark-ep.c
+    rh_host_vel = (uint8_t)(vel >> 7);                  /* (host: the velocity that reached the engine, bark-ep.c
                                                          * "engvel"; RESPONSE never rewrites it, tests/py/test_vel_layers.py) */
+    rh_host_vel14 = (uint16_t)vel;
 #endif
     rh_knock_strike(note, vel);
     for (i = 0; i < RH_NV; i++)                         /* the same note still sounding: re-strike, superpose */
@@ -1720,7 +1764,7 @@ static int rh_strike(uint32_t note, uint32_t vel)      /* 0: every voice already
                 for (m = 0; m < RH_NM; m++) if (rh_mode_runs(v->k, m)) v->m[m].live = 1;
                 v->life = v->k->life;
             }
-            v->vel = (uint8_t)vel; v->held = 1; v->age = ++rh_ages; v->lvl0 = v->lvl;
+            v->vel = (uint16_t)vel; v->held = 1; v->age = ++rh_ages; v->lvl0 = v->lvl;
             rh_set_damper_n(v, 0, 1);                   /* the felt off at once: the damper lifts as the key goes
                                                          * down, before the hammer arrives (a ramp under the strike
                                                          * stepped the modes' coefficients each sub-block while the
@@ -1754,7 +1798,7 @@ static int rh_strike(uint32_t note, uint32_t vel)      /* 0: every voice already
 #ifdef DINGHY_HOST
     rh_h_steals++;
 #endif
-    rv[pick].pend = 1; rv[pick].pend_note = (uint8_t)note; rv[pick].pend_vel = (uint8_t)vel;
+    rv[pick].pend = 1; rv[pick].pend_note = (uint8_t)note; rv[pick].pend_vel = (uint16_t)vel;
     if (rv[pick].fade == 32768) rv[pick].fade = 32767;
     return 1;
 }

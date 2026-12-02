@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The delay's TAPE type (firmware/src/dly_tape.c; EFFECT = TAPE, CC 88 96..127): it echoes, it differs from ANA,
+"""The delay's TAPE type (firmware/src/dly_tape.c; EFFECT = TAPE, CC 115 96..127): it echoes, it differs from ANA,
 it is darker at a longer TIME (slower tape) and with TONE down, its echoes wobble a little (a transport's wow and
 flutter: well under ANA's), FDBK alone sets their regeneration (a tail that ends up to 113, a bounded build-up from
 about 115), switching to and from it and moving its knobs does not
@@ -30,7 +30,7 @@ def clicks(x):
 
 
 def dly(kind, mix=100, time=70, fb=60, tone=70, t=20):
-    return [hr.cc(t, 88, SW[kind]), hr.cc(t + 1, 89, mix), hr.cc(t + 2, 90, time), hr.cc(t + 3, 26, fb),
+    return [hr.cc(t, 115, SW[kind]), hr.cc(t + 1, 89, mix), hr.cc(t + 2, 90, time), hr.cc(t + 3, 26, fb),
             hr.cc(t + 4, 27, tone)]
 
 
@@ -202,12 +202,12 @@ def test_delay_fuzz_no_overflow():
     for t in range(400, 10000, 90):
         k = rng.integers(0, 5)
         if k == 0:
-            ls.append(hr.cc(t, 88, int(rng.choice([0, 48, 80, 112]))))
+            ls.append(hr.cc(t, 115, int(rng.choice([0, 48, 80, 112]))))
         elif k == 1:
             ls.append(hr.cc(t, 26, int(rng.choice([int(rng.integers(0, 128)), 127, 125, 118]))))
         else:
             ls.append(hr.cc(t, (89, 90, 27)[k - 2], int(rng.integers(0, 128))))
-    r = hr.run("dly-fuzz", ls + [hr.cc(10000, 26, 127), hr.cc(10000, 88, 80)], 25000, binary=b)
+    r = hr.run("dly-fuzz", ls + [hr.cc(10000, 26, 127), hr.cc(10000, 115, 80)], 25000, binary=b)
     assert "runtime error" not in r.out, r.out[-2000:]
     assert np.all(np.isfinite(r.L)) and np.abs(r.L).max() < 32767 and np.abs(r.R).max() < 32767
 
@@ -220,7 +220,7 @@ def test_type_switch_no_click(first, seq):
     """switches while the echoes ring under held chords: the worst second difference near a switch stays within 2x the
     same moment of the steady renders (a block-wise step of the old type's mix was ~10x)"""
     ts = [1800 + 1300 * k for k in range(len(seq))]
-    sw = [hr.cc(t, 88, SW[v]) for t, v in zip(ts, seq)]
+    sw = [hr.cc(t, 115, SW[v]) for t, v in zip(ts, seq)]
     pedal = [hr.cc(250, 64, 127)]
     body = CLEAN + dly(first, 100, 60, 90) + pedal + chords(n=12, step=650, dur=600)
     r = hr.run(f"tape-sw-{first}", body + sw, 9500)
@@ -247,7 +247,7 @@ def test_send_switch_no_kink_in_the_echo(kind):
     D = 6739 / hr.FS                                    # (fx_tables.h FX_DLY_T[60]: 6739 samples)
     ts = (2003, 3507, 5011, 6519)                        # off, on, off, on: at four offsets in a block
     body = CLEAN + dly(kind, 100, 60, 50) + [hr.cc(250, 64, 127)] + chords(n=10, step=700, dur=650)
-    sw = [hr.cc(t, 88, SW["OFF"] if k % 2 == 0 else SW[kind]) for k, t in enumerate(ts)]
+    sw = [hr.cc(t, 115, SW["OFF"] if k % 2 == 0 else SW[kind]) for k, t in enumerate(ts)]
     r = hr.run(f"dly-sendsw-{kind}", body + sw, 8000)
     refs = [hr.run(f"dly-sendsw-ref-{k}", CLEAN + dly(k, 100, 60, 50) + [hr.cc(250, 64, 127)]
                    + chords(n=10, step=700, dur=650), 8000) for k in (kind, "OFF")]
@@ -270,7 +270,7 @@ def test_tape_knob_moves_no_click():
 
 
 def test_tape_tail_after_off_ends_in_zero():
-    r = hr.run("tape-off", CLEAN + dly("TAPE", 100, 60, 90) + chords(n=2) + [hr.cc(1800, 88, 0)], 16000)
+    r = hr.run("tape-off", CLEAN + dly("TAPE", 100, 60, 90) + chords(n=2) + [hr.cc(1800, 115, 0)], 16000)
     assert hr.rms_db(r.seg(1.9, 2.4)) > -60, "the tail rings on after OFF"
     tail = np.concatenate([r.seg(15.0, 16.0), r.seg(15.0, 16.0, 1)])
     assert np.all(tail == 0), np.abs(tail).max()

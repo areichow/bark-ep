@@ -97,7 +97,7 @@ T_FLIP = 2000                                  # the one-move renders: the contr
 # every effect off: COMP, its THRESH, DRIVE type, AMOUNT, FILTER, its LFO, TREM, CHO/PHA, PHASER, DELAY, its MIX,
 # REVERB MIX, TYPE, SIZE AUTO, SPREAD, LEVEL 0 dB, STAGE 77
 BASE = [(28, 64), (29, 64), (30, 64), (31, 64), (102, 64), (103, 64), (104, 48),   # the voicing at rc2's F01 (= the
-        (106, 0),                                                     # defaults): 0.9.10's F01 is no longer the defaults (107, 0), (84, 0), (81, 0), (70, 0), (72, 0), (17, 0), (85, 0), (12, 0), (88, 0), (89, 0),
+        (106, 0),                                                     # defaults): 0.9.10's F01 is no longer the defaults (107, 0), (84, 0), (81, 0), (70, 0), (72, 0), (17, 0), (85, 0), (12, 0), (115, 0), (89, 0),
         (91, 0), (95, 0), (73, 0), (105, 0), (110, 64), (80, 0)]
 ENGINE = {"rhodes": [], "vibes": [(79, 0), (47, 0)], "marimba": [(79, 127)]}   # (VIBES: the motor off but on MOTOR)
 
@@ -208,11 +208,11 @@ def _cases():
     add(Case("cho/pha EFFECT", 85, [(86, 80), (13, 90)], kind="select", statics=[21, 64, 107], page="CHORUS"))
     # DELAY: each type
     for t, v in (("DIG", 40), ("ANA", 70), ("TAPE", 110)):
-        add(Case(f"delay {t} MIX", 89, [(88, v)], kind="mix", additive=True, mono=True, page="DELAY"))
-        add(Case(f"delay {t} TIME", 90, [(88, v), (89, 64)], kind="pitch", additive=True, page="DELAY"))
-        add(Case(f"delay {t} FDBK", 26, [(88, v), (89, 64)], additive=True, page="DELAY",
+        add(Case(f"delay {t} MIX", 89, [(115, v)], kind="mix", additive=True, mono=True, page="DELAY"))
+        add(Case(f"delay {t} TIME", 90, [(115, v), (89, 64)], kind="pitch", additive=True, page="DELAY"))
+        add(Case(f"delay {t} FDBK", 26, [(115, v), (89, 64)], additive=True, page="DELAY",
                  skip={"jump"} if t != "DIG" else ()))   # (ANA / TAPE from ~115: the drone builds up, MANUAL)
-        add(Case(f"delay {t} TONE", 27, [(88, v), (89, 64)], additive=True, page="DELAY"))
+        add(Case(f"delay {t} TONE", 27, [(115, v), (89, 64)], additive=True, page="DELAY"))
     add(Case("delay EFFECT", 88, [(89, 64)], kind="select", statics=[16, 48, 80, 112], additive=True, page="DELAY",
              skip={"jump", "trans"}))   # (to / from TAPE: the old type fades out, then the new in: tests/py/test_control_sweep.py)
     # REVERB and REVERB 2: each type, SIZE AUTO and fixed

@@ -21,7 +21,7 @@ Every synced item of tempo.c tempo_sync_publish, each measured by its effect on 
   chorus      CHORUS SYNC 1/4 (CC 85 chorus, DEPTH 64, CC 23): the same spectral feature; MANUAL when its
               modulation is too small to read (the comb's movement on a held chord can be < 1 dB)
   filter      the filter LFO's SYNC 1/4 (LP12, CUTOFF 60, RESO 80, LFO 110, sine, free, CC 77): the spectral feature
-  delay_dig / delay_ana / delay_tape   DLY SYNC 1/4 for each delay type (CC 88 / 89 / 26 / 25): the echo spacing
+  delay_dig / delay_ana / delay_tape   DLY SYNC 1/4 for each delay type (CC 115 / 89 / 26 / 25): the echo spacing
   seq         the sequencer (a 1-bar pattern step-recorded at QUANT 1/16: 8 notes on steps 1-8, then 8 empty; the
               pattern is CLEARED first and after: the user's pattern is lost, as with tools/hil_seq.py): every note
               on the 1/16 grid of the sent clock, the first note after each Start on bar 1, nothing after a Stop
@@ -167,7 +167,7 @@ def items():
     """every synced item: kind (lfo / delay / seq / arp / manual), feature, the CCs after the dry state, the chord"""
     q = sync_quarter_cc
     trem = [(17, 64), (21, 127), (18, 64), (22, 0), q("TW_SYNC")]
-    d = lambda t: [(88, t), (89, 100), (26, 50), q("DL_SYNC")]  # noqa: E731
+    d = lambda t: [(115, t), (89, 100), (26, 50), q("DL_SYNC")]  # noqa: E731
     lp12 = cc_for("FL_TYPE", 1)
     assert [int(u) for u in re.search(r"SYNC_UNITS\[\d+\] = \{([^}]*)\}", _src("tempo.c")).group(1).split(",")][
         LONG_IDX] == 384
@@ -184,7 +184,7 @@ def items():
         "delay_dig": dict(kind="delay", ccs=d(40)),
         "delay_ana": dict(kind="delay", ccs=d(80)),
         "delay_tape": dict(kind="delay", ccs=d(112)),
-        "delay_long": dict(kind="delay", ccs=[(88, 40), (89, 100), (26, 50), cc_for("DL_SYNC", LONG_IDX)],
+        "delay_long": dict(kind="delay", ccs=[(115, 40), (89, 100), (26, 50), cc_for("DL_SYNC", LONG_IDX)],
                            div=96 * 4, ext_only=False),
         "range": dict(kind="delay", ccs=d(40), special="range"),
         "seq": dict(kind="seq", ccs=[(104, 0)]),                      # (NOISE 0: no release knock between steps)
@@ -354,12 +354,12 @@ def plan_take(name, it, bpm, change, mode="ext"):
 
 
 def _delay_on_after_ref(tl, ccs):
-    """the delay switched on (its CC 88) only after the reference note: struck with the delay on, the reference
+    """the delay switched on (its CC 115) only after the reference note: struck with the delay on, the reference
     echoed at the tempo the FM-1 still held from before the take (DLY SYNC 1/1 at the last take's 100 BPM: 1.2 s)
     and its repeats ran into the first probe (485 + 513 ms; diagnosed on dly-long 3029f47)"""
     for c, v in ccs:
-        if c == 88:
-            tl.add(T_CHORD + 0.15, "usb", ("cc", 88, v))
+        if c == 115:
+            tl.add(T_CHORD + 0.15, "usb", ("cc", 115, v))
 
 
 def plan_range():
@@ -1510,7 +1510,7 @@ def run_device(a, vias):
                     if tk["kind"] == "seq":
                         seq_record(rig)
                     for c, v in tk["ccs"]:
-                        if not (tk["kind"] == "delay" and c == 88):   # (the type goes on after the reference)
+                        if not (tk["kind"] == "delay" and c == 115):   # (the type goes on after the reference)
                             rig.cc_raw(c, v)
                     settle(rig, tk["kind"])
                     off0 = clock_offset(stream)

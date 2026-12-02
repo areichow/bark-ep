@@ -38,7 +38,7 @@ def render_take(name, bpm=120, dumps_every=None, hold_first_ms=0):
     it = C.items()[name]
     take = C.plan_take(name, it, bpm, C.CHANGE if bpm == C.CHANGE[0] else None)
     lines = [hostrun.cc(20 + k, c, v) for k, (c, v) in enumerate(it["ccs"])
-             if not (it["kind"] == "delay" and c == 88)]           # (as run_device: the delay on after the references)
+             if not (it["kind"] == "delay" and c == 115)]           # (as run_device: the delay on after the references)
     stamps = []
     r0 = take["refs"][0]
     held = {r0, next(i for i in range(r0 + 1, len(take["sched"])) if take["sched"][i][2][0] == "note_off")}

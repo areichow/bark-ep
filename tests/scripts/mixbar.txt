@@ -3,7 +3,7 @@
 # at 0 / 64 / 127 and none between ("show": BAR); "card" keeps the number. mixg: the gains fx.c runs with (Q15:
 # the delay's dry / echo, the reverb's dry / send, the drive's dry / wet; fx.c DLY_DRY, RV_SEND, DR_WET ...).
 # Encoders: SELECT 0; DRIVE is 7 SELECT detents from PERFORM, DELAY 12, REVERB 13 (ui.c PG_ORDER)
-100 midi 0xB0 88 40
+100 midi 0xB0 115 40
 100 midi 0xB0 84 127
 100 midi 0xB0 81 60
 100 midi 0xB0 95 40

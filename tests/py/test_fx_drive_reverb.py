@@ -227,7 +227,7 @@ def test_delay_echoes_always_die(sw, mix, fdbk):
     ANA / TAPE (the audit, 2026-10-17: over MIX x FDBK ~ 11650 one short note's echoes grew to the limiter: -14.7,
     -7.3, -4.8, -3.6 dBFS at 1, 3, 6, 11 s; 0.9.5: FDBK alone, ANA / TAPE self-oscillate from about 115 on purpose,
     test_delay_tape.py). Reverb off, one short note."""
-    L, R = run(f"dly{sw}-{mix}-{fdbk}", [(91, 0), (88, sw), (89, mix), (26, fdbk)], HIT, 12000)
+    L, R = run(f"dly{sw}-{mix}-{fdbk}", [(91, 0), (115, sw), (89, mix), (26, fdbk)], HIT, 12000)
     x = np.maximum(np.abs(L), np.abs(R))
     early, late = rms_db(seg(x, 1.0, 2.0)), rms_db(seg(x, 10.5, 11.5))
     assert late < early - 20, (early, late)
@@ -240,7 +240,7 @@ def test_delay_keeps_its_echoes_under_stereo_effects(fx, eng):
     1-2.5 dB weaker in stereo power (3-6 dB on one side; the user: "when chorus or phaser enabled I lost the delay", 2026-10-18); the send keeps the stereo
     power now: the first echo within 1 dB of what it is with the delay alone, re its direct sound"""
     sel = [(79, 0), (47, 0)] if eng == "vibes" else []
-    base = [(81, 0), (91, 0), (88, 48), (89, 90), (90, 85), (26, 40)]
+    base = [(81, 0), (91, 0), (115, 48), (89, 90), (90, 85), (26, 40)]
     hit = [(300, 72, 110, 120)]
 
     def rel(ccs):

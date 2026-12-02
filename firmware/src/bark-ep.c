@@ -1344,6 +1344,8 @@ FR_COLD static void sustain_button(uint32_t pressed, uint32_t released)
     sustain_update();
 }
 
+static uint8_t midi_vel_lsb[16];                /* MIDI CA-031: pending high-res velocity LSB per channel (CC 88) */
+
 /* MIDI CC: every parameter's CC from the PARAMS table (the panel CC map, after a vintage stage keyboard's: switch CCs 0-42 off,
  * 43-85 A, 86-127 B; TYPE in bands of 32), CC 64 sustain (continuous: half-pedal), 120/123 all off,
  * 119 developer: bypass the effects (tests of the voice engine); the other developer CCs below (2 3 4 8 9 10 11 116) */
@@ -1354,7 +1356,7 @@ FR_COLD static void midi_cc(uint32_t cc, uint32_t v)
         sus_midi = (uint8_t)v; if (v < 64u) sus_latched = 0;
         sustain_update(); return;
     }
-    if (cc == 121u) { eng_bend_reset(); return; }               /* reset all controllers: the pitch bend to 0 */
+    if (cc == 121u) { eng_bend_reset(); memset(midi_vel_lsb, 0, sizeof midi_vel_lsb); return; }               /* reset all controllers: the pitch bend to 0 */
     if (cc == 119u) { fx_set(FXP_RAW, v >= 64u); return; }
 #if FR_BARS
     if (cc == 9u) { bar_budget_force = (uint8_t)v; return; }   /* developer: the bar engine's mode cap (0 = auto) */
@@ -1546,6 +1548,7 @@ FR_COLD static void midi_cc(uint32_t cc, uint32_t v)
         out_quiet_off = 1;                             /* (one EV_ALL_OFF below damps them all) */
         for (n = 0; n < 128u; n++) src_off(SRC_MIDI + n);
         out_quiet_off = 0;
+        memset(midi_vel_lsb, 0, sizeof midi_vel_lsb);
         eng_q(EV_ALL_OFF, 0, 0);
         return;
     }
@@ -1653,16 +1656,25 @@ static int midi_get_h(uint8_t *st, uint8_t *d1, uint8_t *d2, int hold)
     int s = mh_src;
     if (s) { *st = mh_st; *d1 = mh_d1; *d2 = mh_d2; mh_src = 0; }
     else if ((s = midi_get(st, d1, d2)) == 0) return 0;
-    if (hold && (*st & 0xE0u) != 0x80u) { mh_st = *st; mh_d1 = *d1; mh_d2 = *d2; mh_src = s; return 0; }
+    if (hold && (*st & 0xE0u) != 0x80u && !((*st & 0xF0u) == 0xB0u && *d1 == 88u)) { mh_st = *st; mh_d1 = *d1; mh_d2 = *d2; mh_src = s; return 0; }
     return s;
 }
-static void midi_note(uint8_t st, uint8_t d1, uint8_t d2)   /* a note on / off (the MIDI page's CHANNEL: 0 = all) */
+static void midi_note(uint8_t st, uint8_t d1, uint8_t d2)   /* a note on / off or CC 88 vel LSB (the MIDI page's CHANNEL: 0 = all) */
 {
-    uint8_t ty = st & 0xF0u;
-    if (set.midi_ch && (st & 0x0Fu) != set.midi_ch - 1u) return;
-    if (ty == 0x90u && d2) src_on(SRC_MIDI + (d1 & 127u), d1 & 127u, d2, 0);
-    else if (ty == 0x80u) src_off_v(SRC_MIDI + (d1 & 127u), d2 & 127u);   /* its release velocity */
-    else if (ty == 0x90u) src_off(SRC_MIDI + (d1 & 127u));                /* a note-on at 0: none */
+    uint8_t ty = st & 0xF0u, ch = st & 0x0Fu;
+    if (set.midi_ch && ch != set.midi_ch - 1u) return;
+    if (ty == 0xB0u && d1 == 88u) { midi_vel_lsb[ch] = d2 & 127u; return; }
+    if (ty == 0x90u && d2) {
+        uint32_t v14 = ((uint32_t)(d2 & 127u) << 7) | midi_vel_lsb[ch];
+        midi_vel_lsb[ch] = 0;
+        src_on(SRC_MIDI + (d1 & 127u), d1 & 127u, v14, 0);
+    } else if (ty == 0x80u) {
+        midi_vel_lsb[ch] = 0;
+        src_off_v(SRC_MIDI + (d1 & 127u), d2 & 127u);   /* its release velocity */
+    } else if (ty == 0x90u) {
+        midi_vel_lsb[ch] = 0;
+        src_off(SRC_MIDI + (d1 & 127u));                /* a note-on at 0: none */
+    }
 }
 static uint32_t keys_prev;
 static void keys_pass(void)                     /* the FM-1's keys: a key stops exactly the notes it started */
@@ -1834,6 +1846,7 @@ static void app_step(void)
 
         if (link && !usb_link()) {
             eng_bend_reset();
+            memset(midi_vel_lsb, 0, sizeof midi_vel_lsb);
 #if !defined(DINGHY_WEB) && !defined(HB_MODULE)
             bk_usb_reset();
 #endif
@@ -1842,7 +1855,7 @@ static void app_step(void)
         while ((src = midi_get_h(&st, &d1, &d2, lat_mid())) != 0) {   /* USB-MIDI and the TRS jack; the MIDI page's
                                                  * CHANNEL (0 = all) */
             uint8_t ty = st & 0xF0u;
-            if (ty == 0x80u || ty == 0x90u) { midi_note(st, d1, d2); continue; }
+            if (ty == 0x80u || ty == 0x90u || (ty == 0xB0u && d1 == 88u)) { midi_note(st, d1, d2); continue; }
             if (st < 0xF0u && set.midi_ch && (st & 0x0Fu) != set.midi_ch - 1u) continue;
             if (ty == 0xB0u) midi_cc(d1, d2);
             else if (ty == 0xE0u) eng_bend_set((int32_t)(d1 & 127u) | (int32_t)(d2 & 127u) << 7);   /* the Rhodes */
@@ -2131,7 +2144,7 @@ FR_COLD static int host_state(const char *key, char *v, unsigned n)
     else if (!strcmp(key, "arp")) snprintf(v, n, "%u", arp_on());
     else if (!strcmp(key, "hold")) snprintf(v, n, "%u", ARP_HOLD);
     else if (!strcmp(key, "arpn")) snprintf(v, n, "%u", arp_n);
-    else if (!strcmp(key, "arpv")) snprintf(v, n, "%u", arp_n ? arp_vel[0] : 0u);   /* the velocity its steps play */
+    else if (!strcmp(key, "arpv")) snprintf(v, n, "%u", arp_n ? (arp_vel[0] >> 7) : 0u);   /* the velocity its steps play */
     else if (!strcmp(key, "arpends")) {                      /* the arpeggiator's oldest and newest note */
         if (arp_n) snprintf(v, n, "%u-%u", arp_note[0], arp_note[arp_n - 1u]); else snprintf(v, n, "-");
     }
@@ -2166,6 +2179,7 @@ FR_COLD static int host_state(const char *key, char *v, unsigned n)
     else if (!strcmp(key, "engvel")) snprintf(v, n, "%u", (unsigned)rh_host_vel);   /* the velocity of the Rhodes's
                                                          * last strike: what reached the engine (RESPONSE is a gain,
                                                          * rhodes.c rh_dyn, never a new velocity) */
+    else if (!strcmp(key, "engvel14")) snprintf(v, n, "%u", (unsigned)rh_host_vel14);
     else if (!strcmp(key, "sqvel")) snprintf(v, n, "%u", sq_n ? (unsigned)sq_ev[sq_n - 1u].vel : 0u);   /* the velocity
                                                          * the sequencer recorded last */
     else if (!strcmp(key, "lastvel")) snprintf(v, n, "%u", (unsigned)kv_last_vel());   /* the last FM-1 key's velocity */

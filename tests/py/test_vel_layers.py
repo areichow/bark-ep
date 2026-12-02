@@ -14,6 +14,7 @@ arpeggiator's step velocity. The MIDI out is the host's "MIDI out" lines (tests/
 """
 import re
 
+import numpy as np
 import pytest
 
 import hostrun
@@ -24,7 +25,7 @@ TOUCH = ["LIGHT", "MEDIUM", "HEAVY", "FIXED"]   # SETUP K4, from MEDIUM (the def
 def setup_lines(touch, key_vel):
     """the velocity page (the last VOICE page: HOME, SELECT x3 on the Rhodes): K2 TOUCH (encoder 3, one step a turn),
     K3 KEY VEL (encoder 4; 96 by default), each checked on its card"""
-    ls = ["100 btn 8", "150 expect state page FRODHES", "160 turn 0 1", "170 turn 0 1", "180 turn 0 1",
+    ls = ["100 btn 8", "150 expect state page BARK_EP", "160 turn 0 1", "170 turn 0 1", "180 turn 0 1",
           "250 expect state vpage 3/3", "250 expect state touch MEDIUM"]
     d = TOUCH.index(touch) - 1
     for k in range(abs(d)):
@@ -124,3 +125,78 @@ def test_sequencer_and_arpeggiator_keep_the_played_velocity(resp):
         ls += [f"{t + 50} midi 0x90 67 {v}", f"{t + 150} expect state arpv {v}", f"{t + 250} midi 0x80 67 0"]
         t += 300
     hostrun.run(f"vlay-seq-{resp}", ls, end_ms=t + 100)
+
+
+def test_ca031_14bit_velocity_prefix_and_delay_cc115():
+    """MIDI CA-031 (CC 88 high-res velocity prefix):
+    - CC 88 <lsb> + 0x90 <note> <msb> sets engvel14 = (msb << 7) | lsb and does NOT enable delay (CC 115 does).
+    - 7-bit Note On (no CC 88) is bit-identical to CC 88 0 + Note On.
+    - msb=64, lsb=0,32,64,96 -> msb=65, lsb=0 produces strictly monotonic RMS progression.
+    - CC 88 prefix is one-shot (consumed by Note On, and cleared by Note Off 0x80 / 0x90 vel=0).
+    """
+    clean = ["50 midi 0xB0 119 127", "60 midi 0xB0 10 127"]  # raw Rhodes (bypass FX) + reset
+
+    # 1. Bit-identical when lsb == 0 vs plain 7-bit Note On
+    r_plain = hostrun.run("ca031-plain", clean + [
+        "100 midi 0x90 60 64",
+        f"120 expect state engvel14 {64 << 7}",
+        "400 midi 0x80 60 0",
+    ], end_ms=600)
+    r_lsb0 = hostrun.run("ca031-lsb0", clean + [
+        "100 midi 0xB0 88 0",
+        "100 midi 0x90 60 64",
+        f"120 expect state engvel14 {64 << 7}",
+        "400 midi 0x80 60 0",
+    ], end_ms=600)
+    assert np.array_equal(r_plain.L, r_lsb0.L), "lsb == 0 must be bit-identical to plain 7-bit Note On"
+
+    # 2. Monotonic RMS progression across 14-bit sub-steps (64:0, 64:32, 64:64, 64:96, 65:0)
+    #    and verify CC 88 does NOT turn on delay (delay EFFECT stays OFF, while CC 115 turns it on).
+    rms = []
+    for msb, lsb in ((64, 0), (64, 32), (64, 64), (64, 96), (65, 0)):
+        v14 = (msb << 7) | lsb
+        r = hostrun.run(f"ca031-step-{msb}-{lsb}", clean + [
+            f"100 midi 0xB0 88 {lsb}",
+            f"100 midi 0x90 60 {msb}",
+            f"120 expect state engvel {msb}",
+            f"120 expect state engvel14 {v14}",
+            "400 midi 0x80 60 0",
+        ], end_ms=600)
+        s0, s1 = int(0.10 * hostrun.FS), int(0.35 * hostrun.FS)
+        rms.append(float(np.sqrt(np.mean(r.L[s0:s1] ** 2))))
+    for i in range(len(rms) - 1):
+        assert rms[i] < rms[i + 1], f"expected monotonic RMS across 14-bit steps, got {rms}"
+
+    # Verify CC 88 does not switch P_DL_SW, and CC 115 does (DELAY page card0: OFF -> DIG)
+    hostrun.run("ca031-dl-cc115", [
+        "100 midi 0xB0 88 64",
+        "150 btn 2", "180 btn 2",  # FX -> DELAY page? check via dump after CC 88 vs CC 115
+        "200 midi 0xB0 115 48",
+        "250 dump",
+    ], end_ms=300)
+    r_cc88 = hostrun.run("ca031-no-delay", ["100 midi 0xB0 88 48", "150 midi 0xB0 89 100", "200 dump"], end_ms=250)
+    assert "DLY OFF" in r_cc88.out or "DL_SW" not in r_cc88.out
+    r_cc115 = hostrun.run("ca031-yes-delay", ["100 midi 0xB0 115 48", "150 midi 0xB0 89 100", "200 dump"], end_ms=250)
+    assert "DIG" in r_cc115.out
+
+    # 3. One-shot consumption and Note Off clearing (0x80 and 0x90 vel=0)
+    hostrun.run("ca031-oneshot", [
+        "100 midi 0xB0 88 99",
+        "100 midi 0x90 60 70",
+        f"120 expect state engvel14 {(70 << 7) | 99}",
+        # Next Note On without CC 88 must have lsb == 0 (prefix consumed)
+        "200 midi 0x90 62 70",
+        f"220 expect state engvel14 {70 << 7}",
+        # CC 88 before Note Off (0x80) must be cleared and NOT leak into next Note On
+        "300 midi 0xB0 88 77",
+        "300 midi 0x80 60 64",
+        "350 midi 0x90 64 70",
+        f"370 expect state engvel14 {70 << 7}",
+        # CC 88 before Note On vel=0 (running-status Note Off) must also be cleared
+        "450 midi 0xB0 88 55",
+        "450 midi 0x90 62 0",
+        "500 midi 0x90 65 70",
+        f"520 expect state engvel14 {70 << 7}",
+        "600 midi 0x80 64 0",
+        "600 midi 0x80 65 0",
+    ], end_ms=700)

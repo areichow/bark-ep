@@ -23,7 +23,7 @@ T = [int(v) for v in re.search(r"FX_DLY_T\[128\] = \{([^}]*)\}",
 def step_ratio(tag, fx, time, bar=None):
     ls = [hr.cc(5, 120, 0)] + ([hr.cc(10, 79, bar)] if bar is not None else [])
     t = 20
-    for c, v in fx + [(88, 48), (89, 64), (90, time), (26, 60)]:          # D.DELAY MIX 64, TIME, FDBK 60
+    for c, v in fx + [(115, 48), (89, 64), (90, time), (26, 60)]:          # D.DELAY MIX 64, TIME, FDBK 60
         ls.append(hr.cc(t, c, v))
         t += 2
     for k, n in enumerate((48, 55, 60, 64, 67, 72)):

@@ -35,7 +35,7 @@ def ref_bin():
 
 
 HEAVY = dict(DRIVE=(81, 90), CMP_SW=(106, 127), CMP_AMT=(107, 90), TW_SW=(17, 64), TW_DEPTH=(18, 100),
-             PH_SW=(12, 127), PH_DEPTH=(13, 100), DL_SW=(88, 80), DL_DEPTH=(89, 100), DL_TIME=(90, 60),
+             PH_SW=(12, 127), PH_DEPTH=(13, 100), DL_SW=(115, 80), DL_DEPTH=(89, 100), DL_TIME=(90, 60),
              REV=(91, 110), FL_TYPE=(70, 45), FL_FREQ=(74, 70), FL_LFO=(72, 64), SPREAD=(105, 100))
 
 

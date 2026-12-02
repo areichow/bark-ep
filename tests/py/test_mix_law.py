@@ -22,7 +22,7 @@ import test_mix_levels as ML
 from hostrun import cc
 
 HQ_DEFS = ["-DFR_VOICES=16u", "-DFR_HQ=1", "-DFR_BYP_KEEP_CMP=1", "-DFR_REV_HQ=1", "-DHQ_DEFAULT=1"]   # release_diff
-SETUP = [(88, 40), (84, 127), (81, 60), (95, 40)]   # DIG delay, FDRV drive (AMOUNT 60), a reverb TYPE
+SETUP = [(115, 40), (84, 127), (81, 60), (95, 40)]   # DIG delay, FDRV drive (AMOUNT 60), a reverb TYPE
 # MIX: (delay dry, echo), (reverb dry, send), (drive dry, wet); Q15 (the reverb's send: RV_SEND's full 32766)
 LAW = {0: (32768, 0, 32768, 0, 32768, 0), 32: (32768, 16384, 32768, 16384, 32768, 16384),
        64: (32768, 32768, 32768, 32766, 32768, 32768), 96: (16124, 32768, 16124, 32766, 16128, 32768),
@@ -57,7 +57,7 @@ def chord(tag, setup, binary=H.BIN, sweep=None, end=4000):
 def test_mix_zero_is_the_effect_off(build):
     b = H.BIN if build == "fm1" else hq_bin()
     off = chord(f"mixlaw_off_{build}", [], b)
-    assert np.array_equal(chord(f"mixlaw_dly0_{build}", [(88, 40), (89, 0)], b), off), "DELAY MIX 0 is the delay off"
+    assert np.array_equal(chord(f"mixlaw_dly0_{build}", [(115, 40), (89, 0)], b), off), "DELAY MIX 0 is the delay off"
     assert np.array_equal(chord(f"mixlaw_rv0_{build}", [(95, 40), (91, 0)], b), off), "REVERB MIX 0 is the reverb off"
     drv = chord(f"mixlaw_drvoff_{build}", [(84, 127), (81, 60), (84, 0)], b)
     assert np.array_equal(chord(f"mixlaw_drv0_{build}", [(84, 127), (81, 60), (83, 0)], b), drv), \
@@ -72,7 +72,7 @@ def test_delay_mix_64_keeps_the_dry_whole(build):
     a, e = int(ML.T_NOTE * H.FS / 1000), int((ML.T_NOTE + 150) * H.FS / 1000)
     off = chord(f"mixlaw_d64off_{build}", [], b, end=1500)[a:e]
     for v in (32, 64):
-        x = chord(f"mixlaw_d{v}_{build}", [(88, 40), (89, v)], b, end=1500)[a:e]
+        x = chord(f"mixlaw_d{v}_{build}", [(115, 40), (89, v)], b, end=1500)[a:e]
         assert np.abs(x - off).max() <= 2.0 / 32768, f"DELAY MIX {v}: the dry before the echo moved"
 
 

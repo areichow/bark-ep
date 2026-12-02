@@ -44,7 +44,7 @@ BUILD_DEFS = {"one": [], "c1": ["-DFR_C1=1"],
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dry_dist  # noqa: E402
 # the voicing, compressor, reverb and LEVEL at dry_dist.TYPE_BASE (rc2's F01) first: 0.9.10's F01 is not the defaults
-CLEAN = list(dry_dist.TYPE_BASE) + [(106, 0), (84, 0), (17, 0), (85, 0), (88, 0), (91, 0), (70, 0), (105, 0), (34, 64), (35, 64), (37, 64)]
+CLEAN = list(dry_dist.TYPE_BASE) + [(106, 0), (84, 0), (17, 0), (85, 0), (115, 0), (91, 0), (70, 0), (105, 0), (34, 64), (35, 64), (37, 64)]
 D = "{d}"
 EFFECTS = {   # name: (CCs with {d} = the MIX / DEPTH under test, exempt from nl, MIX-0 level applies)
     "chorus": ([(85, 64), (86, D)], False, True),
@@ -58,12 +58,12 @@ EFFECTS = {   # name: (CCs with {d} = the MIX / DEPTH under test, exempt from nl
     "filter-bp": ([(70, 90), (74, 64), (71, D)], False, False),
     "eq": ([(34, D), (35, D), (37, D)], False, False),
     "comp": ([(106, 127), (107, D), (113, 0)], True, False),
-    "delay-dig": ([(88, 40), (89, D)], False, True),
-    "delay-ana": ([(88, 70), (89, D)], True, True),
-    "delay-tape": ([(88, 127), (89, D)], True, True),
-    "delay-dig-fb": ([(88, 40), (89, D), (26, 120)], False, True),
-    "delay-ana-fb": ([(88, 70), (89, D), (26, 120)], True, True),
-    "delay-tape-fb": ([(88, 127), (89, D), (26, 120)], True, True),
+    "delay-dig": ([(115, 40), (89, D)], False, True),
+    "delay-ana": ([(115, 70), (89, D)], True, True),
+    "delay-tape": ([(115, 127), (89, D)], True, True),
+    "delay-dig-fb": ([(115, 40), (89, D), (26, 120)], False, True),
+    "delay-ana-fb": ([(115, 70), (89, D), (26, 120)], True, True),
+    "delay-tape-fb": ([(115, 127), (89, D), (26, 120)], True, True),
     "hall": ([(95, 40), (91, D)], False, True),
     "plate": ([(95, 70), (91, D)], False, True),
     "inf": ([(95, 127), (91, D)], True, True),

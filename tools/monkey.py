@@ -257,7 +257,7 @@ def panic(t0):
     for t in (t0 + 5, t0 + 700):            # (again after a PRESETS browse's load: 400 ms after its last detent)
         for c in range(16):
             for num, v in ((64, 0), (60, 0), (63, 0), (45, 0), (52, 0), (56, 0), (111, 0), (123, 0), (121, 0),
-                           (88, 0), (26, 0), (95, 0), (92, 0), (102, 64), (103, 64)):
+                           (115, 0), (26, 0), (95, 0), (92, 0), (102, 64), (103, 64)):
                 L.append((t, f"midi 0x{0xB0 | c:02X} {num} {v}"))
             t += 1
     for c in range(16):

@@ -27,7 +27,8 @@ static const char *const ARP_RATE_NAME[6] = {"1/4", "1/8", "1/8T", "1/16", "1/16
 #define ARP_LAST (set.arp[4])                   /* the mode the ARP button turns back on */
 #define ARP_HOLD (set.arp[5])                   /* the latch: 0 / 1 */
 
-static uint8_t arp_note[ARP_MAX], arp_vel[ARP_MAX], arp_down[ARP_MAX], arp_n;   /* in the order played */
+static uint8_t arp_note[ARP_MAX], arp_down[ARP_MAX], arp_n;   /* in the order played */
+static uint16_t arp_vel[ARP_MAX];
 static uint32_t arp_step_no = 0xFFFFFFFFu, arp_off_t, arp_seed = 0x1234567u;
 static uint8_t arp_playing = 255, arp_pos, arp_dir;
 
@@ -55,14 +56,14 @@ FR_COLD static void arp_in_on(uint32_t n, uint32_t vel)
     for (i = 0; i < arp_n; i++) any |= arp_down[i];
     if (!any) { arp_n = 0; arp_step_no = 0xFFFFFFFFu; arp_pos = 0; arp_dir = 0; }   /* a new chord: replaces, from its start */
     for (i = 0; i < arp_n; i++)
-        if (arp_note[i] == n) { arp_down[i] = 1; arp_vel[i] = (uint8_t)vel; return; }
+        if (arp_note[i] == n) { arp_down[i] = 1; arp_vel[i] = (uint16_t)(vel && vel < 128u ? vel << 7 : vel); return; }
     if (arp_n == ARP_MAX) {                     /* full: the new note takes the place of the oldest one let go (HOLD), else
                                                  * of the oldest held, as a voice steal (0.9.6, BUGHUNT #41: it was
                                                  * dropped). The stolen note's own note-off then finds nothing here */
         for (i = 0; i < arp_n && arp_down[i]; i++) ;
         arp_remove(i < arp_n ? i : 0u);
     }
-    arp_note[arp_n] = (uint8_t)n; arp_vel[arp_n] = (uint8_t)vel; arp_down[arp_n] = 1; arp_n++;
+    arp_note[arp_n] = (uint8_t)n; arp_vel[arp_n] = (uint16_t)(vel && vel < 128u ? vel << 7 : vel); arp_down[arp_n] = 1; arp_n++;
 }
 FR_COLD static void arp_remove(uint32_t i)
 {
@@ -136,7 +137,7 @@ FR_COLD static void arp_poll(void)
         uint32_t n = arp_next(), v = arp_vel[0];                       /* one velocity: the first note's */
         arp_step_no = step;
         arp_stop_note();
-        eng_q(EV_NOTE_ON, n, v); midi_send(0x90 | MIDI_OUT_CH, n, v);
+        eng_q(EV_NOTE_ON, n, v); midi_send(0x90 | MIDI_OUT_CH, n, v >> 7);
         arp_playing = (uint8_t)n;
         arp_off_t = now + unit_ms10 * ARP_GATE / 1000u - (ARP_GATE >= 100u ? 2u : 0u);
     }

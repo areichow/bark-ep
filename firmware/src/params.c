@@ -114,7 +114,7 @@ static const pdesc_t PARAMS[P_COUNT] = {
     [P_CP_SPEED] = {"SPD", 127, 50, F_HZH, 87, 0},
     [P_CP_SYNC] = {"SYNC", 14, 0, F_DIV, 23, N_SYNC},
     [P_CP_FDBK] = {"FDBK", 127, 40, F_R10, 24, 0},
-    [P_DL_SW] = {"DLY", 3, 0, F_ENUM, 88, N_DL},
+    [P_DL_SW] = {"DLY", 3, 0, F_ENUM, 115, N_DL},
     [P_DL_DEPTH] = {"DPTH", 127, 0, F_R10, 89, 0},
     [P_DL_TIME] = {"TIME", 127, 85, F_MS, 90, 0},
     [P_DL_SYNC] = {"SYNC", 13, 0, F_DIV, 25, N_SYNC},
@@ -304,6 +304,27 @@ FR_COLD static uint32_t vcurve_apply_offset(uint32_t note, uint32_t vel)
     if (!vel) return 0u;
     v = (int32_t)vel + (note_is_black(note) ? (int32_t)set.bk_vel_off : 0);
     return (uint32_t)(v < 1 ? 1 : v > 127 ? 127 : v);
+}
+FR_COLD static uint32_t vcurve_apply_offset14(uint32_t note, uint32_t v14)
+{
+    int32_t v, hi;
+    if (!v14) return 0u;
+    if (v14 < 128u) v14 <<= 7;
+    hi = (v14 & 127u) ? 16383 : (127 << 7);
+    v = (int32_t)v14 + (note_is_black(note) ? ((int32_t)set.bk_vel_off << 7) : 0);
+    return (uint32_t)(v < 128 ? 128 : v > hi ? hi : v);
+}
+FR_COLD static uint32_t vcurve_map14(uint32_t v14)
+{
+    uint32_t v7, lsb, y0, y1;
+    if (!v14) return 0u;
+    if (v14 < 128u) v14 <<= 7;
+    v7 = v14 >> 7;
+    lsb = v14 & 127u;
+    y0 = vcurve_map(v7) << 7;
+    if (!lsb) return y0;
+    y1 = vcurve_map(v7 < 127u ? v7 + 1u : 127u) << 7;
+    return (uint32_t)((int32_t)y0 + ((((int32_t)y1 - (int32_t)y0) * (int32_t)lsb) >> 7));
 }
 FR_COLD static void vcurve_note_on(uint32_t note, uint32_t vel_in)
 {
