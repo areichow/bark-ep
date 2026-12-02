@@ -81,7 +81,6 @@ typedef uint8_t dock_st_rec_t[2048];
 static uint32_t set_at, set_seq;
 static const void *dock_sq_ev_p;
 static uint32_t dock_sq_ev_n;
-static uint8_t dock_sq_loaded;
 
 FR_COLD static uint32_t crc32(const uint8_t *p, uint32_t n)
 {
@@ -120,8 +119,7 @@ FR_COLD static int st_read(uint32_t at, void *dst, uint32_t n)
 {
     uint8_t *buf = (uint8_t *)(void *)cv_px;
     if (at >= SQ_A && at + n <= SQ_A + 3616u) {
-        if (!dock_sq_loaded) {
-            dock_sq_loaded = 1;
+        if (at == SQ_A) {
             if (!HB_HOST_HAS(H, bank_load_n) ||
                 H->bank_load_n(1u, buf, 3616u) < 16)
                 memset(buf, 0xFF, 3616u);

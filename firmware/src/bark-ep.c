@@ -1531,10 +1531,12 @@ FR_COLD static void midi_cc(uint32_t cc, uint32_t v)
                                                         * its TYPE_CC79 value up to the next one's: VIBES 0..95 (every
                                                         * value 0.9.3 used for it up to 95, 0 and 64 included), MARIMBA
                                                         * 96..127 (0.9.4). CC 80 keeps the four Rhodes types as before */
+#if FR_BARS
         uint32_t t, pick = 4u;
         for (t = 0; t < N_TYPE_N; t++) if (TYPE_ENGINE[t] == 1u && v >= TYPE_CC79[t]) pick = t;
         type_pick((int32_t)pick);                      /* (a TYPE change: the motor starts) */
         ui_mark_param(P_TYPE);
+#endif
         return;
     }
     if (cc == 120u || cc == 123u) {                    /* all notes off: every MIDI note is let go as if its note-off

@@ -564,6 +564,9 @@ FR_COLD static void params_sanitize(void)
         set.flags2 |= 2u;
     }
     for (i = 0; i < P_COUNT; i++) if (PV(i) > PARAMS[i].hi) PV(i) = PARAMS[i].def;
+#if !FR_BARS
+    if (TYPE_IS_BARS(PV(P_TYPE))) PV(P_TYPE) = 3u;
+#endif
     if (set.oct < -2 || set.oct > 2) set.oct = 0;
     if (set.bpm10 < 400 || set.bpm10 > 2400) set.bpm10 = 1200;
     if (set.clock > 1u) set.clock = 1;                       /* 0.9.3: INT / EXT (was INT / AUTO / USB) */
@@ -719,6 +722,9 @@ static void param_set(uint32_t id, int32_t v)
     if (id >= P_COUNT) return;
     if (v < 0) v = 0;
     if (v > PARAMS[id].hi) v = PARAMS[id].hi;
+#if !FR_BARS
+    if (id == P_TYPE && TYPE_IS_BARS(v)) v = 3;
+#endif
     if (PV(id) == (uint8_t)v) return;
     PV(id) = (uint8_t)v;
     param_apply(id);

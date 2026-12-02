@@ -445,6 +445,9 @@ FR_COLD static void preset_name(uint32_t idx, char *s)          /* "F03 SUITCASE
 FR_COLD static uint32_t preset_of_pc(uint32_t pc)              /* a MIDI program change: 0..15 F01..F16, 16..31 U01..U16 (the
                                                         * map before 0.9.5, kept), 32.. F17..F99, 98 -> F99; else 255 (none) */
 {
+#if !FR_BARS
+    if (pc >= 12u && pc <= 15u) return 255u;
+#endif
     return pc < 16u ? pc : pc < 32u ? PR_NF + pc - 16u : pc < 16u + PR_NF ? pc - 16u : pc == 98u ? PR_NF - 1u : 255u;
 }
 

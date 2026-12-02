@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Bark EP module entry point for fm1-dock (HB_ABI = 2). */
-#define FX_RAM
 #define RH_CC_EN 0
 #include "bark-ep.c"
 
@@ -11,18 +10,27 @@ FR_COLD static uint32_t dock_key_vel_get(uint32_t k)
     return kv_vmap(kv_upow(((uint32_t)dock_key_vel[k] << 8) / 127u, kv_touch()), set.key_vel);
 }
 
-static int8_t dock_last_trans = 127;
+static int32_t dock_last_k0 = -1;
+
+static void dock_key0_sync(void)
+{
+    int32_t k0 = 53 + 12 * (int32_t)set.oct + (int32_t)set.sc_trans;
+    if (k0 < 0) k0 = 0;
+    else if (k0 > 127) k0 = 127;
+    if (k0 != dock_last_k0) {
+        hb_key0(H, (uint32_t)k0);
+        dock_last_k0 = k0;
+    }
+}
 
 FR_COLD static int mod_init(const hb_host_t *h)
 {
     H = h;
     dock_led_lit = 0;
-    dock_sq_loaded = 0;
-    dock_last_trans = 127;
+    dock_last_k0 = -1;
     memset(dock_key_vel, 0, sizeof dock_key_vel);
     app_init();
-    hb_key0(H, 53 + set.sc_trans);
-    dock_last_trans = set.sc_trans;
+    dock_key0_sync();
     return 0;
 }
 
@@ -67,10 +75,7 @@ static void mod_draw(uint32_t full)
 {
     if (full) ui_draw_page_change();
     app_step();
-    if (set.sc_trans != dock_last_trans) {
-        hb_key0(H, 53 + set.sc_trans);
-        dock_last_trans = set.sc_trans;
-    }
+    dock_key0_sync();
 }
 
 __attribute__((section(".hb_desc"), used))

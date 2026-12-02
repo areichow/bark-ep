@@ -527,7 +527,11 @@ static inline __attribute__((always_inline)) void ri_tank(rev_inf_t *s, int32_t 
     }
     /* ---- the mix (Householder: y_k - S / 4, lossless; line k's into line k - 1) back into the ring, the taps */
     act = FR_FAR(ri_mix)(&s->y[0][0], s->x, s->ring + w * RI_NL, mo, so, &s->te, &ab);
+#ifdef HB_MODULE
+    if (!w) for (i = 0; i < RI_NL; i++) s->ring[RI_N * RI_NL + i] = s->ring[i];
+#else
     if (!w) memcpy(s->ring + RI_N * RI_NL, s->ring, RI_NL * sizeof s->ring[0]);
+#endif
     w += RI_NB;
     s->rr++;
     if (s->xf && (s->xw += RI_NB * RI_XS) >= 16384) s->xf = 0, s->gdec = -1000;   /* (the fade's end: the new
