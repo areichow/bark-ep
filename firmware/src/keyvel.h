@@ -51,7 +51,7 @@
 /* KV_FM1KA 1: the FM-1's key rows and converter (hal/fm1_keyadc.h) are there. 0 on the host and on the SMK-37, whose
  * keybed gives each key its velocity (bark-ep_smk.h smk_vel: the same curve, kv_upow / kv_vmap below); kv_keys then
  * passes every press at once and the TOUCH card works as on the FM-1 */
-#if !defined(DINGHY_HOST) && !(defined(BOARD_SMK37) && BOARD_SMK37)
+#if !defined(DINGHY_HOST) && !defined(HB_MODULE) && !(defined(BOARD_SMK37) && BOARD_SMK37)
 #define KV_FM1KA 1
 #else
 #define KV_FM1KA 0

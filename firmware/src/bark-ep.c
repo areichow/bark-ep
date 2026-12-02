@@ -107,7 +107,9 @@ static void fr_ramx_clear(void)
 #define APP_EARLY() (fr_ramx_clear(), (void)fr_c1_boot())
 #endif
 #else
+#ifndef FX_RAM
 #define FX_RAM FR_RAM
+#endif
 #endif
 /* FR_CHUNK: the block in chunks of 32 frames (engine.c eng_begin / eng_chunk / eng_end, fx.c fx_process's [fxc_o,
  * fxc_e)), the whole block's integers: FR_C1's machinery, on its own for one core (the Move, the plugin: FR_LAT_HALF
@@ -210,8 +212,12 @@ static uint32_t lat_h_xip_waits;
 #endif
 #endif
 #ifndef FR_LCD_IDLE
+#ifdef HB_MODULE
+#define FR_LCD_IDLE 0
+#else
 #define FR_LCD_IDLE 1                           /* the notes (the keys, MIDI) read while the screen's DMA sends a strip
                                                  * (lcd.c LCD_IDLE, Dinghy's: docs/API.md; 0: they wait for the strip) */
+#endif
 #endif
 #if FR_LCD_IDLE
 static void app_idle(void);
@@ -233,7 +239,7 @@ static int fr_wd_c1_ok(uint32_t now)            /* the watchdog (platform.c wd_p
 #endif
 #define APP_TAIL_EARLY FR_TAIL_EARLY
 #endif
-#if !defined(DINGHY_WEB)
+#if !defined(DINGHY_WEB) && !defined(HB_MODULE)
 #define BK_SYSEX_HOOK 1
 static void bk_sysex(uint8_t cmd, const uint8_t *args, uint32_t arg_len);
 #endif
@@ -307,7 +313,7 @@ static volatile uint32_t prof_st_max[PROF_NST] __attribute__((section(".bss.prof
  * read the USB audio. Now the HAL splits every erase and page program into slices of <= ~0.3 ms with the interrupts
  * off, the flash suspended between them while the ISRs run (fm1_flash.h fl_split_op), and the saves go as they do
  * without a stream: the settings 2 s after the last change once silent, the pattern 1.5 s after. */
-#if !defined(DINGHY_HOST)
+#if !defined(DINGHY_HOST) && !defined(HB_MODULE)
 /* the CC 116 query's second half (main loop): the whole audio ISR and the USB audio stream's health since the last
  * query. CC 108 / 107 = the longest whole ISR (us / 4, MSB / LSB: entry .. the I2S ack, the USB tap and the 48 kHz
  * resampler included), CC 110 / 109 = the longest tail after app_audio (us / 4). Then one CC 100 = id, CC 101 / 102
@@ -374,17 +380,19 @@ FR_COLD static void usb_health_reply(void)
     fl_sus_seen = 0;
 }
 #endif
-#if !defined(DINGHY_HOST)
+#if !defined(DINGHY_HOST) && !defined(HB_MODULE)
 FR_COLD static int usb_link(void) { return usb.config != 0; }          /* a computer has the FM-1 configured (USB-MIDI up) */
 #elif defined(DINGHY_WEB)
 FR_COLD static int usb_link(void) { return 1; }
-#else
+#elif !defined(HB_MODULE)
 FR_COLD static int usb_link(void) { return host_usb_link; }
 #endif
 #include "seq.c"
 #include "ui.c"
 #include "presets.c"
+#if FR_BARS
 #include "bars.c"       /* last: the bar engine's code (see bars.c) */
+#endif
 
 #if FR_C1
 /* two cores (FR_C1): each block in C1_SUB chunks of 256 / C1_SUB frames. Core 0 renders chunk j's voices (eng_chunk)
@@ -620,8 +628,10 @@ static __attribute__((noinline)) void c1_one_core(void)
     c1_nv = FR_C1_NV1;
     for (i = FR_C1_NV1; i < RH_NV; i++)
         if (rv[i].alive) { if (rv[i].fade == 32768) rv[i].fade = 32767; rv[i].pend = 0; }
+#if FR_BARS
     for (i = FR_C1_NV1; i < BAR_NV; i++)
         if (bv[i].alive) { if (bv[i].fade == 32768) bv[i].fade = 32767; bv[i].pend = 0; }
+#endif
 }
 #define C1_DEADLINE_US 5100u                    /* a job not done this long after the block's start is late (the user
                                                  * 2026-11-09: 5100, it was 4600; the block 5805: a late job's one
@@ -861,7 +871,12 @@ static __attribute__((noinline)) void app_audio(int32_t *out, uint32_t n)
                                                  * sampled per interrupt it counted the job's span from one interrupt's
                                                  * end to the next, which the tail carries past an interrupt by design) */
         if (c1_nv > FR_C1_NV1 && !fr_c1_live()) c1_one_core();
-        blk_ph[0] = tw_ph; blk_ph[1] = cp_ph; blk_ph[2] = ph_ph; blk_ph[3] = lfo_ph; blk_ph[4] = bar_mot_ph;
+        blk_ph[0] = tw_ph; blk_ph[1] = cp_ph; blk_ph[2] = ph_ph; blk_ph[3] = lfo_ph;
+#if FR_BARS
+        blk_ph[4] = bar_mot_ph;
+#else
+        blk_ph[4] = 0u;
+#endif
         blk_ms = lat_ms0;
         blk_n = blk_n + 1u;
         lat_o = 0;
@@ -1008,7 +1023,12 @@ static __attribute__((noinline)) void app_audio(int32_t *out, uint32_t n)
 #if defined(DINGHY_HOST) && !defined(DINGHY_WEB)
         if (!lat_whole) host_race_check();
 #endif
-        blk_ph[0] = tw_ph; blk_ph[1] = cp_ph; blk_ph[2] = ph_ph; blk_ph[3] = lfo_ph; blk_ph[4] = bar_mot_ph;
+        blk_ph[0] = tw_ph; blk_ph[1] = cp_ph; blk_ph[2] = ph_ph; blk_ph[3] = lfo_ph;
+#if FR_BARS
+        blk_ph[4] = bar_mot_ph;
+#else
+        blk_ph[4] = 0u;
+#endif
         blk_ms = lat_ms0;
         blk_n = blk_n + 1u;
         lat_o = 0;
@@ -1276,7 +1296,12 @@ static __attribute__((noinline)) void app_audio(int32_t *out, uint32_t n)
         }
     }
 #endif
-    blk_ph[0] = tw_ph; blk_ph[1] = cp_ph; blk_ph[2] = ph_ph; blk_ph[3] = lfo_ph; blk_ph[4] = bar_mot_ph;
+    blk_ph[0] = tw_ph; blk_ph[1] = cp_ph; blk_ph[2] = ph_ph; blk_ph[3] = lfo_ph;
+#if FR_BARS
+    blk_ph[4] = bar_mot_ph;
+#else
+    blk_ph[4] = 0u;
+#endif
     blk_ms = ms0;                                  /* the LFOs at this block's end, for the clock's phase lock (tempo.c) */
     blk_n = blk_n + 1u;
 #ifndef DINGHY_HOST
@@ -1331,7 +1356,9 @@ FR_COLD static void midi_cc(uint32_t cc, uint32_t v)
     }
     if (cc == 121u) { eng_bend_reset(); return; }               /* reset all controllers: the pitch bend to 0 */
     if (cc == 119u) { fx_set(FXP_RAW, v >= 64u); return; }
+#if FR_BARS
     if (cc == 9u) { bar_budget_force = (uint8_t)v; return; }   /* developer: the bar engine's mode cap (0 = auto) */
+#endif
     if (cc == 10u) { if (v >= 64u) { fx_reset_req = 1; drv_rst_req = 1; lk_reset = 1; } return; }   /* developer: every LFO / line /
                                                                 * noise to its boot state (fx.c; the drive's TYPEs: drive.c), and
                                                                 * the FM-1's own beat from here (a synced LFO's cycle starts with it) */
@@ -1437,10 +1464,12 @@ FR_COLD static void midi_cc(uint32_t cc, uint32_t v)
         midi_send(0xB0, 116, mx >> 7); midi_send(0xB0, 117, mx & 127u);
         midi_send(0xB0, 118, prof_us >> 5 > 127u ? 127u : prof_us >> 5);
         midi_send(0xB0, 115, eng_shed_count() & 127u);
+#if FR_BARS
         midi_send(0xB0, 112, bar_prof_cap > 127u ? 127u : bar_prof_cap);   /* the bar engine: the lowest mode cap */
         midi_send(0xB0, 113, bar_prof_used > 127u ? 127u : bar_prof_used); /* and the most live upper modes */
         bar_prof_cap = 0xFFFFu; bar_prof_used = 0;
-#ifndef DINGHY_HOST
+#endif
+#if !defined(DINGHY_HOST) && !defined(HB_MODULE)
         usb_health_reply();
 #endif
 #if defined(RH_PROF_STAGES) && !defined(DINGHY_HOST)
@@ -1551,6 +1580,8 @@ FR_COLD static int note_sustained(uint32_t n)
 #if BOARD_SMK37
 #include "bark-ep_smk.h"   /* the SMK-37's app layer: velocity, the outer keys, pads, faders, wheels, the pedal, its
                             * buttons and lights, the panel check (hooks below) */
+#elif defined(HB_MODULE)
+#define FR_KEY_VEL(k) dock_key_vel_get(k)        /* fm1-dock: host-provided key velocity through TOUCH curve */
 #else
 #define FR_KEY_VEL(k) kv_vel(k)                  /* the FM-1's keys: their velocity (keyvel.c, TOUCH) */
 #endif
@@ -1585,7 +1616,7 @@ FR_COLD static void settings_poll(void)
         set_pend_new = 0;
     }
 }
-#if !defined(DINGHY_WEB)
+#if !defined(DINGHY_WEB) && !defined(HB_MODULE)
 #include "backup.c"
 #endif
 
@@ -1664,10 +1695,20 @@ static void app_idle(void)
     idle_in = 0;
 }
 #endif
+#ifdef HB_MODULE
+static int app_link;
+FR_COLD static void app_init(void)
+#else
 FR_COLD static void app_main(void)
+#endif
 {
+#ifndef HB_MODULE
     uint32_t k;
     int link = 0, fresh;
+#else
+    int fresh;
+    app_link = 0;
+#endif
     st_tail = (uint8_t *)pr_user;                   /* the record: the settings, then the user presets (set_store.c) */
     st_new = settings_load(&set, sizeof set) == 0;
 #ifdef OLD_OWNER_AT
@@ -1742,6 +1783,16 @@ FR_COLD static void app_main(void)
 #if BOARD_SMK37
     smk_init();
 #endif
+#ifdef HB_MODULE
+    ui_draw_page_change();
+}
+static void app_step(void)
+{
+    uint32_t k, rel, b, lit = 0;
+    int src;
+    uint8_t st, d1, d2;
+#define link app_link
+#else
     ui_splash();
 
     for (;;) {
@@ -1749,7 +1800,8 @@ FR_COLD static void app_main(void)
         int src;
         uint8_t st, d1, d2;
         lat_yield();
-#if FELUCCA_OTA && !defined(DINGHY_HOST)
+#endif
+#if FELUCCA_OTA && !defined(DINGHY_HOST) && !defined(HB_MODULE)
         if (usb.ota_req) {                      /* an update comes: the auto saves to their end first (the settings'
                                                  * single sector half written would be lost) */
             while (seq_save_busy()) seq_save_poll();
@@ -1780,7 +1832,7 @@ FR_COLD static void app_main(void)
 
         if (link && !usb_link()) {
             eng_bend_reset();
-#if !defined(DINGHY_WEB)
+#if !defined(DINGHY_WEB) && !defined(HB_MODULE)
             bk_usb_reset();
 #endif
         }   /* the USB cable out (or the computer let go): no bend left on */
@@ -1844,8 +1896,13 @@ FR_COLD static void app_main(void)
         seq_save_poll();
 
         settings_poll();
+#ifdef HB_MODULE
+#undef link
+}
+#else
     }
 }
+#endif
 
 #ifdef DINGHY_WEB
 /* the emulator (web/app.js): which page is shown, so the buttons' captions can say what they do there */

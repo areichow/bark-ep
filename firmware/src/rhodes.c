@@ -526,6 +526,10 @@ static void rh_coef(const rh_mode_t *m, int32_t d30, int32_t t30, int32_t k16, i
  * one only when its stamp is the tuning and the decays of this note-on (no bend: the bend changes the tuning), else
  * rh_coef as before: the same integers either way (Gate R; tests/py/test_rh_cc.py). 2 x 88 x 4 x 16 B in the pool */
 typedef struct { int32_t e0, eps0, e1, eps1; } rh_cc_t;
+#ifndef RH_CC_EN
+#define RH_CC_EN 1
+#endif
+#if RH_CC_EN
 #ifndef RH_CC_SEC
 #define RH_CC_SEC ".pool.rh_cc"                 /* (FR_C1 builds, bark-ep.c: .ramx) */
 #endif
@@ -550,6 +554,9 @@ static void rh_cc_poll(void)                    /* main loop */
     RING_PUBLISH();
     rh_cc_pub = b + 1u;
 }
+#else
+static void rh_cc_poll(void) {}
+#endif
 
 /* ---- the pickup table in RAM (the O10 probe, -DRH_PU_RAM; default off: the table is read from flash and the image
  * is the same as without this code). The voices index the interleaved Phi~ / slope table (rhodes_phim.h) at
@@ -572,7 +579,18 @@ static void rh_pu_boot(void)
  * decodes into a voice's buffer at the strike, the same 66 int16 the table held (the pads 0), so the force is
  * byte-identical. PZ: per point the 3rd difference, the head int16, the tail int8; ~7 instructions a point */
 #include "pulse_pz.h"
+#ifdef RH_DOCK_TABLES
+#include "rhodes_dock_tables.h"
+#define RH_PZI(key, l) (((key) / RH_PZ_STEP) * RH_NLAYER + (l))
+#define RH_PZB_USE RH_DOCK_PZB
+#undef RH_PU_PHIM
+#define RH_PU_PHIM(f) RH_DOCK_PHIM[f]
+#define WU_PU_PHIM WU_DOCK_PHIM
+#else
 #define RH_PZI(key, l) ((key) * RH_NLAYER + (l))
+#define RH_PZB_USE RH_PZB
+#define WU_PU_PHIM WU_PHIM
+#endif
 FR_RAM2 static const int16_t *rh_pz(int16_t *o, const pz_bank_t *b, uint32_t p)
 {
     const int16_t *h = b->d + b->off[p];
@@ -789,7 +807,7 @@ static void rh_drv_restrike(rh_voice_t *v, uint32_t ki, uint32_t vel)
     v->lvl = (int32_t)(((int64_t)v->lvl * r) >> 15); v->lvl0 = (int32_t)(((int64_t)v->lvl0 * r) >> 15);
     if (v->wu) {
         int32_t uc = wu_clamp_u(u);
-        v->Hprev = rh_hermite(WU_PHIM, (int64_t)uc * uc);
+        v->Hprev = rh_hermite(WU_PU_PHIM, (int64_t)uc * uc);
     } else {
         if (u > 0x7FFFFFFF) u = 0x7FFFFFFF;
         if (u < -0x7FFFFFFF) u = -0x7FFFFFFF;
@@ -812,8 +830,8 @@ static void rh_load_pulse(rh_voice_t *v, uint32_t vel, int fresh)   /* fresh: rh
         FR_FAR2(rh_pz)(v->pbuf, &WU_PZB, WU_PZI(wb, l));
         if (w) FR_FAR2(rh_pz_mix)(v->pbuf, &WU_PZB, WU_PZI(wb, l + 1u < WU_NLAYER ? l + 1u : WU_NLAYER - 1u), w);
     } else {
-        FR_FAR2(rh_pz)(v->pbuf, &RH_PZB, RH_PZI(key, l));
-        if (w) FR_FAR2(rh_pz_mix)(v->pbuf, &RH_PZB, RH_PZI(key, l + 1u < RH_NLAYER ? l + 1u : RH_NLAYER - 1u), w);
+        FR_FAR2(rh_pz)(v->pbuf, &RH_PZB_USE, RH_PZI(key, l));
+        if (w) FR_FAR2(rh_pz_mix)(v->pbuf, &RH_PZB_USE, RH_PZI(key, l + 1u < RH_NLAYER ? l + 1u : RH_NLAYER - 1u), w);
     }
     v->ptab = v->pbuf;
     v->atk = wu ? 0u : (uint16_t)(vel <= RH_ATK_V ? RH_ATK_A : (RH_ATK_A * (127u - vel)) / (127u - RH_ATK_V));
@@ -890,8 +908,13 @@ static inline __attribute__((always_inline)) int32_t rh_hermite_i(const int32_t 
     const int32_t *q;
     if (s < 0) s = 0;
     if ((uint64_t)s >= ((uint64_t)RH_S_MAX_HI << 44)) s = ((int64_t)RH_S_MAX_HI << 44) - 1;
+#ifdef RH_DOCK_TABLES
+    i = (uint32_t)(s >> (44u + RH_PU_SHIFT));
+    t = (uint32_t)(s >> (22u + RH_PU_SHIFT)) & 0x3FFFFFu;
+#else
     i = (uint32_t)(s >> 44);
     t = (uint32_t)(s >> 22) & 0x3FFFFFu;
+#endif
     q = T + 2u * i;
     p0 = q[0]; m0 = q[1]; p1 = q[2]; m1 = q[3];
     c3 = 2 * (p0 - p1) + m0 + m1;
@@ -913,12 +936,21 @@ static inline __attribute__((always_inline)) int32_t rh_hd_flux(const int32_t *T
     uint32_t aq = q < 0 ? 0u - (uint32_t)q : (uint32_t)q, i, t;
     int32_t p0, p1, m0, m1, c2, c3, a;
     const int32_t *r;
+#ifdef RH_DOCK_TABLES
+    if (aq > RH_HD_QMAX) { i = (RH_S_MAX_HI >> RH_PU_SHIFT) - 1u; t = 0x3FFFFFu; }
+    else {
+        uint64_t s = (uint64_t)aq * aq;
+        i = (uint32_t)(s >> (44u + RH_PU_SHIFT));
+        t = (uint32_t)(s >> (22u + RH_PU_SHIFT)) & 0x3FFFFFu;
+    }
+#else
     if (aq > RH_HD_QMAX) { i = RH_S_MAX_HI - 1u; t = 0x3FFFFFu; }
     else {
         uint64_t s = (uint64_t)aq * aq;
         i = (uint32_t)(s >> 44);
         t = (uint32_t)(s >> 22) & 0x3FFFFFu;
     }
+#endif
     r = T + 2u * i;
     p0 = r[0]; m0 = r[1]; p1 = r[2]; m1 = r[3];
     c3 = 2 * (p0 - p1) + m0 + m1;
@@ -952,9 +984,14 @@ static inline __attribute__((always_inline)) int32_t rh_hermite_u(const int32_t 
     RH_REG32(hi); RH_REG32(lo);
     /* the clamp (s >> 44, s >> 22 of the limit); its RH_REG32s keep the two constants in this rare branch: without
      * them the compiler built them every sample and selected (pickup loop 77 -> 71 instructions per 2 samples) */
+#ifdef RH_DOCK_TABLES
+    if (__builtin_expect(hi >= (RH_S_MAX_HI << 12), 0)) { i = (RH_S_MAX_HI >> RH_PU_SHIFT) - 1u; t = 0x3FFFFF; RH_REG32(i); RH_REG32(t); }
+    else { i = hi >> (12u + RH_PU_SHIFT); t = (int32_t)(((lo >> (22u + RH_PU_SHIFT)) & ((1u << (10u - RH_PU_SHIFT)) - 1u)) | ((hi << (10u - RH_PU_SHIFT)) & (0x3FFFFFu & ~((1u << (10u - RH_PU_SHIFT)) - 1u)))); }
+#else
     if (__builtin_expect(hi >= (RH_S_MAX_HI << 12), 0)) { i = RH_S_MAX_HI - 1u; t = 0x3FFFFF; RH_REG32(i); RH_REG32(t); }
     else if (sh) { uint32_t h = hi << 20; RH_REG32(h); i = hi >> 12; t = (int32_t)((h >> 10) | (lo >> 22)); }
     else { i = hi >> 12; t = (int32_t)(((lo >> 22) & 0x3FFu) | ((hi << 10) & 0x3FFC00u)); }
+#endif
     RH_REG32(t); RH_REG32(i);
     q = (const int32_t *)((const char *)T + (i << 3));   /* Phi~, slope interleaved: p0, m0, p1, m1 adjacent */
     p0 = q[0]; m0 = q[1]; p1 = q[2]; m1 = q[3];
@@ -1413,9 +1450,13 @@ static void rh_init(rh_voice_t *v, uint32_t note, uint32_t vel)
     uint32_t ki = n - RH_KEY_LO;
     const rh_key_t *k = &RH_KEYS[ki];
     int32_t u, t = rh_tune_now(), bell = rh_bell_at(n);
+#if RH_CC_EN
     uint32_t cp = rh_cc_pub;                    /* the cache, if it holds this note-on's coefficients */
     const rh_cc_t *cc = !wu && cp && rh_cc_st[cp - 1u][0] == t && rh_cc_st[cp - 1u][1] == rh_k_decay
                         && rh_cc_st[cp - 1u][2] == rh_k_rel ? rh_cc[cp - 1u][ki] : 0;
+#else
+    const rh_cc_t *cc = 0;
+#endif
 #ifdef RH_VMAP
     int32_t vx = RH_VM_ONE, vg = RH_VM_ONE;
     v->vm = (uint8_t)(!wu && rh_touch_mode != 0);
@@ -1504,7 +1545,7 @@ static void rh_init(rh_voice_t *v, uint32_t note, uint32_t vel)
     { v->gain0 = v->gain; v->lt = (uint8_t)(rh_touch_mode != 0); rh_drv_level(v, ki, vel); }   /* the drive: the gain law, the make-up, the kill */
 #endif
     u = v->off;
-    v->Hprev = rh_hermite(wu ? WU_PHIM : RH_PU_PHIM(k->fam), (int64_t)u * u);
+    v->Hprev = rh_hermite(wu ? WU_PU_PHIM : RH_PU_PHIM(k->fam), (int64_t)u * u);
     v->alive = 1; v->held = 1; v->ramp = 0; v->w_tgt = 0;
     v->fade = 32768; v->pend = 0; v->felt_n = 0; v->felt_lp = 0; v->tw = 0; v->tw_dly = 0;
     v->age = ++rh_ages;
@@ -1631,7 +1672,7 @@ static void __attribute__((noinline)) rh_knock_strike(uint32_t note, uint32_t ve
         if (n >= rh_kn_note) return;                    /* the lowest key's pulse (the longest, the heaviest hammer) */
     }
     rh_kn_amp = a;
-    rh_kn_tab = FR_FAR2(rh_pz)(rh_kn_buf, &RH_PZB, RH_PZI(key, l)); rh_kn_rate = prate; rh_kn_pos = 0; rh_kn_note = (uint8_t)n;
+    rh_kn_tab = FR_FAR2(rh_pz)(rh_kn_buf, &RH_PZB_USE, RH_PZI(key, l)); rh_kn_rate = prate; rh_kn_pos = 0; rh_kn_note = (uint8_t)n;
 #ifdef DINGHY_PLUGIN
     rh_kn_dly = (uint16_t)(rh_ofs >> 8);
 #endif
@@ -1756,7 +1797,7 @@ static void rh_events(void)                     /* the block's start (rh_render,
                             v->ptab = FR_FAR2(rh_pz)(v->pbuf, &WU_PZB, WU_PZI(wb, 0));
                             v->prate = (uint32_t)(WU_PRATE_B[wb] + WU_PRATE[wb][1]) << 4;
                         } else {
-                            v->ptab = FR_FAR2(rh_pz)(v->pbuf, &RH_PZB, RH_PZI(key, 0));
+                            v->ptab = FR_FAR2(rh_pz)(v->pbuf, &RH_PZB_USE, RH_PZI(key, 0));
                             v->prate = (uint32_t)(RH_PRATE_B[key] + RH_PRATE[key][1]) << 4;
                         }
 #ifdef RH_DRIVE
@@ -2131,7 +2172,7 @@ FR_RAM2 static __attribute__((noinline)) void rh_voice_sub(rh_voice_t *v, int32_
     if (!v->wu && hq_v[v - rv].ex) hq_pickup1(v, mix, side, gain); else           /* (the exact flux at 1x: Hp unused) */
 #endif
     {
-        const int32_t *phim = v->wu ? WU_PHIM : RH_PU_PHIM(k->fam);
+        const int32_t *phim = v->wu ? WU_PU_PHIM : RH_PU_PHIM(k->fam);
         if (v->wu) {
             int32_t lo = -WU_U_MAX - off, hi = WU_U_MAX - off;
             for (j = 0; j < SUB; j++) {

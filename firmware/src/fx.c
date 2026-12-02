@@ -50,7 +50,7 @@
 #endif
 #include "fx_tables.h"
 
-#ifdef DINGHY_HOST
+#if defined(DINGHY_HOST) || defined(HB_MODULE)
 #define POOL
 #else
 #define POOL __attribute__((section(".pool")))
@@ -2050,7 +2050,10 @@ static void fx_comp(int32_t *m, uint32_t n)
 #undef xf_post_c
 #endif
 /* ---- D.DELAY / A.DELAY: one line of 1.486 s (int16 at half level) */
+#ifndef DLY_LEN
 #define DLY_LEN 65536u
+#endif
+_Static_assert((DLY_LEN & (DLY_LEN - 1u)) == 0u && DLY_LEN >= 4096u, "DLY_LEN must be a power of two >= 4096");
 static int16_t dly_buf[DLY_LEN] POOL;
 static uint32_t dly_w, dly_wow, dly_flt;
 static int32_t dly_d = 4410 << 8, dly_lp, dly_hp, dly_dg = 32768, dly_sg;   /* dly_sg: the send's stereo make-up, log2 Q12 */
@@ -2352,6 +2355,9 @@ static void fx_delay_t(int32_t *L, int32_t *R, uint32_t n, const int rst)
         dly_son = (uint8_t)fx_p[FXP_DL_SW];
         if (sw == 1 || sw == 2) dly_type(sw);
         if (sw == 2 || (!sw && dly_ana)) col = (col * 19661) >> 15;
+#if DLY_LEN < 65536u
+        if (!sync && target > (int32_t)DLY_LEN - 4) target = (int32_t)DLY_LEN - 4;
+#endif
         while (target >= (int32_t)DLY_LEN - 2) target >>= 1;
         target <<= 8;
         if (sw != 2 && fb > 13926) fb = 13926;
@@ -2462,6 +2468,9 @@ static inline __attribute__((always_inline)) void fx_delay_t(int32_t *L, int32_t
     dly_son = (uint8_t)fx_p[FXP_DL_SW];
     if (sw == 1 || sw == 2) dly_type(sw);
     if (sw == 2 || (!sw && dly_ana)) col = (col * 19661) >> 15;   /* tape: darker (ANA's tail too) */
+#if DLY_LEN < 65536u
+    if (!sync && target > (int32_t)DLY_LEN - 4) target = (int32_t)DLY_LEN - 4;
+#endif
     while (target >= (int32_t)DLY_LEN - 2) target >>= 1;
     target <<= 8;
     /* FDBK alone sets the regeneration (0.9.5; it was MIX x FDBK: at MIX 64 the repeats died fast): the loop gain is 2 fb
@@ -2900,11 +2909,17 @@ static void fx_reset_state(void)
     pd_on = 0; rv_running = 0; rev_reset_state();       /* (the pre-delay line: at its next use; the TYPE's
                                                          * state: rev_types.c) */
     rv_dg = fx_p[FXP_RV_TYPE] ? RV_DRY(fx_p[FXP_RV_DEPTH]) : 32768;   /* (MIX's dry at once) */
-    rh_lfsr = 0xACE1u; bar_lfsr = 0x1D872u; bar_mot_ph = 0;
+    rh_lfsr = 0xACE1u;
+#if FR_BARS
+    bar_lfsr = 0x1D872u; bar_mot_ph = 0;
+#endif
     /* every voice ends and the shared pickup RLC / body states go to 0 (as at an engine change), and this block's
      * voice output is dropped (fx_process): the tails a take left under the gate's -60 dBFS rang on and the next take
      * met them (its level moved up to 5 LU with what was played before, on the FM-1: the presets suite) */
-    eng_rh_kill_all(); bar_kill_all();
+    eng_rh_kill_all();
+#if FR_BARS
+    bar_kill_all();
+#endif
     lfo_sh = 0; fl_ic[0] = fl_ic[1] = 0; fl_op = 0;                 /* the filters, the smoothers, the master */
     dr_hp = dr_lp1 = dr_lp2 = dr_tlp = 0; dr_os_ok = 0; eq_reset(); wah_env = wah_bp = wah_lp = 0; wah_cr = -1; cmp_env = 0;
     cmp_g = 65536; cmp_ds = 0x9E3779B9u;                /* (the gain's dither: its boot seed) */

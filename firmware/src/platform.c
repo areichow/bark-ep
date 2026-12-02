@@ -47,7 +47,9 @@ enum { ENC_SELECT = 0, ENC_ALGORITHM = 1, ENC_KNOB1 = 2, ENC_KNOB2 = 3, ENC_KNOB
 #define KEY_LED(k) (14u + (k))
 #endif
 
-#ifdef DINGHY_HOST
+#if defined(HB_MODULE)
+#include "../../dock/bark_ep_dock_hal.h"       /* fm1-dock module host shim */
+#elif defined(DINGHY_HOST)
 #ifdef DINGHY_WEB
 #include "../../web/web_hal.c"                 /* in a web browser (Emscripten): web/web_hal.c */
 #else

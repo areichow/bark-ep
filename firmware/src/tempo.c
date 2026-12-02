@@ -297,7 +297,12 @@ static uint8_t lk_reset;                                /* CC 10 (bark-ep.c): th
 FR_COLD static void lk_st(volatile uint32_t *p, uint32_t v) { *p = v; }
 FR_COLD static uint32_t *lk_phase(uint32_t i)
 {
+#if FR_BARS
     return i == LK_TW ? &tw_ph : i == LK_CP ? &cp_ph : i == LK_PH ? &ph_ph : i == LK_LFO ? &lfo_ph : &bar_mot_ph;
+#else
+    static uint32_t lk_bar_dummy;
+    return i == LK_TW ? &tw_ph : i == LK_CP ? &cp_ph : i == LK_PH ? &ph_ph : i == LK_LFO ? &lfo_ph : &lk_bar_dummy;
+#endif
 }
 FR_COLD static void lk_inc(uint32_t i, uint32_t v)
 {

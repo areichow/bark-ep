@@ -182,7 +182,7 @@ FR_COLD static void kv_isr_storm(void)          /* developer: 8 landings at once
 #define KV_HW KV_FM1KA                  /* 0, no converter (the host, the SMK-37): a key plays at once (CONTEXT) unless
                                          * "T vkey" gave it a reading */
 #endif
-#ifdef DINGHY_HOST
+#if defined(DINGHY_HOST) || defined(HB_MODULE)
 FR_COLD static uint32_t kv_lock(void) { return 0; }
 FR_COLD static void kv_unlock(uint32_t k) { (void)k; }
 #else

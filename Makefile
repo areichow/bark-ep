@@ -326,7 +326,7 @@ plugin-hosts: plugin       ## macOS: the VST3 / AU in Apple's AU host and a JUCE
 # with the MPC Plugin SDK's toolchain (zig; the SDK fetched into .local/mpc-sdk on first use). Nothing is installed.
 MPC_J ?= 2
 MPC_VER ?= $(shell cat VERSION)
-.PHONY: mpc mpc-catalog test-mpc dist publish web
+.PHONY: mpc mpc-catalog test-mpc dist publish web dock
 mpc:                       ## build/mpc: the plugin folder (both ARM builds, validated), bark-ep-<VER>-mpc.zip, native test build
 	nice -n 15 $(PY) mpc/build.py --target all --tools --version $(MPC_VER) -j$(MPC_J)
 
@@ -339,6 +339,15 @@ web:                       ## build web/dist (WebAssembly emulator + web install
 	{ [ -s "build/bark-ep-$$VER-smk37-mke.fwsc" ] || ./build.sh --board smk37 --model mke --release "$$VER"; } && \
 	./tools/web_firmware.sh "build/bark-ep-$$VER-c1.fwsc" web/dist "$$VER" \
 	  "build/bark-ep-$$VER-smk37.fwsc" "build/bark-ep-$$VER-smk37-elite.fwsc" "build/bark-ep-$$VER-smk37-mke.fwsc"
+
+FM1_DOCK ?= .local/fm1-dock
+dock:                      ## build build/bark-ep.dock for fm1-dock (6 EP models, full FX, 64 KiB delay)
+	@test -f "$(FM1_DOCK)/tools/hbmod.py" || { echo "fm1-dock not found at $(FM1_DOCK) (set FM1_DOCK=...)"; exit 2; }
+	mkdir -p build
+	JIELI_TOOLCHAIN="$${JIELI_TOOLCHAIN:-$(CURDIR)/.local/jieli/toolchain}" $(PY) "$(FM1_DOCK)/tools/hbmod.py" dock
+	cp "$(FM1_DOCK)/build/modules/dock.dock" build/bark-ep.dock
+	@sz=$$(wc -c < build/bark-ep.dock); test "$$sz" -le 278528 || { echo "FAIL: build/bark-ep.dock is $$sz B (> 278528 B / 272 KiB)"; exit 1; }
+	$(PY) "$(FM1_DOCK)/tools/hbmod.py" --info build/bark-ep.dock
 
 dist:                      ## build all 5 release artifacts for VERSION + build/SHA256SUMS.txt
 	@VER=$$(cat VERSION); \

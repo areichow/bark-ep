@@ -18,8 +18,15 @@
  * for a bar type in eng_want_sub, the ISR latches it into bar_sub only in eng_switch, after the fade and bar_kill_all,
  * so a voice never re-strikes with another type's tables and bar_sub is constant while any bar voice lives. A session
  * that never leaves VIBES never takes this path. */
+#ifndef FR_BARS
+#define FR_BARS 1
+#endif
 #include "rhodes.c"
+#if FR_BARS
 #include "bars.h"     /* the bar engine's state; its code (bars.c) comes last, in bark-ep.c */
+#else
+#define BAR_NTYPE 2u
+#endif
 
 #define ENG_HAS_BARS 1                         /* params.c: the engine hooks below replace its stubs */
 #define ENG_RHODES 0u
@@ -30,7 +37,11 @@
 /* the effects' view of the running engine's level (fx.c; a block's settings, read where each block's are worked out):
  * the bars into the effects at BAR_MIX_G (bars.h), lifted back by BAR_FX_K (a gain, Q15) / BAR_FX_DT (log2 Q12) where
  * an effect reads the absolute level, and its output given back by BAR_MIX_G; the Rhodes 1 / 0 (the same integers) */
+#if FR_BARS
 static const int32_t FX_ENG_LV[2][3] = {{32768, 32768, 0}, {BAR_FX_K, BAR_MIX_G, BAR_FX_DT}};   /* by engine: K, G, DT */
+#else
+static const int32_t FX_ENG_LV[2][3] = {{32768, 32768, 0}, {32768, 32768, 0}};
+#endif
 #define FX_ENG_K FX_ENG_LV[FX_ENG_I][0]          /* FX_ENG_I (fx.c): the engine of the block the effects process */
 #define FX_ENG_G FX_ENG_LV[FX_ENG_I][1]
 #define FX_ENG_DT FX_ENG_LV[FX_ENG_I][2]
@@ -76,7 +87,7 @@ static void eng_post(uint32_t type, uint32_t note, uint32_t val)
 #ifdef DINGHY_PLUGIN
     eq_ofs[w & 31u] = fr_ev_ofs;
 #endif
-#if BAR_CC
+#if FR_BARS && BAR_CC
     if (type == EV_NOTE_ON && eng_want == ENG_BARS) bar_cc_fill(w, note);   /* (its strike's coefficients: bars.c) */
 #endif
     eq[w & 31u] = type << 28 | (note & 127u) << 16 | (val & 0xFFFFu);
@@ -100,6 +111,7 @@ static uint16_t eng_epoch;                     /* main loop: counts the TYPE cha
                                                 * still held across one when it is pressed again (out_resound) */
 static void eng_set_type(uint32_t t)
 {
+#if FR_BARS
     uint8_t w = eng_want, s = eng_want_sub;
     if (t < ENG_RH_NTYPE) { rh_type = (uint8_t)t; eng_want = ENG_RHODES; }
     else if (t < ENG_RH_NTYPE + BAR_NTYPE) {
@@ -111,8 +123,16 @@ static void eng_set_type(uint32_t t)
         eng_want = ENG_RHODES;
     }
     if (eng_want != w || (eng_want == ENG_BARS && eng_want_sub != s)) eng_epoch++;
+#else
+    if (t < ENG_RH_NTYPE) rh_type = (uint8_t)t;
+    else if (t >= ENG_RH_NTYPE + BAR_NTYPE) {
+        uint32_t wt = t - BAR_NTYPE;
+        rh_type = (uint8_t)(wt < RH_NTYPE ? wt : 0u);
+    } else rh_type = 3u;                        /* bar types fall back to BELL DYNO */
+    eng_want = ENG_RHODES;
+#endif
 }
-static int eng_is_bars(void) { return eng_want == ENG_BARS; }   /* the main loop's TYPE, not the ISR latch */
+static int eng_is_bars(void) { return FR_BARS ? eng_want == ENG_BARS : 0; }   /* the main loop's TYPE, not the ISR latch */
 
 /* ---- the pitch bend (main loop): the Rhodes only (rhodes.c rh_retune retunes the sounding tines in the next block
  * where the bend changed, a new note starts at it); VIBES and MARIMBA ignore it. +-2 semitones. v14: the 14-bit MIDI
@@ -135,6 +155,7 @@ enum { BK_STRIKE, BK_MALLET, BK_TUBE, BK_WEIGHT, BK_RING, BK_DAMPER, BK_NOISE,  
        BK_MOT_ON, BK_MOT_DEPTH, BK_MOT_SHAPE, BK_MOT_INC };                          /* the motor (INC: a Q32 step) */
 static void eng_bar_knob(uint32_t k, uint32_t v)
 {
+#if FR_BARS
     uint32_t c = v > 127u ? 127u : v;
     switch (k) {
     case BK_STRIKE: bar_pos = (int32_t)c; break;
@@ -156,23 +177,33 @@ static void eng_bar_knob(uint32_t k, uint32_t v)
     case BK_MOT_INC: bar_mot_inc = v; break;
     default: break;
     }
+#else
+    (void)k; (void)v;
+#endif
 }
 
 static int eng_quiet(void)
 {
+#if FR_BARS
     if (eq_w != eq_r || eng_swapping || eng_want != eng_cur || (eng_want == ENG_BARS && eng_want_sub != bar_sub)) return 0;
     return eng_cur == ENG_BARS ? bar_quiet() : rh_quiet();
+#else
+    if (eq_w != eq_r || eng_swapping) return 0;
+    return rh_quiet();
+#endif
 }
 
 
 static int eng_note_sounding(uint32_t n)
 {
     uint32_t v;
+#if FR_BARS
     if (eng_cur == ENG_BARS) {
         uint32_t act = bar_active_bits;
         for (v = 0; v < BAR_NV; v++) if (act >> v & 1u && bar_notes[v] == n) return 1;
         return 0;
     }
+#endif
     {
         uint32_t act = rh_active_bits;
         for (v = 0; v < RH_NV; v++) if (act >> v & 1u && rh_notes[v] == n) return 1;
@@ -180,7 +211,11 @@ static int eng_note_sounding(uint32_t n)
     return 0;
 }
 
+#if FR_BARS
 static uint32_t eng_shed_count(void) { return rh_shed_count + bar_shed_count; }
+#else
+static uint32_t eng_shed_count(void) { return rh_shed_count; }
+#endif
 
 /* ---- ISR */
 static void eng_rh_kill_all(void)               /* the Rhodes stops at once (after the fade block) */
@@ -193,11 +228,18 @@ static void eng_rh_kill_all(void)               /* the Rhodes stops at once (aft
 
 static void eng_switch(uint32_t want)
 {
+#if FR_BARS
     if (eng_cur == ENG_BARS) bar_kill_all(); else eng_rh_kill_all();
     eng_cur = (uint8_t)want;
     bar_sub = eng_want_sub;                                         /* the bar type: latched only here (C1) */
     if (want == ENG_BARS) bar_pedal(eng_pedal_cc);                  /* the pedal is global */
     else rh_post(EV_PEDAL, 0, eng_pedal_cc);
+#else
+    (void)want;
+    eng_rh_kill_all();
+    eng_cur = ENG_RHODES;
+    rh_post(EV_PEDAL, 0, eng_pedal_cc);
+#endif
     eng_swapping = 0;
 }
 
@@ -211,6 +253,7 @@ static int eng_h_log_open;
 
 static void eng_render(int32_t *mono, uint32_t n)
 {
+#if FR_BARS
     uint32_t want = eng_want == ENG_BARS ? ENG_BARS : ENG_RHODES, j;
     if ((want != eng_cur || (want == ENG_BARS && eng_want_sub != bar_sub)) && !eng_swapping) {   /* another engine,
                                                                     * or another bar type (C1) */
@@ -218,6 +261,10 @@ static void eng_render(int32_t *mono, uint32_t n)
         if (busy) eng_swapping = 1;                                 /* fade the old engine out this block */
         else eng_switch(want);                                      /* nothing sounding: change now */
     }
+#else
+    uint32_t want = ENG_RHODES, j;
+    (void)want; (void)j;
+#endif
 #if FR_CHUNK
     engc_fx = (uint8_t)((eng_swapping ? want : eng_cur) & 1u);     /* (whole blocks on a chunked build: as eng_begin) */
 #endif
@@ -232,26 +279,42 @@ static void eng_render(int32_t *mono, uint32_t n)
                                                             * for the next block starts at its start) */
             eq_ofs[eq_r & 31u] = 0;
 #endif
+#if FR_BARS
             if (eng_cur == ENG_BARS ? type == EV_NOTE_ON && !bar_strike(note, val) : ev_w - ev_r >= 32u) break;
+#else
+            if (ev_w - ev_r >= 32u) break;
+#endif
                                                                     /* every voice waits for a note (BUGHUNT #21):
                                                                     * this one next block, in order; the Rhodes'
                                                                     * ring full (its note-ons can wait the same way) */
             eq_r = eq_r + 1u;
             if (type == EV_PEDAL) eng_pedal_cc = (uint8_t)val;
+#if FR_BARS
             if (eng_cur == ENG_RHODES) rh_post(type, note, val);    /* drained by rh_render below, in order */
             else if (type == EV_NOTE_ON) ;                          /* (struck above) */
             else if (type == EV_NOTE_OFF) bar_note_off(note);
             else if (type == EV_PEDAL) bar_pedal(val);
             else if (type == EV_ALL_OFF) bar_all_off();
+#else
+            rh_post(type, note, val);
+#endif
         }
 #ifdef DINGHY_PLUGIN
     rh_ofs_in = bar_ofs_in = 0;
 #endif
     if (eng_shed_req) {
         eng_shed_req = 0;
+#if FR_BARS
         if (eng_cur == ENG_RHODES) rh_shed_req = 1; else bar_shed();
+#else
+        rh_shed_req = 1;
+#endif
     }
+#if FR_BARS
     if (eng_cur == ENG_BARS) { bar_render(mono, n); rh_side_on = 0; } else rh_render(mono, n);   /* (SPREAD: Rhodes only) */
+#else
+    rh_render(mono, n);
+#endif
 #if defined(DINGHY_HOST) && !defined(DINGHY_WEB)
     {   /* host counters: mode-samples and int64 multiplies this block (Rhodes: estimated from the live modes) */
         uint32_t ms = 0, mul = 0, ns = 0, i, m;
@@ -303,18 +366,26 @@ static uint32_t engc_n, engc_want;
 /* the bar engine's chunks (bars.c): bar_begin(n) the block's start (motor, budget, force lengths, the LFSR plan),
  * bar_chunk writes mono_out[o, e) final (Q15, as bar_render), bar_end the end of block (levels, ends, steals' notes,
  * summaries) */
+#if FR_BARS
 static void bar_begin(uint32_t n);
 static void bar_chunk(int32_t *mono_out, uint32_t o, uint32_t e);
 static void bar_end(void);
+#endif
 static void eng_begin(uint32_t n)
 {
+#if FR_BARS
     uint32_t want = eng_want == ENG_BARS ? ENG_BARS : ENG_RHODES;
+#else
+    uint32_t want = ENG_RHODES;
+#endif
     engc_n = n;
+#if FR_BARS
     if ((want != eng_cur || (want == ENG_BARS && eng_want_sub != bar_sub)) && !eng_swapping) {
         uint32_t busy = eng_cur == ENG_BARS ? bar_active_bits : rh_active_bits;
         if (busy) eng_swapping = 1;
         else eng_switch(want);
     }
+#endif
     engc_want = want;
     engc_fx = (uint8_t)((eng_swapping ? want : eng_cur) & 1u);   /* (one-core reads eng_cur after eng_render) */
 #if FR_LAT_EV
@@ -323,20 +394,36 @@ static void eng_begin(uint32_t n)
     if (!eng_swapping)
         while (eq_r != eq_w) {
             uint32_t e = eq[eq_r & 31u], type = e >> 28, note = e >> 16 & 127u, val = e & 0xFFFFu;
+#if FR_BARS
             if (eng_cur == ENG_BARS ? type == EV_NOTE_ON && !bar_strike(note, val) : ev_w - ev_r >= 32u) break;
+#else
+            if (ev_w - ev_r >= 32u) break;
+#endif
             eq_r = eq_r + 1u;
             if (type == EV_PEDAL) eng_pedal_cc = (uint8_t)val;
+#if FR_BARS
             if (eng_cur == ENG_RHODES) rh_post(type, note, val);
             else if (type == EV_NOTE_ON) ;
             else if (type == EV_NOTE_OFF) bar_note_off(note);
             else if (type == EV_PEDAL) bar_pedal(val);
             else if (type == EV_ALL_OFF) bar_all_off();
+#else
+            rh_post(type, note, val);
+#endif
         }
     if (eng_shed_req) {
         eng_shed_req = 0;
+#if FR_BARS
         if (eng_cur == ENG_RHODES) rh_shed_req = 1; else bar_shed();
+#else
+        rh_shed_req = 1;
+#endif
     }
+#if FR_BARS
     if (eng_cur == ENG_BARS) { bar_begin(n); rh_side_on = 0; } else rh_begin(n);
+#else
+    rh_begin(n);
+#endif
 }
 static void eng_chunk(int32_t *mono, uint32_t o, uint32_t e)
 {
@@ -344,7 +431,11 @@ static void eng_chunk(int32_t *mono, uint32_t o, uint32_t e)
 #ifdef DINGHY_HOST
     if (o % 32u || e % 32u || e <= o || e > engc_n) { fprintf(stderr, "eng_chunk %u %u\n", (unsigned)o, (unsigned)e); abort(); }
 #endif
+#if FR_BARS
     if (eng_cur == ENG_BARS) bar_chunk(mono, o, e); else rh_chunk(mono, o, e);
+#else
+    rh_chunk(mono, o, e);
+#endif
     if (eng_swapping)                                               /* the fade: 32768 -> 0 over the block */
         for (j = o; j < e; j++) {
             int32_t g = 32768 - (int32_t)(((j + 1u) << 15) / engc_n);
@@ -354,7 +445,11 @@ static void eng_chunk(int32_t *mono, uint32_t o, uint32_t e)
 static void eng_end(int32_t *mono, uint32_t n)
 {
     (void)mono;
+#if FR_BARS
     if (eng_cur == ENG_BARS) bar_end(); else rh_end();
+#else
+    rh_end();
+#endif
 #if defined(DINGHY_HOST) && !defined(DINGHY_WEB)
     {   /* host counters: as eng_render */
         uint32_t ms = 0, mul = 0, ns = 0, i, m;
@@ -393,14 +488,17 @@ static void eng_end(int32_t *mono, uint32_t n)
 /* FR_LAT_EV (bark-ep.c FR_LAT_HALF): between two interrupts of a block, the note-ons at the ring's head that the Rhodes
  * can start mid-block (rhodes.c rh_mid_strike), and VIBES / MARIMBA's on a free voice (bars.c bar_mid_one); anything
  * else at the next block's start */
+#if FR_BARS
 static void bar_mid(uint32_t o, int last);
 static int bar_mid_one(uint32_t note, uint32_t vel);
 #ifdef DINGHY_HOST
 static uint32_t bar_h_mid;
 #endif
+#endif
 static void eng_mid(uint32_t o)
 {
     if (eng_swapping || eng_want != eng_cur) return;
+#if FR_BARS
     if (eng_cur == ENG_BARS) {                  /* (VIBES / MARIMBA: the bar type unchanged too) */
         if (eng_want_sub != bar_sub) return;
         bar_mid(o, o + FR_LAT_HALF >= engc_n);
@@ -412,6 +510,7 @@ static void eng_mid(uint32_t o)
         }
         return;
     }
+#endif
     rh_mid();
     while (eq_r != eq_w) {
         uint32_t e = eq[eq_r & 31u];

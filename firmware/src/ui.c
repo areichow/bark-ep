@@ -816,7 +816,15 @@ FR_COLD static void slot_turn(uint32_t s, int32_t d)
         v = PV(id) + step;
         if (id != s && v < 1) v = 1;
         if (id == P_MOT_RATE && v > 120) v = 120;       /* the motor's top speed (10 Hz) */
+#if !FR_BARS
+        if (id == P_TYPE) {
+            int32_t nv = clampi(v, 0, PARAMS[id].hi);
+            if (TYPE_IS_BARS(nv)) nv = d > 0 ? 6 : 3;
+            type_pick(nv);
+        }
+#else
         if (id == P_TYPE) type_pick(clampi(v, 0, PARAMS[id].hi));   /* a TYPE change (bar types: the motor on) */
+#endif
         else param_set(id, clampi(v, 0, PARAMS[id].hi));
         if (id == P_MOT_ON) set.mot_user_off = !PV(P_MOT_ON);        /* off by hand: no auto-on at TYPE VIBES */
         fx_wake(id);
@@ -992,7 +1000,7 @@ static uint32_t gr_shown = 0xFFFF;
 static const int16_t BATT_T[3] = {BATT_T1, BATT_T2, BATT_T3};
 static int32_t batt_avg;                            /* the smoothed reading x 256 (0: none yet) */
 static uint8_t batt_lvl, batt_sim;                    /* the segments shown; batt_sim: developer CC 8 (x 8, 0 = real) */
-#ifdef DINGHY_HOST
+#if defined(DINGHY_HOST) || defined(HB_MODULE)
 FR_COLD static int32_t batt_adc(void) { return BATT_HOST_RAW; }
 FR_COLD static int batt_usb(void) { return 0; }
 #else
