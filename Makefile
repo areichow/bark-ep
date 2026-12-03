@@ -349,7 +349,7 @@ dock:                      ## build build/bark-ep.dock for fm1-dock (6 EP models
 	@sz=$$(wc -c < build/bark-ep.dock); test "$$sz" -le 278528 || { echo "FAIL: build/bark-ep.dock is $$sz B (> 278528 B / 272 KiB)"; exit 1; }
 	$(PY) "$(FM1_DOCK)/tools/hbmod.py" --info build/bark-ep.dock
 
-dist:                      ## build all 5 release artifacts for VERSION + build/SHA256SUMS.txt
+dist:                      ## build all 6 release artifacts for VERSION + build/SHA256SUMS.txt
 	@VER=$$(cat VERSION); \
 	./build.sh --board smk37 --release "$$VER" && \
 	./build.sh --board smk37 --model elite --release "$$VER" && \
@@ -357,15 +357,18 @@ dist:                      ## build all 5 release artifacts for VERSION + build/
 	./build.sh --c1 --release "$$VER" && \
 	$(MAKE) mpc MPC_VER="$$VER" && \
 	cp "build/mpc/bark-ep-$$VER-mpc.zip" "build/bark-ep-$$VER-mpc.zip" && \
+	$(MAKE) dock && \
+	cp build/bark-ep.dock "build/bark-ep-$$VER.dock" && \
 	(cd build && sha256sum \
 	  "bark-ep-$$VER-c1.fwsc" \
 	  "bark-ep-$$VER-smk37.fwsc" \
 	  "bark-ep-$$VER-smk37-elite.fwsc" \
 	  "bark-ep-$$VER-smk37-mke.fwsc" \
-	  "bark-ep-$$VER-mpc.zip" > SHA256SUMS.txt) && \
+	  "bark-ep-$$VER-mpc.zip" \
+	  "bark-ep-$$VER.dock" > SHA256SUMS.txt) && \
 	cat build/SHA256SUMS.txt
 
-publish:                   ## validate fmhub.json, build all 5 release artifacts, push main, and publish GitHub release (Hub auto-updates)
+publish:                   ## validate fmhub.json, build all 6 release artifacts, push main, and publish GitHub release (Hub auto-updates)
 	$(PY) tools/publish.py
 
 mpc-catalog: mpc           ## build/mpc/Frodhes-<MPC_VER>-mpc-{armv7,aarch64}.zip: the open-mpc catalogue's per-build zips from the

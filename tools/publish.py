@@ -16,8 +16,10 @@ import argparse
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -171,6 +173,46 @@ def verify_fwsc_identities(ver):
         print(f"  OK  {fn}  (identity: {got})")
 
 
+def verify_dock_module(ver):
+    fn = f"bark-ep-{ver}.dock"
+    p = BUILD / fn
+    if not p.is_file():
+        die(f"missing artifact: {p}")
+    raw = p.read_bytes()
+    if len(raw) > 278528:
+        die(f"{fn}: too large ({len(raw)} B > 278528 B / 272 KiB)")
+    hdr = struct.Struct("<III24sIIIIIIIIIII")
+    if len(raw) < hdr.size:
+        die(f"{fn}: truncated header ({len(raw)} B)")
+    (magic, abi, _flags, name_b, _version, code_sz, data_sz, _bss_sz, rt_sz,
+     _wc, _desc, _base, n_relocs, _res, crc) = hdr.unpack_from(raw)
+    name = name_b.split(b"\0", 1)[0].decode("ascii", errors="replace")
+    if magic != 0x52425248:
+        die(f"{fn}: bad magic {magic:#010x} (expected 0x52425248 / 'HRBR')")
+    if abi != 2:
+        die(f"{fn}: expected ABI 2, got {abi}")
+    if name != "BARK-EP":
+        die(f"{fn}: expected module name 'BARK-EP', got {name!r}")
+
+    hbmod_dir = ROOT / ".local" / "fm1-dock" / "tools"
+    if (hbmod_dir / "hbmod.py").is_file():
+        sys.path.insert(0, str(hbmod_dir))
+        import hbmod
+        h, relocs, image = hbmod.parse(raw)
+        got_crc = hbmod.crc_of(raw[:76], relocs, image)
+        if got_crc != h["crc"]:
+            die(f"{fn}: CRC mismatch (got {got_crc:08x}, header {h['crc']:08x})")
+    else:
+        io = (hdr.size + 4 * n_relocs + 255) & ~255
+        img_sz = code_sz + data_sz + rt_sz
+        if len(raw) < io + img_sz:
+            die(f"{fn}: truncated image ({len(raw)} B < {io + img_sz} B)")
+        got_crc = zlib.crc32(raw[:76] + raw[hdr.size:hdr.size + 4 * n_relocs] + raw[io:io + img_sz]) & 0xFFFFFFFF
+        if got_crc != crc:
+            die(f"{fn}: CRC mismatch (got {got_crc:08x}, header {crc:08x})")
+    print(f"  OK  {fn}  ({len(raw)} B, {name} abi {abi}, {n_relocs} relocs, crc {crc:08x})")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Validate fmhub.json and publish Frodhes-Bark to GitHub / Firmware Hub")
     ap.add_argument("--version", help="override version (default: read from VERSION)")
@@ -209,6 +251,7 @@ def main():
         f"build/bark-ep-{ver}-smk37-elite.fwsc",
         f"build/bark-ep-{ver}-smk37-mke.fwsc",
         f"build/bark-ep-{ver}-mpc.zip",
+        f"build/bark-ep-{ver}.dock",
         "build/SHA256SUMS.txt",
     ]
 
@@ -224,6 +267,7 @@ def main():
         subprocess.run(["make", "dist"], cwd=ROOT, check=True)
 
     verify_fwsc_identities(ver)
+    verify_dock_module(ver)
     for rel in assets:
         if not (ROOT / rel).is_file():
             die(f"missing release asset: {rel}")

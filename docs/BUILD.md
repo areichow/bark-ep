@@ -41,7 +41,7 @@ only). Everything installs inside the project, in `.local/` (git-ignored):
 make setup        # .local/venv, the JieLi toolchain, the AC79 SDK files (sha256-checked)
 ./build.sh        # build/bark-ep.fwsc;  ./build.sh --release YYYYMMDD.N -> build/bark-ep-YYYYMMDD.N.fwsc
 ./build.sh --c1   # build/bark-ep-c1.fwsc, the two-core image (14 voices, full-rate reverb)
-make dist         # build all 5 release targets into build/ for VERSION + build/SHA256SUMS.txt
+make dist         # build all 6 release targets into build/ for VERSION + build/SHA256SUMS.txt
 ```
 
 `make dist` builds the FM-1 two-core image (`./build.sh --c1 --release "$(cat VERSION)"`, `build/bark-ep-<version>-c1.fwsc`), all three SMK-37 packages (`bark-ep-<version>-smk37{,-elite,-mke}.fwsc`), and the Akai MPC zip (`bark-ep-<version>-mpc.zip`). The plain `./build.sh` image (one core, 10 voices) stays for development and A/B tests.
@@ -113,12 +113,12 @@ Bark EP uses date-based rolling versions (`YYYYMMDD.N` in `VERSION`). To prepare
 
 ```sh
 make test QUICK=0 && make pytest   # run host, SMK, and Python verification suites
-make dist                          # build all 5 release artifacts + SHA256SUMS.txt
+make dist                          # build all 6 release artifacts + SHA256SUMS.txt
 make web                           # build web/dist/ (Emscripten emulator + web installer)
 make publish                       # validate fmhub.json, push main, create/update GitHub release v<VERSION>
 ```
 
-(`tools/publish.py` requires a clean git tree on `main` and publishes the 5 artifacts built by `make dist`. The Firmware Hub watches GitHub releases and updates automatically. The legacy upstream workflow in `tools/release.py` remains in the tree for reference.)
+(`tools/publish.py` requires a clean git tree on `main` and publishes the 6 artifacts built by `make dist`. The Firmware Hub watches GitHub releases and updates automatically. The legacy upstream workflow in `tools/release.py` remains in the tree for reference.)
 
 ## Developer MIDI CCs
 

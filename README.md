@@ -93,7 +93,7 @@ Vestal's [fm1-velocity](https://github.com/charlesvestal/fm1-velocity).
 ## For developers
 
 How to build, test, and contribute: [docs/BUILD.md](docs/BUILD.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
-To build all 5 release artifacts for the current `VERSION`, run `make dist`. To build the WebAssembly emulator + web installer (`web/dist/`), run `make web`. To validate `fmhub.json`, build, push, and create a GitHub release, run `make publish`.
+To build all 6 release artifacts for the current `VERSION`, run `make dist`. To build the WebAssembly emulator + web installer (`web/dist/`), run `make web`. To validate `fmhub.json`, build, push, and create a GitHub release, run `make publish`.
 
 ## Support
 
