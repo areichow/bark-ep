@@ -5,9 +5,21 @@
 
 FR_COLD static uint32_t dock_key_vel_get(uint32_t k)
 {
-    if (kv_touch() == KV_FIXED || k >= KV_NK || !dock_key_vel[k])
+    uint32_t touch = kv_touch();
+    if (touch == KV_FIXED || k >= KV_NK)
         return set.key_vel;
-    return kv_vmap(kv_upow(((uint32_t)dock_key_vel[k] << 8) / 127u, kv_touch()), set.key_vel);
+    if (dock_key_vel[k] > 0) {
+        uint32_t v = dock_key_vel[k];
+        uint32_t out = kv_vmap(kv_upow(((v - 1u) * 32768u + 63u) / 126u, touch), set.key_vel);
+        if (kvm.ctx_have && fm1_ms - kvm.ctx_t <= KV_CTX_MS)
+            kvm.ctx_q8 = (uint32_t)((int32_t)kvm.ctx_q8 + ((int32_t)(out << 8) - (int32_t)kvm.ctx_q8) / 4);
+        else
+            kvm.ctx_q8 = out << 8;
+        kvm.ctx_have = 1;
+        kvm.ctx_t = fm1_ms;
+        return out;
+    }
+    return kv_vel(k);
 }
 
 static int32_t dock_last_k0 = -1;
@@ -29,6 +41,8 @@ FR_COLD static int mod_init(const hb_host_t *h)
     dock_led_lit = 0;
     dock_last_k0 = -1;
     memset(dock_key_vel, 0, sizeof dock_key_vel);
+    if (HB_HOST_HAS(H, sense_set))
+        H->sense_set(1u, 1u, 70u, KV_CEIL);
     app_init();
     dock_key0_sync();
     return 0;
@@ -65,8 +79,16 @@ static void mod_ui(uint32_t ev, int32_t arg)
 {
     if (HB_EV_KIND(ev) == HB_EV_KEY_DOWN) {
         uint32_t id = HB_EV_ID(ev);
-        if (id < 27u)
-            dock_key_vel[id] = (uint8_t)(arg > 0 && arg <= 127 ? arg : 0);
+        if (id < 27u) {
+            hb_key_sense_t ks;
+            if (id < KV_NA && HB_HOST_HAS(H, key_sense) && H->key_sense(id, &ks) == 0 && ks.dland > 0) {
+                kv.raw[id] = ks.dland;
+                kv.ready |= 1u << id;
+                dock_key_vel[id] = 0;
+            } else {
+                dock_key_vel[id] = (uint8_t)(arg > 0 && arg <= 127 ? arg : 0);
+            }
+        }
     }
     hbf_event(ev, arg);
 }
