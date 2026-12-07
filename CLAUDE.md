@@ -24,7 +24,7 @@ Physically modeled electric piano, vibraphone, and marimba firmware for the M-VA
 - Host: `make test` (tests/scripts through `build/host/bark-ep`), `make test-smk`, `make pytest`, `make host` (build/host/bark-ep.wav and
   screen PNGs; no Docker needed).
 - Firmware: `./build.sh --c1` -> `build/bark-ep-c1.fwsc` (dev) or `--release "$(cat VERSION)"` -> `build/bark-ep-<ver>-c1.fwsc`
-  (the FM-1's two-core package: 14 voices, full-rate reverb); `make dist` builds all 5 release targets (`bark-ep-<ver>-*.fwsc` and `bark-ep-<ver>-mpc.zip`).
+  (the FM-1's two-core package: 14 voices, full-rate reverb); `make dist` builds all 6 release targets (`bark-ep-<ver>-*.fwsc`, `bark-ep-<ver>-mpc.zip`, and `bark-ep-<ver>.dock`).
   JieLi toolchain + 3 AC79 SDK files in `.local/`, Docker on macOS.
 - Device: `echo y | python3 tools/fm1_install.py build/bark-ep-c1.fwsc`, then `tools/hil_c1_soak.py --row 277`, `tools/hil_scan.py`, `tools/hil_cpu.py`,
   `tools/hil_seq.py`, `tools/hil_jack.py` (sandbox off for CoreAudio). Test the FM-1 yourself over MIDI + USB audio;
@@ -36,9 +36,12 @@ No change is finished until both are done, and the commit says what was tested: 
 script), the FM-1 over MIDI + USB audio, then `docs/MANUAL.md`, `README.md`, and the web emulator (`make web` ->
 `web/dist/`). Commit and push often.
 
+- Every commit message must include a `Release Notes:` section (before the `Tested:` block) with a short plain-English summary sentence and `- ` bullet points explaining what changed from the player's perspective (sound, controls, MIDI, hardware behavior, or bug fixes). `make publish` (`tools/publish.py`) parses these sections to build the GitHub release notes.
+
 ## Releases
 
 Rolling releases use date versions (`YYYYMMDD.N` in `VERSION`): update `VERSION`, run `make test QUICK=0 && make pytest`,
-run `make dist` (builds all 5 packages into `build/`) and `make web` (for `gh-pages`), then run `make publish`
-(`tools/publish.py`), which validates `fmhub.json`, pushes `main`, and creates/updates the `vYYYYMMDD.N` GitHub release.
+run `make dist` (builds all 6 packages into `build/`) and `make web` (for `gh-pages`), preview the release notes with
+`python3 tools/publish.py --print-notes`, and then run `make publish` (`tools/publish.py`), which validates `fmhub.json`,
+pushes `main`, and creates/updates the `vYYYYMMDD.N` GitHub release with the generated summary, changelog bullets, and package list.
 Confirm with the user before any outward-facing action (release, publishing the emulator).

@@ -185,7 +185,7 @@ tp_mod_c
 rq_in
 +10  # (2026-11-15: its HALL level from rq_st.cur: 10 B smaller; the padding keeps the code after it where 0.9.12's storm passes measured it)
 rev_hqh_run
-+3044  # (2026-12-01: reduced by 1000 B from +4044 for CA-031 14-bit velocity in rhodes.c)
++2020  # (reduced by 1024 B from +3044 for low-end bark overdrive in rhodes.c)
 rq_sqrt15
 rev_inf_run
 rq_ret

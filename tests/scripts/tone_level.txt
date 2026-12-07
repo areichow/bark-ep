@@ -33,30 +33,30 @@
 50 midi 0xB0 104 0
 60 midi 0xB0 28 64
 100 midi 0x90 57 100
-400 expect rms > -30.2
-400 expect rms < -27.2
+400 expect rms > -32.1
+400 expect rms < -29.1
 500 midi 0x80 57 0
 1000 midi 0xB0 28 96
 1010 expect sound
 1100 midi 0x90 57 100
-1400 expect rms > -30.2
-1400 expect rms < -27.2
+1400 expect rms > -32.1
+1400 expect rms < -29.1
 1500 midi 0x80 57 0
 2000 midi 0xB0 28 127
 2100 midi 0x90 57 100
-2400 expect rms > -30.2
-2400 expect rms < -27.2
+2400 expect rms > -32.1
+2400 expect rms < -29.1
 2500 midi 0x80 57 0
 3000 midi 0xB0 80 96
 3010 midi 0xB0 28 64
 3100 midi 0x90 57 100
-3400 expect rms > -31.1
-3400 expect rms < -28.1
+3400 expect rms > -32.9
+3400 expect rms < -29.9
 3500 midi 0x80 57 0
 4000 midi 0xB0 28 127
 4010 expect sound
 4100 midi 0x90 57 100
-4400 expect rms > -31.1
-4400 expect rms < -28.1
+4400 expect rms > -32.9
+4400 expect rms < -29.9
 4500 midi 0x80 57 0
 5000 end

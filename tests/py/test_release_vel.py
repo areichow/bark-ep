@@ -126,3 +126,35 @@ def test_no_click(name, rv):
 def test_bars_ignore_it(engine):
     a, b = take(f"bar{engine}-1", 60, 1, engine=engine), take(f"bar{engine}-127", 60, 127, engine=engine)
     assert np.array_equal(a.L, b.L) and np.array_equal(a.R, b.R)
+
+
+@pytest.mark.parametrize("name", list(NOTES))
+@pytest.mark.parametrize("ty", [("rhodes", None), ("wurli", 96)], ids=["rhodes", "wurli"])
+@pytest.mark.parametrize("decay", [64, 0])
+def test_high_release_quick_lift_no_oscillation(name, ty, decay):
+    """RELEASE=127 + NOISE=127 + fast Note-Off (rv=127) must not extrapolate eps < 0 into self-oscillation."""
+    ty_name, ty_cc = ty
+    n = NOTES[name]
+    end = 3700
+    ev = [
+        "30 midi 0xB0 103 127",          # P_RELEASE = 127
+        "32 midi 0xB0 104 127",          # P_NOISE = 127
+        f"34 midi 0xB0 102 {decay}",     # P_DECAY
+        RAW,
+        f"{T_ON} midi 0x90 {n} 100",
+        f"{T_OFF} midi 0x80 {n} 127",
+    ]
+    if ty_cc is not None:
+        ev.insert(0, f"28 midi 0xB0 80 {ty_cc}")
+    t = run(f"relvel-osc-{ty_name}-{name}-d{decay}", ev, end)
+    # 500 ms RMS windows starting 100 ms after Note-Off (past key-off knock transient)
+    x = t.L.astype(float)
+    wins = [
+        float(np.sqrt(np.mean(x[ms(T_OFF + t0):ms(T_OFF + t0 + 500)] ** 2)))
+        for t0 in (100, 600, 1100, 1600, 2100, 2500)
+    ]
+    dbs = [20 * np.log10(w / 32768.0 + 1e-12) for w in wins]
+    print(f"{ty_name} {name} decay={decay}: post-off RMS dBFS = {[round(d, 1) for d in dbs]}")
+    for a, b in zip(wins, wins[1:]):
+        assert b <= a + 1e-6, f"non-monotonic decay ({dbs})"
+    assert dbs[-1] < -50.0, f"failed to decay to silence: {dbs[-1]:.1f} dBFS ({dbs})"

@@ -1482,6 +1482,30 @@ static void rh_vm_kap(rh_voice_t *v, uint32_t n, const rh_type_t *ty, int32_t vx
 #endif
 }
 #endif
+typedef struct { int32_t v1, o1, g, off_q; } rh_bark_t;
+
+FR_COLD static __attribute__((noinline)) void rh_bark_adj(uint32_t n, uint32_t vel, int wu, rh_bark_t *out)
+{
+    int32_t bk_ex = rh_bark_s - 65536;
+    int32_t r_low = n <= 48u ? 32768 : n < 68u ? (int32_t)((68u - n) * 32768u / 20u) : 0;
+    int32_t v_sat = vel <= (48u << 7) ? 0 : vel >= (127u << 7) ? 32768 : (int32_t)(((vel - (48u << 7)) * 32768u) / (79u << 7));
+    int32_t vc_inv = 32768 - v_sat;
+    int32_t v_c = 32768 - ((vc_inv * vc_inv) >> 15);
+    int32_t v_comp = 32768 - (int32_t)(((int64_t)v_c * (wu ? 24576 : 28836)) >> 15);
+    out->v1 = 65536 + (int32_t)(((int64_t)bk_ex * v_comp) >> 15);
+    out->o1 = 65536 + (int32_t)(((int64_t)bk_ex * (8192 + (r_low >> 2)) * (32768 - (v_c >> 1))) >> 30);
+    if (v_sat) {
+        int32_t g_hi = 65536 + (int32_t)(((int64_t)bk_ex * (13107 + ((r_low * 13107) >> 15))) >> 16);
+        int32_t ret = (int32_t)(((int64_t)v_c * (26214 + ((r_low * 6554) >> 15))) >> 15);
+        int32_t bk_v = (int32_t)(((int64_t)(out->v1 - 65536) * v_sat) >> 15);
+        out->g = rh_bark_g + (int32_t)(((int64_t)(g_hi - rh_bark_g) * ret) >> 15);
+        out->off_q = (int32_t)(((int64_t)bk_v * ((wu ? 16384 : 16384) + ((r_low * (wu ? 26214 : 49152)) >> 15))) >> 16);
+    } else {
+        out->g = rh_bark_g;
+        out->off_q = 0;
+    }
+}
+
 static void rh_init(rh_voice_t *v, uint32_t note, uint32_t vel)
 {
     uint32_t wu = (uint32_t)rh_is_wurli(rh_type);
@@ -1506,6 +1530,9 @@ static void rh_init(rh_voice_t *v, uint32_t note, uint32_t vel)
 #if defined(DINGHY_HOST) && !defined(DINGHY_WEB)
     v->tb = rh_bend_t;
 #endif
+    rh_bark_t bk = {rh_bark_s, 65536, rh_bark_g, 0};
+    if ((wu || !RH_IS_MAP(v)) && rh_bark_s > 65536) rh_bark_adj(n, vel, (int)wu, &bk);
+    int32_t bark_v1 = bk.v1, bk_o1 = bk.o1, bark_g_eff = bk.g;
     if (wu) {
         const wu_key_t *wk = &WU_KEYS[ki];
         for (m = 0; m < RH_NM; m++) {
@@ -1515,7 +1542,7 @@ static void rh_init(rh_voice_t *v, uint32_t note, uint32_t vel)
         }
         {   /* Mode 0 (V1): share sh/ch/th/cr with RH_KEYS[ki].m[0] at exact 12-TET f0 */
             rh_ms_t *s = &v->m[0];
-            int64_t b = ((((int64_t)wk->b * rh_bark_s) >> 16) * ty->bark) >> 16;
+            int64_t b = ((((int64_t)wk->b * bark_v1) >> 16) * ty->bark) >> 16;
             rh_coef(&k->m[0], wk->d, t, rh_k_decay, &s->e0, &s->eps0);
             rh_coef(&k->m[0], wk->drel, t, rh_k_rel, &s->e1, &s->eps1);
             s->e = s->es = s->e0; s->eps = s->epss = s->eps0;
@@ -1524,7 +1551,8 @@ static void rh_init(rh_voice_t *v, uint32_t note, uint32_t vel)
         }
         if (wk->o1.th) {   /* Mode 1 (O1): reed overtone/clank */
             rh_ms_t *s = &v->m[1];
-            int64_t b = ((((((int64_t)wk->o1.b * rh_bark_s) >> 16) * ty->bark) >> 16) * ty->bell >> 16) * bell >> 16;
+            int64_t b = ((((((int64_t)wk->o1.b * bark_v1) >> 16) * ty->bark) >> 16) * ty->bell >> 16) * bell >> 16;
+            if (bk_o1 != 65536) b = (b * bk_o1) >> 16;
             rh_coef(&wk->o1, wk->o1.d, t, rh_k_decay, &s->e0, &s->eps0);
             rh_coef(&wk->o1, wk->o1.drel, t, rh_k_rel, &s->e1, &s->eps1);
             s->e = s->es = s->e0; s->eps = s->epss = s->eps0;
@@ -1549,8 +1577,11 @@ static void rh_init(rh_voice_t *v, uint32_t note, uint32_t vel)
         if (v->vm) { s->b = rh_vm_b(km, m, ty, ki, vx); continue; }   /* MAP: the map's swing */
 #endif
         {   /* force gain: BARK scales the tip (the pickup then barks), BELL the overtones; saturating */
-            int64_t b = ((((int64_t)km->b * rh_bark_s) >> 16) * ty->bark) >> 16;
-            if (m == RH_O1 || m == RH_O2) b = (((b * ty->bell) >> 16) * bell) >> 16;
+            int64_t b = ((((int64_t)km->b * bark_v1) >> 16) * ty->bark) >> 16;
+            if (m == RH_O1 || m == RH_O2) {
+                b = (((b * ty->bell) >> 16) * bell) >> 16;
+                if (bk_o1 != 65536) b = (b * bk_o1) >> 16;
+            }
             s->b = b > 0x7FFFFFFF ? 0x7FFFFFFF : b < -0x7FFFFFFF ? -0x7FFFFFFF : (int32_t)b;
         }
     }
@@ -1561,14 +1592,17 @@ static void rh_init(rh_voice_t *v, uint32_t note, uint32_t vel)
     }
     if (wu) {
         const wu_key_t *wk = &WU_KEYS[ki];
-        v->off = wu_clamp_u((int64_t)wk->off + ty->off_delta + (((int64_t)rh_tone_off * 41449) >> 16));
-        v->gain = mul16(mul16(wk->gain, rh_bark_g), ty->bark_g);
+        int64_t wo = (int64_t)wk->off + ty->off_delta + (((int64_t)rh_tone_off * 41449) >> 16);
+        if (bk.off_q) wo += (wo * bk.off_q) >> 16;
+        v->off = wu_clamp_u(wo);
+        v->gain = mul16(mul16(wk->gain, bark_g_eff), ty->bark_g);
     } else {   /* TYPE, TONE and the cap are distances: in the 1/16" family's own gap (twice the 1/32") half as many (S8) */
         uint32_t sh = RH_FAM_SH[k->fam];
         int32_t mx = RH_OFF_MAX >> sh;
         v->off = k->off + ((ty->off_delta + rh_tone_off) >> sh);
         if (v->off > mx) v->off = mx;                  /* never onto the pole axis (the fundamental cancels there) */
-        v->gain = mul16(mul16(mul16(k->gain, rh_bark_g), ty->bark_g), RH_TYPE_FG[rh_type][k->fam]);
+        if (bk.off_q) v->off += (int32_t)(((int64_t)v->off * bk.off_q) >> 16);
+        v->gain = mul16(mul16(mul16(k->gain, bark_g_eff), ty->bark_g), RH_TYPE_FG[rh_type][k->fam]);
 #ifndef RH_NO_TONE_G
         if (rh_tone_off > 0) {                         /* TONE above 64: its loudness back (the offsets in the family's
                                                         * own gap, the family's own curve: S8) */
@@ -1598,13 +1632,13 @@ static void rh_init(rh_voice_t *v, uint32_t note, uint32_t vel)
 #ifndef RH_NO_S4                                          /* -DRH_NO_S4: without it (the A/B reference) */
     if (wu) {
         if (n < WU_KAP_HI) {                              /* Wurlitzer negative attack pitch dip: -kap / (BARK x ty->bark)^2 */
-            uint32_t g = (uint32_t)(((uint64_t)(uint32_t)rh_bark_s * (uint32_t)ty->bark) >> 16), ig;
+            uint32_t g = (uint32_t)(((uint64_t)(uint32_t)bark_v1 * (uint32_t)ty->bark) >> 16), ig;
             if (g < 4096u) g = 4096u;
             ig = 0x80000000u / g;
             v->m[RH_V1].kap = -(int32_t)(((uint64_t)WU_KAP[ki] * ig * ig) >> 30);
         }
     } else if (n < RH_KAP_HI) {                           /* S4: kap / (BARK x the TYPE's bark)^2 */
-        uint32_t g = (uint32_t)(((uint64_t)(uint32_t)rh_bark_s * (uint32_t)ty->bark) >> 16), ig;
+        uint32_t g = (uint32_t)(((uint64_t)(uint32_t)bark_v1 * (uint32_t)ty->bark) >> 16), ig;
 #ifdef RH_VMAP
         if (v->vm) g = (uint32_t)(((uint64_t)g * (uint32_t)vx) >> RH_VM_Q);   /* MAP: / its swing X too */
 #endif
@@ -2122,6 +2156,19 @@ static FR_RAM __attribute__((noinline)) int32_t rh_pickup_fx(rh_voice_t *v, cons
     return Hp;
 }
 
+/* damper target (e, eps) for mode s at weight w (no extrapolation past 32768 when eps1 <= eps0).
+ * f > 0: crossfade from (es, epss) by Q15 f (f == 32768 sets e, eps directly); f == 0: set e only (retune). */
+static __attribute__((noinline)) void rh_damp_tgt(rh_ms_t *s, int32_t w, int32_t f)
+{
+    int32_t et, pt;
+    if (w > 32768 && s->eps1 <= s->eps0) w = 32768;
+    et = s->e0 + (int32_t)(((int64_t)(s->e1 - s->e0) * w) >> 15);
+    if (!f) { s->e = et; return; }
+    pt = s->eps0 + (int32_t)(((int64_t)(s->eps1 - s->eps0) * w) >> 15);
+    s->e = s->es + (int32_t)(((int64_t)(et - s->es) * f) >> 15);
+    s->eps = s->epss + (int32_t)(((int64_t)(pt - s->epss) * f) >> 15);
+}
+
 /* one voice, one 32-frame sub-block, added into mix[0..SUB) */
 FR_RAM2 static __attribute__((noinline)) void rh_voice_sub(rh_voice_t *v, int32_t *mix, int32_t *side)
 {
@@ -2143,12 +2190,8 @@ FR_RAM2 static __attribute__((noinline)) void rh_voice_sub(rh_voice_t *v, int32_
         if (!v->ramp) f = 32768;
         for (m = 0; m < RH_NM; m++) {
             rh_ms_t *s = &v->m[m];
-            int32_t et, pt;
             if (!s->live) continue;
-            et = s->e0 + (int32_t)(((int64_t)(s->e1 - s->e0) * v->w_tgt) >> 15);
-            pt = s->eps0 + (int32_t)(((int64_t)(s->eps1 - s->eps0) * v->w_tgt) >> 15);
-            s->e = s->es + (int32_t)(((int64_t)(et - s->es) * f) >> 15);
-            s->eps = s->epss + (int32_t)(((int64_t)(pt - s->epss) * f) >> 15);
+            rh_damp_tgt(s, v->w_tgt, f);
         }
     }
     int32_t tw_fire = 0;
@@ -2159,8 +2202,7 @@ FR_RAM2 static __attribute__((noinline)) void rh_voice_sub(rh_voice_t *v, int32_
             {
                 rh_ms_t *s = &v->m[tw_o1];
                 s->live = 1;
-                s->e = s->e0 + (int32_t)(((int64_t)(s->e1 - s->e0) * v->w_tgt) >> 15);
-                s->eps = s->eps0 + (int32_t)(((int64_t)(s->eps1 - s->eps0) * v->w_tgt) >> 15);
+                rh_damp_tgt(s, v->w_tgt, 32768);
             }
             tw_fire = v->tw;
             v->tw = 0;
@@ -2346,7 +2388,7 @@ static void __attribute__((noinline)) rh_retune(void)
                                                             * eps the note-on's */
             s->e0 = rh_coef_e(s->eps0, sp, cr);
             s->e1 = rh_coef_e(s->eps1, sp, cr);
-            s->e = s->e0 + (int32_t)(((int64_t)(s->e1 - s->e0) * v->w_tgt) >> 15);
+            rh_damp_tgt(s, v->w_tgt, 0);
             s->es = s->e;
         }
     }

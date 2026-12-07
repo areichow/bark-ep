@@ -96,3 +96,42 @@ def test_tone_law_in_tables():
     assert cap < -0.05 * 2 ** 25
     src = open(os.path.join(ROOT, "firmware", "src", "params.c")).read()
     assert "v <= 64 ? (v - 64) * (1 << 18) : (v - 64) * RH_TONE_UP" in src   # the lower half as before
+
+
+def _bark_stats(ty_cc33, note, vel, bark):
+    ev = [
+        "10 midi 0xB0 119 127",
+        f"15 midi 0xB0 33 {ty_cc33}",
+        f"20 midi 0xB0 29 {bark}",
+        "25 midi 0xB0 104 0",
+        f"100 midi 0x90 {note} {vel}",
+    ]
+    r = hostrun.run(f"bark-ovd-{ty_cc33}-{note}-{vel}-{bark}", ev, 600)
+    x = r.L.astype(float) / 32768.0
+    a, b = int(0.130 * hostrun.FS), int(0.330 * hostrun.FS)
+    seg = x[a:b]
+    rms_db = 20 * np.log10(np.sqrt(np.mean(seg ** 2)) + 1e-12)
+    f0 = 440.0 * 2 ** ((note - 69) / 12.0)
+    w = np.hanning(len(seg))
+    spec = np.abs(np.fft.rfft(seg * w)) / (np.sum(w) / 2.0)
+    freqs = np.fft.rfftfreq(len(seg), 1.0 / hostrun.FS)
+    hs = []
+    for k in range(1, 6):
+        fk = k * f0
+        bw = max(5.0, 0.04 * fk)
+        mask = np.abs(freqs - fk) <= bw
+        hs.append(float(spec[mask].max()) if mask.any() else 1e-12)
+    h1_db = 20 * np.log10(hs[0] + 1e-12)
+    h25_db = 10 * np.log10(sum(h ** 2 for h in hs[1:]) + 1e-24)
+    return rms_db, h1_db, h25_db
+
+
+@pytest.mark.parametrize("ty_name,ty_cc33", [("STAGE77", 0), ("WURLI200A", 7)])
+@pytest.mark.parametrize("note", [28, 36, 48])
+@pytest.mark.parametrize("vel", [100, 127])
+def test_bark_overdrive_low_end(binr, ty_name, ty_cc33, note, vel):
+    rms64, h1_64, h25_64 = _bark_stats(ty_cc33, note, vel, 64)
+    rms127, h1_127, h25_127 = _bark_stats(ty_cc33, note, vel, 127)
+    assert h25_127 >= h25_64 + 6.0, f"{ty_name} n={note} v={vel}: H2..5 {h25_64:.1f}->{h25_127:.1f}"
+    assert rms127 >= rms64 - 0.2, f"{ty_name} n={note} v={vel}: RMS {rms64:.1f}->{rms127:.1f}"
+    assert h1_127 >= h1_64 - 6.0 and h1_127 > -38.0, f"{ty_name} n={note} v={vel}: H1 {h1_64:.1f}->{h1_127:.1f}"

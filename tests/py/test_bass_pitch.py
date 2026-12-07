@@ -22,10 +22,12 @@ def _measure_cents(seg, f0):
     p = np.abs(np.fft.rfft(seg * win, n)) ** 2
     fr = np.fft.rfftfreq(n, 1.0 / FS)
     # Search +-150 cents around f0 (or 2*f0 for lowest notes if H2 is stronger, divided by 2)
-    lo, hi = f0 * 0.91, f0 * 1.09
-    m = (fr >= lo) & (fr <= hi)
-    idx = np.where(m)[0]
-    pk = idx[int(np.argmax(p[idx]))]
+    idx1 = np.where((fr >= f0 * 0.91) & (fr <= f0 * 1.09))[0]
+    pk1 = idx1[int(np.argmax(p[idx1]))]
+    idx2 = np.where((fr >= 2.0 * f0 * 0.91) & (fr <= 2.0 * f0 * 1.09))[0]
+    pk2 = idx2[int(np.argmax(p[idx2]))]
+    use_h2 = p[pk2] > 4.0 * p[pk1]
+    pk = pk2 if use_h2 else pk1
     # Parabolic interpolation on log power
     if 0 < pk < len(p) - 1:
         y0, y1, y2 = math.log(p[pk - 1] + 1e-30), math.log(p[pk] + 1e-30), math.log(p[pk + 1] + 1e-30)
@@ -33,7 +35,7 @@ def _measure_cents(seg, f0):
         f_est = (pk + d) * FS / n
     else:
         f_est = fr[pk]
-    return 1200.0 * math.log2(f_est / f0)
+    return 1200.0 * math.log2((f_est / 2.0 if use_h2 else f_est) / f0)
 
 
 def test_bass_pitch_within_bounds():

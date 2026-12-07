@@ -8,6 +8,7 @@ every ~3 hours automatically — so publishing a tagged GitHub release with the 
 
 Usage:
   tools/publish.py --check-only              # Validate fmhub.json, card image, and repo readiness
+  tools/publish.py --print-notes             # Preview generated user-facing release notes and exit
   tools/publish.py --dry-run                 # Validate and print the publish commands without running them
   tools/publish.py [--notes-file FILE]       # Validate, build (make dist), push main, create GitHub release
   tools/publish.py --no-build [--notes TEXT] # Publish already-built artifacts in build/
@@ -32,6 +33,87 @@ ALLOWED_SMK = {"what", "image", "install", "guide"}
 ALLOWED_KINDS = {"synth", "groove", "drums", "chords", "tracker", "other"}
 AUDIO_EXTS = (".wav", ".aif", ".aiff", ".flac", ".mp3", ".ogg", ".syx", ".sf2")
 FORBIDDEN_TEXT_RE = re.compile(r"[<>{}`]|https?://|\b\w+\.(com|org|net|io|dev)\b", re.I)
+
+VERSION_BUMP_RE = re.compile(r"^(?:version\s+)?bump(?:\s+version)?\s+to\s+v?\d[\w.-]*$", re.I)
+TRAILER_SUMMARY_RE = re.compile(r"^release[- ]summary:\s*(.*)$", re.I)
+TRAILER_NOTE_RE = re.compile(r"^release[- ]note:\s*(.*)$", re.I)
+SECTION_START_RE = re.compile(r"^(?:release[- ]notes?|user\s+impact):\s*(.*)$", re.I)
+SECTION_STOP_RE = re.compile(
+    r"^(?:tested|verified|verification|checks?|build|implementation|technical|details|files?|notes?|"
+    r"signed-off-by|co-authored-by|authored-by|reviewed-by|acked-by|change-id|fixes|closes|refs)"
+    r"(?:\s*\([^)]*\))?\s*:",
+    re.I,
+)
+BULLET_RE = re.compile(r"^\s{0,3}(?:[-*]|\d+\.)\s+(.*)$")
+FIX_LEAD_RE = re.compile(r"^(?:fix(?:ed|es)?|resolv(?:e|ed|es)|correct(?:ed|s)?|prevent(?:ed|s)?|repair(?:ed|s)?)\b", re.I)
+FIX_PHRASE_RE = re.compile(
+    r"\b(?:bug\s+fix|feedback\s+loop|self-oscillat|crash|overflow|corrupt|clipping|underrun)\b", re.I
+)
+FEATURE_LEAD_RE = re.compile(
+    r"^(?:add(?:ed|s)?|new\b|support(?:ed|s)?|enabl(?:e|ed|es)|implement(?:ed|s)?|improv(?:e|ed|es)|"
+    r"mov(?:e|ed|es)|includ(?:e|ed|es)|introduc(?:e|ed|es)|expand(?:ed|s)?|updat(?:e|ed|es))",
+    re.I,
+)
+GERUND_MAP = {
+    "add": "adding",
+    "added": "adding",
+    "bring": "bringing",
+    "brought": "bringing",
+    "calibrate": "calibrating",
+    "calibrated": "calibrating",
+    "clean": "cleaning",
+    "correct": "correcting",
+    "corrected": "correcting",
+    "document": "documenting",
+    "documented": "documenting",
+    "enable": "enabling",
+    "enabled": "enabling",
+    "expand": "expanding",
+    "expanded": "expanding",
+    "fix": "fixing",
+    "fixed": "fixing",
+    "implement": "implementing",
+    "implemented": "implementing",
+    "improve": "improving",
+    "improved": "improving",
+    "include": "including",
+    "included": "including",
+    "introduce": "introducing",
+    "introduced": "introducing",
+    "move": "moving",
+    "moved": "moving",
+    "optimize": "optimizing",
+    "optimized": "optimizing",
+    "prevent": "preventing",
+    "prevented": "preventing",
+    "reduce": "reducing",
+    "reduced": "reducing",
+    "remove": "removing",
+    "removed": "removing",
+    "repair": "repairing",
+    "repaired": "repairing",
+    "resolve": "resolving",
+    "resolved": "resolving",
+    "restore": "restoring",
+    "restored": "restoring",
+    "shrink": "shrinking",
+    "support": "supporting",
+    "supported": "supporting",
+    "tame": "taming",
+    "tamed": "taming",
+    "tune": "tuning",
+    "tuned": "tuning",
+    "update": "updating",
+    "updated": "updating",
+    "wire": "wiring",
+    "wired": "wiring",
+}
+THIRD_PERSON_VERBS = {
+    "adds", "brings", "calibrates", "corrects", "deepens", "enables", "expands",
+    "fixes", "implements", "improves", "includes", "introduces", "moves",
+    "optimizes", "prevents", "reduces", "removes", "resolves", "restores",
+    "supports", "updates",
+}
 
 
 def die(msg):
@@ -213,10 +295,391 @@ def verify_dock_module(ver):
     print(f"  OK  {fn}  ({len(raw)} B, {name} abi {abi}, {n_relocs} relocs, crc {crc:08x})")
 
 
+def find_prev_tag(current_tag, rev="HEAD", repo=ROOT):
+    """Return the most recent release tag (v*) reachable from rev other than current_tag."""
+    try:
+        tags = subprocess.check_output(
+            ["git", "tag", "-l", "v*", "--sort=-version:refname"], cwd=repo, text=True
+        ).splitlines()
+    except subprocess.CalledProcessError:
+        return None
+    for t in tags:
+        t = t.strip()
+        if not t or t == current_tag:
+            continue
+        ok = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", t, rev], cwd=repo, capture_output=True
+        )
+        if ok.returncode == 0:
+            return t
+    try:
+        desc = subprocess.check_output(
+            ["git", "describe", "--tags", "--abbrev=0", "--exclude", current_tag, rev],
+            cwd=repo,
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+        return desc or None
+    except subprocess.CalledProcessError:
+        return None
+
+
+def collect_commits(prev_tag, rev="HEAD", repo=ROOT):
+    """Collect (sha, subject, body) tuples in chronological order since prev_tag."""
+    cmd = ["git", "log", "--no-merges", "--reverse", "--format=%H%x1f%s%x1f%b%x1e"]
+    cmd.append(f"{prev_tag}..{rev}" if prev_tag else rev)
+    if not prev_tag:
+        cmd += ["-n", "20"]
+    raw = subprocess.check_output(cmd, cwd=repo, text=True)
+    commits = []
+    for rec in raw.split("\x1e"):
+        rec = rec.strip("\n\r")
+        if not rec.strip():
+            continue
+        parts = rec.split("\x1f")
+        if len(parts) < 2:
+            continue
+        sha = parts[0].strip()
+        subject = parts[1].strip()
+        body = parts[2].strip() if len(parts) > 2 else ""
+        if subject:
+            commits.append((sha, subject, body))
+    return commits
+
+
+def _expand_shorthand(text):
+    """Expand internal identifiers in commit subjects into user-readable terms."""
+    if re.search(r"USB\s+Audio\s+playback", text, re.I):
+        text = re.sub(r"\s*\(FELUCCA_UAC_OUT\)", "", text)
+    else:
+        text = re.sub(r"\bFELUCCA_UAC_OUT\b", "USB Audio playback", text)
+    if not re.search(r"Delay\s+switch\s*\(P_DL_SW\)", text, re.I):
+        text = re.sub(r"\bP_DL_SW\b", "Delay switch (P_DL_SW)", text)
+    text = re.sub(r"!FR_BARS\s+MIDI/PC", "dock/Rhodes-only build MIDI/PC", text)
+    text = re.sub(r"!FR_BARS\b", "dock/Rhodes-only builds", text)
+    text = re.sub(r"\braw\s+key_sense/context\s+path\b", "raw keybed velocity sensing", text)
+    text = re.sub(r"\bkey_sense\b", "keybed sensor", text)
+    text = re.sub(r"\bseq\s+bank\b", "sequencer bank", text)
+    text = re.sub(r"\bin\s+make\s+dist\s+and\s+publish\.py\b", "in release packages", text)
+    return text
+
+
+def _format_sentence(text, expand=False):
+    """Normalize whitespace, optionally expand shorthand, capitalize lead, and end with punctuation."""
+    s = re.sub(r"\s+", " ", text).strip()
+    if expand:
+        s = _expand_shorthand(s)
+    if not s:
+        return ""
+    if s[0].islower():
+        s = s[0].upper() + s[1:]
+    if s[-1] not in ".!?":
+        s += "."
+    return s
+
+
+def _classify_note(text, subject=""):
+    """Classify a change bullet as 'fix' or 'feature'."""
+    if FIX_LEAD_RE.match(text):
+        return "fix"
+    if FEATURE_LEAD_RE.match(text):
+        return "feature"
+    if FIX_PHRASE_RE.search(text):
+        return "fix"
+    if subject and FIX_LEAD_RE.match(subject):
+        return "fix"
+    return "feature"
+
+
+def parse_commit_for_release(subject, body=""):
+    """Extract user-facing summary sentences, features, and fixes from a commit.
+
+    Returns None when the commit is a version bump or explicitly opts out.
+    """
+    subject = (subject or "").strip()
+    if not subject or VERSION_BUMP_RE.match(subject):
+        return None
+
+    explicit_summaries = []
+    explicit_bullets = []
+    lines = (body or "").splitlines()
+    mode = "scan"
+    para = []
+    saw_bullets = False
+    saw_blank_after_bullets = False
+
+    def flush_para():
+        if para:
+            explicit_summaries.append(" ".join(para))
+            para.clear()
+
+    def push_section_line(txt):
+        nonlocal saw_bullets, saw_blank_after_bullets
+        txt = txt.strip()
+        if not txt:
+            return
+        m_bul = BULLET_RE.match(txt)
+        if m_bul:
+            flush_para()
+            saw_bullets = True
+            saw_blank_after_bullets = False
+            explicit_bullets.append(m_bul.group(1).strip())
+        elif saw_bullets and not saw_blank_after_bullets and explicit_bullets:
+            explicit_bullets[-1] += " " + txt
+        else:
+            para.append(txt)
+
+    for line in lines:
+        stripped = line.strip()
+        if mode == "trailer_summary":
+            if line[:1].isspace() and stripped and not SECTION_STOP_RE.match(stripped):
+                explicit_summaries[-1] += " " + stripped
+                continue
+            mode = "scan"
+        elif mode == "trailer_note":
+            if line[:1].isspace() and stripped and not SECTION_STOP_RE.match(stripped):
+                explicit_bullets[-1] += " " + stripped
+                continue
+            mode = "scan"
+        elif mode == "section":
+            if not stripped:
+                flush_para()
+                if saw_bullets:
+                    saw_blank_after_bullets = True
+                continue
+            if SECTION_STOP_RE.match(stripped) or re.match(r"^#{1,6}\s+\S", stripped):
+                flush_para()
+                mode = "scan"
+            else:
+                m_bul = BULLET_RE.match(line)
+                if m_bul:
+                    flush_para()
+                    saw_bullets = True
+                    saw_blank_after_bullets = False
+                    explicit_bullets.append(m_bul.group(1).strip())
+                    continue
+                if saw_bullets:
+                    if not saw_blank_after_bullets and line[:1].isspace() and explicit_bullets:
+                        explicit_bullets[-1] += " " + stripped
+                        continue
+                    if not saw_blank_after_bullets and explicit_bullets and not TRAILER_SUMMARY_RE.match(stripped):
+                        explicit_bullets[-1] += " " + stripped
+                        continue
+                    flush_para()
+                    mode = "scan"
+                else:
+                    para.append(stripped)
+                    continue
+
+        m_sum = TRAILER_SUMMARY_RE.match(stripped)
+        if m_sum:
+            val = m_sum.group(1).strip()
+            if val.lower() in ("none", "skip"):
+                return None
+            if val:
+                explicit_summaries.append(val)
+                mode = "trailer_summary"
+            continue
+
+        m_note = TRAILER_NOTE_RE.match(stripped)
+        if m_note:
+            val = m_note.group(1).strip()
+            if val.lower() in ("none", "skip"):
+                return None
+            if val:
+                explicit_bullets.append(val)
+                mode = "trailer_note"
+            continue
+
+        m_sec = SECTION_START_RE.match(stripped)
+        if m_sec:
+            inline = m_sec.group(1).strip()
+            if inline.lower() in ("none", "skip"):
+                return None
+            mode = "section"
+            saw_bullets = False
+            saw_blank_after_bullets = False
+            if inline:
+                push_section_line(inline)
+            continue
+
+    flush_para()
+
+    summaries = [_format_sentence(s, expand=False) for s in explicit_summaries if s.strip()]
+    features = []
+    fixes = []
+
+    if explicit_bullets:
+        for b in explicit_bullets:
+            kind = _classify_note(b, subject)
+            formatted = _format_sentence(b, expand=False)
+            if not formatted:
+                continue
+            (fixes if kind == "fix" else features).append(formatted)
+        return {"summaries": summaries, "features": features, "fixes": fixes}
+
+    # Explicit summary without bullets, or no explicit metadata: include subject bullet
+    bullet = _format_sentence(subject, expand=True)
+    if bullet:
+        kind = _classify_note(bullet, subject)
+        (fixes if kind == "fix" else features).append(bullet)
+    return {"summaries": summaries, "features": features, "fixes": fixes}
+
+
+def _dedupe(items):
+    seen = set()
+    out = []
+    for item in items:
+        key = re.sub(r"\s+", " ", item.strip()).lower()
+        if key and key not in seen:
+            seen.add(key)
+            out.append(item.strip())
+    return out
+
+
+def _lowercase_lead(text):
+    """Lowercase the first word only when it is not an acronym/identifier like FM-1, MIDI, P_DL_SW."""
+    m = re.match(r"^([A-Za-z0-9_'-]+)(.*)$", text)
+    if not m:
+        return text
+    word, rest = m.groups()
+    if len(word) > 1 and (any(c.isupper() or c.isdigit() or c in "_-" for c in word[1:])):
+        return text
+    return word.lower() + rest
+
+
+def _to_gerund_clause(bullet):
+    s = bullet.rstrip(".!?").strip()
+    m = re.match(r"^([A-Za-z]+)\s+(.*)$", s)
+    if m:
+        first, rest = m.groups()
+        gerund = GERUND_MAP.get(first.lower())
+        if gerund:
+            rest = _lowercase_lead(rest)
+            # Also convert a coordinated second imperative verb after "and " (e.g. "move X and implement Y")
+            rest = re.sub(
+                r"\band\s+([A-Za-z]+)\b",
+                lambda mm: "and " + GERUND_MAP.get(mm.group(1).lower(), mm.group(1)),
+                rest,
+                count=1,
+            )
+            return f"{gerund} {rest}"
+    return _lowercase_lead(s)
+
+
+def _strip_fix_verb(bullet):
+    s = bullet.rstrip(".!?").strip()
+    m = re.match(r"^(?:fix(?:ed|es)?|resolv(?:e|ed|es)|correct(?:ed|s)?|repair(?:ed|s)?)\s+(.*)$", s, re.I)
+    if m:
+        return _lowercase_lead(m.group(1).strip())
+    return _to_gerund_clause(s)
+
+
+def _join_clauses(clauses):
+    if not clauses:
+        return ""
+    if len(clauses) == 1:
+        return clauses[0]
+    if len(clauses) == 2:
+        if any("," in c or " and " in c for c in clauses):
+            return f"{clauses[0]}, as well as {clauses[1]}"
+        return f"{clauses[0]} and {clauses[1]}"
+    if any("," in c for c in clauses):
+        return "; ".join(clauses[:-1]) + "; and " + clauses[-1]
+    return ", ".join(clauses[:-1]) + ", and " + clauses[-1]
+
+
+def _synthesize_summary(ver, summaries, features, fixes):
+    if summaries:
+        out_sents = []
+        for idx, sent in enumerate(summaries):
+            m = re.match(r"^([A-Za-z]+)\b(.*)$", sent)
+            is_verb = bool(m and m.group(1).lower() in THIRD_PERSON_VERBS
+                           and not sent.lower().startswith(("this release", "bark ep")))
+            if is_verb and idx == 0:
+                sent = f"Bark EP v{ver} {m.group(1).lower()}{m.group(2)}"
+            elif is_verb and idx == 1:
+                sent = f"It also {m.group(1).lower()}{m.group(2)}"
+            elif is_verb:
+                sent = f"Additionally, it {m.group(1).lower()}{m.group(2)}"
+            out_sents.append(sent)
+        return " ".join(out_sents)
+
+    feat_highlights = [f for f in features if "release packages" not in f.lower()]
+    if not feat_highlights:
+        feat_highlights = list(features)
+    feat_clauses = [_to_gerund_clause(f) for f in feat_highlights[:3]]
+    if len(feat_highlights) > 3:
+        feat_clauses.append(f"{len(feat_highlights) - 3} more improvements")
+    fix_clauses = [_strip_fix_verb(f) for f in fixes[:2]]
+    if len(fixes) > 2:
+        fix_clauses.append(f"{len(fixes) - 2} other fixes")
+
+    parts = []
+    if feat_clauses:
+        parts.append(f"Bark EP v{ver} includes {_join_clauses(feat_clauses)}.")
+        if fix_clauses:
+            parts.append(f"This release also resolves issues with {_join_clauses(fix_clauses)}.")
+        return " ".join(parts)
+    if fix_clauses:
+        return f"Bark EP v{ver} resolves issues with {_join_clauses(fix_clauses)}."
+    return f"Bark EP v{ver} is a maintenance release with build and packaging updates."
+
+
+def build_release_notes(ver, prev_tag=None, commits=None):
+    """Build user-focused English markdown release notes for version `ver`."""
+    tag = f"v{ver}"
+    if commits is None:
+        if prev_tag is None:
+            prev_tag = find_prev_tag(tag)
+        commits = collect_commits(prev_tag)
+
+    summaries = []
+    features = []
+    fixes = []
+    for item in commits:
+        if len(item) == 2:
+            subj, body = item
+        else:
+            _, subj, body = item[0], item[1], item[2]
+        parsed = parse_commit_for_release(subj, body)
+        if not parsed:
+            continue
+        summaries.extend(parsed["summaries"])
+        features.extend(parsed["features"])
+        fixes.extend(parsed["fixes"])
+
+    summaries = _dedupe(summaries)
+    features = _dedupe(features)
+    fixes = _dedupe(fixes)
+
+    lines = [_synthesize_summary(ver, summaries, features, fixes)]
+    if features:
+        lines += ["", "### What's New & Improved", *[f"- {item}" for item in features]]
+    if fixes:
+        lines += ["", "### Bug Fixes", *[f"- {item}" for item in fixes]]
+
+    lines += [
+        "",
+        "### Packages & Installation",
+        f"- **FM-1 standalone**: `bark-ep-{ver}-c1.fwsc` (dual-core, 14 voices, full FX)",
+        f"- **fm1-dock module**: `bark-ep-{ver}.dock` (loadable Rhodes + Wurlitzer synth module)",
+        f"- **SMK-37 Pro / Elite / MKE-P37**: `bark-ep-{ver}-smk37.fwsc`, "
+        f"`bark-ep-{ver}-smk37-elite.fwsc`, `bark-ep-{ver}-smk37-mke.fwsc`",
+        f"- **Akai MPC**: `bark-ep-{ver}-mpc.zip` (`arm32` + `arm64` VST plugin)",
+        "- **Checksums**: `SHA256SUMS.txt` (SHA-256 verification for all artifacts)",
+    ]
+    if prev_tag:
+        lines += ["", f"Full commit log: `{prev_tag}...{tag}`"]
+    return "\n".join(lines) + "\n"
+
+
 def main():
     ap = argparse.ArgumentParser(description="Validate fmhub.json and publish Frodhes-Bark to GitHub / Firmware Hub")
     ap.add_argument("--version", help="override version (default: read from VERSION)")
     ap.add_argument("--check-only", action="store_true", help="only validate fmhub.json and repo readiness")
+    ap.add_argument("--print-notes", action="store_true", help="print generated release notes and exit")
+    ap.add_argument("--since", help="override previous release tag when generating release notes")
     ap.add_argument("--dry-run", action="store_true", help="validate and print commands without building/pushing")
     ap.add_argument("--no-build", action="store_true", help="skip 'make dist' and publish existing build/ artifacts")
     ap.add_argument("--skip-git-check", action="store_true", help="allow dirty working tree")
@@ -230,7 +693,8 @@ def main():
             print(f"  FAIL: {e}", file=sys.stderr)
         sys.exit(1)
     data = json.loads(FMHUB.read_text(encoding="utf-8"))
-    print(f"fmhub.json OK  (what: {len(data['what'])}/300 chars, image: {data['image']}, color: {data.get('color')})")
+    if not args.print_notes:
+        print(f"fmhub.json OK  (what: {len(data['what'])}/300 chars, image: {data['image']}, color: {data.get('color')})")
     if args.check_only:
         print("Check passed! After pushing, verify live at: https://thefirmwarehub.com/kb/#fmhub")
         return 0
@@ -239,6 +703,10 @@ def main():
     if not ver:
         die("no VERSION file found and --version not given")
     tag = f"v{ver}"
+
+    if args.print_notes:
+        print(build_release_notes(ver, prev_tag=args.since), end="")
+        return 0
 
     if not args.skip_git_check:
         st = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip()
@@ -260,7 +728,16 @@ def main():
         if not args.no_build:
             print("[dry-run] make dist")
         print("[dry-run] git push origin main")
-        print(f"[dry-run] gh release create {tag} " + " ".join(assets) + f' --title "Bark EP {tag}" --generate-notes')
+        if args.notes_file:
+            note_arg = f"--notes-file {args.notes_file}"
+        elif args.notes:
+            note_arg = "--notes <inline>"
+        else:
+            note_arg = "--notes <generated>"
+        print(f"[dry-run] gh release create {tag} " + " ".join(assets) + f' --title "Bark EP {tag}" {note_arg}')
+        if not args.notes_file and not args.notes:
+            print("\n--- Generated Release Notes Preview ---")
+            print(build_release_notes(ver, prev_tag=args.since), end="")
         return 0
 
     if not args.no_build:
@@ -280,7 +757,7 @@ def main():
     elif args.notes:
         cmd += ["--notes", args.notes]
     else:
-        cmd += ["--generate-notes"]
+        cmd += ["--notes", build_release_notes(ver, prev_tag=args.since)]
     subprocess.run(cmd, cwd=ROOT, check=True)
 
     print(f"\nPublished {tag} to GitHub!")
