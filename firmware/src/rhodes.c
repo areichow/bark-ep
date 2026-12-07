@@ -2191,7 +2191,7 @@ FR_RAM2 static __attribute__((noinline)) void rh_voice_sub(rh_voice_t *v, int32_
         for (m = 0; m < RH_NM; m++) {
             rh_ms_t *s = &v->m[m];
             if (!s->live) continue;
-            rh_damp_tgt(s, v->w_tgt, f);
+            FR_FAR2(rh_damp_tgt)(s, v->w_tgt, f);
         }
     }
     int32_t tw_fire = 0;
@@ -2202,7 +2202,7 @@ FR_RAM2 static __attribute__((noinline)) void rh_voice_sub(rh_voice_t *v, int32_
             {
                 rh_ms_t *s = &v->m[tw_o1];
                 s->live = 1;
-                rh_damp_tgt(s, v->w_tgt, 32768);
+                FR_FAR2(rh_damp_tgt)(s, v->w_tgt, 32768);
             }
             tw_fire = v->tw;
             v->tw = 0;
