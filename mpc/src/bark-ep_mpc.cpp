@@ -167,11 +167,12 @@ public:
         /* the host's writes since the last block, at its start (the framework keeps the latest value) */
         for (int i = 0; i < kN; i++) {
             int v = hostValue(i);
-            if (forcing) { hostv_[i] = v; continue; }  /* (a state or a program: the app has the values) */
+            if (forcing) { hostv_[i] = v; pendFrames_[i] = 0; continue; }  /* (a state or a program: the app has the values) */
             if (v == hostv_[i]) { if (i == 0) p0cand_ = -1; continue; }
             if (i == 0 && p0cand_ != v) { p0cand_ = v; continue; }   /* (TYPE: two blocks, past the host's nudge) */
             if (i == 0) p0cand_ = -1;
             hostv_[i] = v;
+            pendFrames_[i] = frp_inst_latency(in_) + 256u;
             frp_inst_param(in_, 0, FRP_PARAMS[i].id, (double)v);
         }
         for (int k = 0; k < ctx.numMidiEvents; k++) {
@@ -187,6 +188,8 @@ public:
         fesetenv(FE_DFL_ENV);
         frp_inst_render(in_, l, r, n, tempo10);
         fesetenv(&fe);
+        for (int i = 0; i < kN; i++)
+            pendFrames_[i] = pendFrames_[i] > n ? pendFrames_[i] - n : 0;
         if (waitBlocks_.load() > 0) {
             /* a state loaded, the app takes it on a block: until then its values are the sound before (not echoed:
              * the host keeps the values the state brought, as saved) */
@@ -241,17 +244,22 @@ private:
         uint32_t id = FRP_PARAMS[i].id;
         return i < (int)FRP_NPARAM_APP ? s.pv[i] : id == FRP_ID_TUNE ? s.tune : id == FRP_ID_PRESET ? s.last_fact :
                id == FRP_ID_SUSTAIN ? s.sustain : id == FRP_ID_VRESP ? s.vresp :
-               id == FRP_ID_VCURVE ? s.vcurve : s.bypass;
+               id == FRP_ID_VCURVE ? s.vcurve : id == FRP_ID_VCPT ? s.vc_pt :
+               id == FRP_ID_VCIN ? s.vc_in : id == FRP_ID_VCOUT ? s.vc_out :
+               id == FRP_ID_BKVEL ? s.bk_vel : s.bypass;
     }
     /* the app's own changes into the host's values (bark-ep_clap.c p_out: a value that moved and is not what the host
-     * last wrote); while forcing (after a state or a program), every value the app holds */
+     * last wrote); while forcing (after a state or a program), every value the app holds; once a host write is through
+     * (pendFrames_ == 0), any clamped value (like VCIN) also reconciles back */
     void echo(bool forcing)
     {
         frp_snap_t sn;
         if (frp_inst_snap(in_, &sn)) return;
         for (int i = 0; i < kN; i++) {
             int a = snapValue(sn, i);
-            if (!forcing && (!haveLast_ || a == snapValue(last_, i) || a == hostv_[i])) continue;
+            bool snapMoved = haveLast_ && a != snapValue(last_, i);
+            bool reconciled = !forcing && pendFrames_[i] == 0 && haveLast_ && a != hostv_[i];
+            if (!forcing && !((snapMoved || reconciled) && a != hostv_[i])) continue;
             if (forcing && a == hostv_[i]) continue;
             hostv_[i] = a;
             values_[(size_t)i]->store(FRP_PARAMS[i].hi ? (float)a / (float)FRP_PARAMS[i].hi : 0.0f,
@@ -269,6 +277,7 @@ private:
 
     frp_inst_t *in_ = nullptr;
     int hostv_[FRP_NPARAM] = {};                     /* the host's values as the app last took or set them (0..hi) */
+    uint32_t pendFrames_[FRP_NPARAM] = {};           /* frames until a host write has cleared the slot */
     frp_snap_t last_{};
     bool haveLast_ = false;
     int p0cand_ = -1;

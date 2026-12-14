@@ -538,10 +538,15 @@ static void p_out(frp_plugin_t *p, const clap_output_events_t *out)
         double v, was;
         v = i < FRP_NPARAM_APP ? sn.pv[i] : FRP_PARAMS[i].id == FRP_ID_TUNE ? sn.tune : FRP_PARAMS[i].id == FRP_ID_PRESET ?
             sn.last_fact : FRP_PARAMS[i].id == FRP_ID_SUSTAIN ? sn.sustain : FRP_PARAMS[i].id == FRP_ID_VRESP ? sn.vresp :
-            FRP_PARAMS[i].id == FRP_ID_VCURVE ? sn.vcurve : sn.bypass;
+            FRP_PARAMS[i].id == FRP_ID_VCURVE ? sn.vcurve : FRP_PARAMS[i].id == FRP_ID_VCPT ? sn.vc_pt :
+            FRP_PARAMS[i].id == FRP_ID_VCIN ? sn.vc_in : FRP_PARAMS[i].id == FRP_ID_VCOUT ? sn.vc_out :
+            FRP_PARAMS[i].id == FRP_ID_BKVEL ? sn.bk_vel : sn.bypass;
         was = i < FRP_NPARAM_APP ? p->last.pv[i] : FRP_PARAMS[i].id == FRP_ID_TUNE ? p->last.tune :
               FRP_PARAMS[i].id == FRP_ID_PRESET ? p->last.last_fact : FRP_PARAMS[i].id == FRP_ID_SUSTAIN ? p->last.sustain :
-              FRP_PARAMS[i].id == FRP_ID_VRESP ? p->last.vresp : FRP_PARAMS[i].id == FRP_ID_VCURVE ? p->last.vcurve : p->last.bypass;
+              FRP_PARAMS[i].id == FRP_ID_VRESP ? p->last.vresp : FRP_PARAMS[i].id == FRP_ID_VCURVE ? p->last.vcurve :
+              FRP_PARAMS[i].id == FRP_ID_VCPT ? p->last.vc_pt : FRP_PARAMS[i].id == FRP_ID_VCIN ? p->last.vc_in :
+              FRP_PARAMS[i].id == FRP_ID_VCOUT ? p->last.vc_out : FRP_PARAMS[i].id == FRP_ID_BKVEL ? p->last.bk_vel :
+              p->last.bypass;
         if (!p->have_last || v == was || v == p->host_view[i]) continue;
         if (out_push(out, OQ_VALUE, FRP_PARAMS[i].id, v)) p->host_view[i] = v;
     }

@@ -44,7 +44,7 @@
 #define SB_MAP_DEFAULT_HEX "00007f00007f"   /* the Move state's "map" (move_bridge.h MB_MAP_DEFAULT: every mapping off) */
 #define SB_PX_BASE (PR_NF + PR_NU)       /* the app's index of F20 (move_bridge.h MB_PX_BASE) */
 #define SB_NFACT (PR_NF + MB_PX_N)       /* the factory presets: 57 */
-#define SB_NOWN 7u                       /* the plugin's own parameters (params_map.h, ids 0x10000 + k) */
+#define SB_NOWN 11u                      /* the plugin's own parameters (params_map.h, ids 0x10000 + k) */
 #define SB_LEARN_OWN 200u                /* a learned own parameter's code: 200 + k (the app's ids are < P_COUNT) */
 _Static_assert(SB_NFACT == FRP_NFACTORY, "bridge.h FRP_NFACTORY: F01..F31, F99 + F33..F70");
 _Static_assert(MB_PX_FIRST == PR_NF + 1u && SB_PX_BASE == 48u, "move_presets.h follows presets.c (F33 = index 48)");
@@ -72,7 +72,7 @@ static struct {
     uint8_t st_base[P_SLOTS];
     uint16_t st_hand;
     sb_cfg_t st_cfg;
-    uint8_t st_sus, st_byp;
+    uint8_t st_sus, st_byp, st_vcpt, st_vccust;
     uint8_t st_learn[128];
     int16_t st_pidx, st_upidx;           /* -2: the state had none (derived from set.preset) */
     char st_pname[FRP_PNAME], st_upname[FRP_PNAME];
@@ -97,6 +97,7 @@ static struct {
     char pname[FRP_PNAME], upname[FRP_PNAME];
     int16_t last_fact;                   /* the last factory preset (the PRESET parameter's value) */
     uint8_t seen_preset;                 /* set.preset as last seen (the app's own loads: a program change) */
+    uint8_t vc_cust;                     /* 1 when CUST (5) was selected explicitly on the host */
 } sb = { .first_now = 1, .st_pidx = -2, .st_upidx = -2, .cfg = SB_CFG_DEFAULT, .learning = -1, .pidx = 0,
          .upidx = -1 };
 
@@ -165,7 +166,19 @@ static void sb_publish(void)
     }
     sb.pub.tune = (uint8_t)(set.tune + 50);
     sb.pub.vresp = set.vel_resp;
-    { uint32_t vc = vcurve_preset_idx(); sb.pub.vcurve = (uint8_t)(vc < VC_NPRESET ? vc : 0u); }
+    {
+        uint32_t vc = vcurve_preset_idx();
+        if (vc != VC_NPRESET && sb.vc_cust) vc = VC_NPRESET;
+        sb.pub.vcurve = (uint8_t)vc;
+    }
+    {
+        uint8_t pt = vc_sel < VC_NPTS ? vc_sel : 0u;
+        int32_t bk = (int32_t)set.bk_vel_off + 64;
+        sb.pub.vc_pt = pt;
+        sb.pub.vc_in = set.vc_x[pt];
+        sb.pub.vc_out = set.vc_y[pt];
+        sb.pub.bk_vel = (uint8_t)(bk < 0 ? 0 : bk > 128 ? 128 : bk);
+    }
     sb.pub.sustain = (uint8_t)(sus_held || sus_latched || sus_midi >= 64u);
     sb.pub.bypass = fx_bypass;
     sb.pub.edited = (uint8_t)ed;
@@ -238,7 +251,7 @@ static int sb_hex_get(const char *s, void *p, uint32_t n)
     }
     return 0;
 }
-#define SB_STATE_N (40 + 2 * 256 + 12 + 2 * P_SLOTS + 12 + 12 + 24 + 24 + 16 + 120 + 12 + 2 * 128 + 4 * FRP_PNAME)
+#define SB_STATE_N (40 + 2 * 256 + 12 + 2 * P_SLOTS + 12 + 12 + 24 + 24 + 16 + 120 + 12 + 24 + 2 * 128 + 4 * FRP_PNAME)
 _Static_assert(SB_STATE_N < FRP_STATE_MAX, "the state fits bridge.h FRP_STATE_MAX");
 static int sb_state_get(char *buf, int n)
 {
@@ -260,9 +273,11 @@ static int sb_state_get(char *buf, int n)
     o += sprintf(o, "\",\"base\":\"");
     o += sb_hex_put(o, base, P_SLOTS);
     o += sprintf(o, "\",\"map\":\"%s\",\"hand\":\"%u\",\"engine\":\"%u\",\"pv\":\"3\",\"pgm\":\"%u\",\"tsrc\":\"%u\","
-                 "\"ibpm\":\"%u\",\"sall\":\"%u\",\"sdiv\":\"%u\",\"sus\":\"%u\",\"byp\":\"%u\",\"learn\":\"", SB_MAP_DEFAULT_HEX,
+                 "\"ibpm\":\"%u\",\"sall\":\"%u\",\"sdiv\":\"%u\",\"sus\":\"%u\",\"byp\":\"%u\","
+                 "\"vcpt\":\"%u\",\"vcc\":\"%u\",\"learn\":\"", SB_MAP_DEFAULT_HEX,
                  (unsigned)hand, 1u, snap.pgm, snap.tempo_src, snap.bpm10, snap.sync_all,
-                 snap.sync_div, snap.sustain, snap.bypass);
+                 snap.sync_div, snap.sustain, snap.bypass, (unsigned)snap.vc_pt,
+                 (unsigned)(snap.vcurve == VC_NPRESET ? 1u : 0u));
     o += sb_hex_put(o, snap.learn, sizeof snap.learn);
     o += sprintf(o, "\",\"pidx\":\"%d\",\"pname\":\"%s\",\"upidx\":\"%d\",\"upname\":\"%s\"}", snap.pidx, snap.pname,
                  upidx, upn);
@@ -332,6 +347,8 @@ static int sb_state_set(const char *j)   /* into the mailbox; sb_state_apply app
     sb.st_cfg.sync_div = (uint8_t)sb_json_int(j, "sdiv", 1, 13, 9);
     sb.st_sus = (uint8_t)sb_json_int(j, "sus", 0, 1, 0);
     sb.st_byp = (uint8_t)sb_json_int(j, "byp", 0, 1, 0);
+    sb.st_vcpt = (uint8_t)sb_json_int(j, "vcpt", 0, (int)VC_NPTS - 1, 0);
+    sb.st_vccust = (uint8_t)sb_json_int(j, "vcc", 0, 1, 0);
     if (!lr || ll != 256u || sb_hex_get(lr, sb.st_learn, 128u)) memset(sb.st_learn, 0, sizeof sb.st_learn);
     for (uint32_t i = 0; i < 128u; i++) {                /* (a code this build does not have: dropped) */
         uint32_t c = sb.st_learn[i];
@@ -380,6 +397,8 @@ static void sb_state_apply(void)         /* the boot's sanitize and apply steps 
     if ((uint8_t)(sus_held || sus_latched || sus_midi >= 64u) != sb.st_sus)   /* (SUSTAIN, a parameter: as saved) */
         midi_cc(64u, sb.st_sus ? 127u : 0u);
     if (fx_bypass != sb.st_byp) midi_cc(111u, sb.st_byp ? 127u : 0u);   /* (EFFECTS BYPASS, a parameter: as saved) */
+    vc_sel = sb.st_vcpt < VC_NPTS ? sb.st_vcpt : 0u;
+    sb.vc_cust = sb.st_vccust ? 1u : 0u;
     memcpy(sb.learn, sb.st_learn, sizeof sb.learn);
     sb.learning = -1;
     if (sb.st_pidx == -2) sb_name_of_app(set.preset, &sb.pidx, sb.pname);   /* (a state without the keys: the record's) */
@@ -535,11 +554,42 @@ static void sb_own_abs(uint32_t k, int32_t x)
     else if (k == FRP_ID_FX_BYPASS - FRP_ID_OWN0) midi_cc(111u, x ? 127u : 0u);  /* the FX button: as its CC 111 */
     else if (k == FRP_ID_VRESP - FRP_ID_OWN0) vresp_set(x < 0 ? 0u : (uint32_t)x);   /* RESPONSE (ui.c S_VRESP; the
                                                                                    * next strike) */
-    else if (k == FRP_ID_VCURVE - FRP_ID_OWN0) { vcurve_load_preset(x < 0 ? 0u : (uint32_t)x); set_dirty = 1; }
+    else if (k == FRP_ID_VCURVE - FRP_ID_OWN0) {
+        if (x >= 0 && x < (int32_t)VC_NPRESET) {
+            sb.vc_cust = 0u;
+            vcurve_load_preset((uint32_t)x);
+        } else if (x == (int32_t)VC_NPRESET) {
+            sb.vc_cust = 1u;
+        }
+        set_dirty = 1;
+    } else if (k == FRP_ID_VCPT - FRP_ID_OWN0) {
+        vc_sel = (uint8_t)(x < 0 ? 0 : x >= (int32_t)VC_NPTS ? (int32_t)VC_NPTS - 1 : x);
+    } else if (k == FRP_ID_VCIN - FRP_ID_OWN0) {
+        uint8_t pt = vc_sel < VC_NPTS ? vc_sel : 0u;
+        int32_t lo = pt > 0u ? (int32_t)set.vc_x[pt - 1u] : 0;
+        int32_t hi = pt + 1u < VC_NPTS ? (int32_t)set.vc_x[pt + 1u] : 127;
+        if (x < lo) x = lo;
+        if (x > hi) x = hi;
+        set.vc_x[pt] = (uint8_t)x;
+        sb.vc_cust = 0u;
+        set_dirty = 1;
+    } else if (k == FRP_ID_VCOUT - FRP_ID_OWN0) {
+        uint8_t pt = vc_sel < VC_NPTS ? vc_sel : 0u;
+        if (x < 0) x = 0;
+        if (x > 127) x = 127;
+        set.vc_y[pt] = (uint8_t)x;
+        sb.vc_cust = 0u;
+        set_dirty = 1;
+    } else if (k == FRP_ID_BKVEL - FRP_ID_OWN0) {
+        if (x < 0) x = 0;
+        if (x > 128) x = 128;
+        set.bk_vel_off = (int8_t)(x - 64);
+        set_dirty = 1;
+    }
 }
 static int32_t sb_code_hi(uint32_t c)    /* a learn code's range */
 {
-    static const uint8_t OWN_HI[SB_NOWN] = { 0, 100, SB_NFACT - 1u, 1, 1, VRESP_N - 1u, VC_NPRESET - 1u };
+    static const uint8_t OWN_HI[SB_NOWN] = { 0, 100, SB_NFACT - 1u, 1, 1, VRESP_N - 1u, VC_NPRESET, VC_NPTS - 1u, 127u, 127u, 128u };
     return c < P_COUNT ? PARAMS[c].hi : c >= SB_LEARN_OWN && c < SB_LEARN_OWN + SB_NOWN ? OWN_HI[c - SB_LEARN_OWN] : 0;
 }
 static void sb_code_abs(uint32_t c, int32_t x)

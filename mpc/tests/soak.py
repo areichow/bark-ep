@@ -133,7 +133,9 @@ def segment(i, seed, h16, empty, arm=()):
     d.mkdir(parents=True, exist_ok=True)
     s_all, s_desk, s_midi = d / "all.txt", d / "desktop.txt", d / "midi.txt"
     s_all.write_text(text(ev))
-    s_desk.write_text(text(ev, lambda ln: not ln.startswith((f"param {ID_TYPE:#x} ", f"param {ID_PRESET:#x} "))))
+    s_desk.write_text(text(ev, lambda ln: not ln.startswith(
+        (f"param {ID_TYPE:#x} ", f"param {ID_PRESET:#x} ", "param 0x10006 ", "param 0x10007 ", "param 0x10008 ",
+         "param 0x10009 "))))
     s_midi.write_text(text(ev, lambda ln: not ln.startswith("param")))
     env = bitexact.env_for(None)
     env["FRODHES_PRESET_DIR"] = str(empty)

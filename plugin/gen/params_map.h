@@ -14,16 +14,20 @@ typedef struct {
 } frp_param_t;
 
 #define FRP_NPARAM_APP 67u   /* params.c P_COUNT */
-#define FRP_NPARAM 73u
+#define FRP_NPARAM 77u
 #define FRP_ID_TUNE 0x10001u
 #define FRP_ID_PRESET 0x10002u
 #define FRP_ID_SUSTAIN 0x10003u
 #define FRP_ID_FX_BYPASS 0x10004u
 #define FRP_ID_VRESP 0x10005u
 #define FRP_ID_VCURVE 0x10006u
-#define FRP_NOWN 6u
+#define FRP_ID_VCPT 0x10007u
+#define FRP_ID_VCIN 0x10008u
+#define FRP_ID_VCOUT 0x10009u
+#define FRP_ID_BKVEL 0x1000au
+#define FRP_NOWN 10u
 #define FRP_ID_OWN0 0x10000u   /* the own ids' base (0x10000 + k; 0x10000 itself was ENGINE: reserved) */
-#define FRP_OWN_SPAN 7u   /* the own ids span 0x10000 .. 0x10000 + FRP_OWN_SPAN - 1 */
+#define FRP_OWN_SPAN 11u   /* the own ids span 0x10000 .. 0x10000 + FRP_OWN_SPAN - 1 */
 
 static const frp_param_t FRP_PARAMS[FRP_NPARAM] = {
     {0u, "Type", "Voice", 7u, 0u, 80u, 1u, 0u},   /* P_TYPE (TYPE) */
@@ -39,7 +43,7 @@ static const frp_param_t FRP_PARAMS[FRP_NPARAM] = {
     {10u, "Chorus speed", "Chorus", 127u, 50u, 87u, 0u, 669u},   /* P_CP_SPEED (SPD) */
     {11u, "Chorus sync", "Chorus", 14u, 0u, 23u, 1u, 797u},   /* P_CP_SYNC (SYNC) */
     {12u, "Chorus feedback", "Chorus", 127u, 40u, 24u, 0u, 812u},   /* P_CP_FDBK (FDBK) */
-    {13u, "Delay type", "Delay", 3u, 0u, 88u, 1u, 940u},   /* P_DL_SW (DLY) */
+    {13u, "Delay type", "Delay", 3u, 0u, 115u, 1u, 940u},   /* P_DL_SW (DLY) */
     {14u, "Delay mix", "Delay", 127u, 0u, 89u, 0u, 944u},   /* P_DL_DEPTH (DPTH) */
     {15u, "Delay time", "Delay", 127u, 85u, 90u, 0u, 1072u},   /* P_DL_TIME (TIME) */
     {16u, "Delay sync", "Delay", 13u, 0u, 25u, 1u, 1200u},   /* P_DL_SYNC (SYNC) */
@@ -94,14 +98,18 @@ static const frp_param_t FRP_PARAMS[FRP_NPARAM] = {
     {65u, "EQ mid frequency", "EQ", 127u, 64u, 36u, 0u, 5905u},   /* P_EQ_FREQ (MIDF) */
     {66u, "EQ high", "EQ", 127u, 64u, 37u, 0u, 6033u},   /* P_EQ_HI (HIGH) */
     {0x10001u, "Tune", "Voice", 100u, 50u, 0u, 0u, 6161u},   /* FRP_ID_TUNE */
-    {0x10002u, "Preset", "Preset", 68u, 0u, 0u, 1u, 6262u},   /* FRP_ID_PRESET */
-    {0x10003u, "Sustain", "Performance", 1u, 0u, 0u, 1u, 6331u},   /* FRP_ID_SUSTAIN */
-    {0x10004u, "Effects bypass", "Performance", 1u, 0u, 0u, 1u, 6333u},   /* FRP_ID_FX_BYPASS */
-    {0x10005u, "Velocity response", "Voice", 1u, 0u, 0u, 1u, 6335u},   /* FRP_ID_VRESP */
-    {0x10006u, "Velocity curve", "Voice", 4u, 0u, 0u, 1u, 6337u},   /* FRP_ID_VCURVE */
+    {0x10002u, "Preset", "Preset", 69u, 0u, 0u, 1u, 6262u},   /* FRP_ID_PRESET */
+    {0x10003u, "Sustain", "Performance", 1u, 0u, 0u, 1u, 6332u},   /* FRP_ID_SUSTAIN */
+    {0x10004u, "Effects bypass", "Performance", 1u, 0u, 0u, 1u, 6334u},   /* FRP_ID_FX_BYPASS */
+    {0x10005u, "Velocity response", "Voice", 1u, 0u, 0u, 1u, 6336u},   /* FRP_ID_VRESP */
+    {0x10006u, "Velocity curve", "Voice", 5u, 0u, 0u, 1u, 6338u},   /* FRP_ID_VCURVE */
+    {0x10007u, "Velocity point", "Voice", 5u, 0u, 0u, 1u, 6344u},   /* FRP_ID_VCPT */
+    {0x10008u, "Velocity in", "Voice", 127u, 0u, 0u, 0u, 6350u},   /* FRP_ID_VCIN */
+    {0x10009u, "Velocity out", "Voice", 127u, 0u, 0u, 0u, 6478u},   /* FRP_ID_VCOUT */
+    {0x1000au, "Black-key velocity", "Voice", 128u, 64u, 0u, 0u, 6606u},   /* FRP_ID_BKVEL */
 };
 
-static const char *const FRP_TEXT[6342] = {
+static const char *const FRP_TEXT[6735] = {
     "STAGE 77", "SUITCASE", "EARLY FELT", "BELL DYNO", "VIBES", "MARIMBA", "WURLI 140B", "WURLI 200A",
     "0.0", "0.1", "0.2", "0.2", "0.3", "0.4", "0.5", "0.6",
     "0.6", "0.7", "0.8", "0.9", "0.9", "1.0", "1.1", "1.2",
@@ -528,15 +536,15 @@ static const char *const FRP_TEXT[6342] = {
     "8.1", "8.2", "8.3", "8.3", "8.4", "8.5", "8.6", "8.7",
     "8.7", "8.8", "8.9", "9.0", "9.1", "9.1", "9.2", "9.3",
     "9.4", "9.4", "9.5", "9.6", "9.7", "9.8", "9.8", "9.9",
-    "10.0", "-12 dB", "-12 dB", "-12 dB", "-11 dB", "-11 dB", "-11 dB", "-11 dB",
-    "-11 dB", "-11 dB", "-10 dB", "-10 dB", "-9.9 dB", "-9.8 dB", "-9.6 dB", "-9.4 dB",
-    "-9.2 dB", "-9.0 dB", "-8.8 dB", "-8.6 dB", "-8.4 dB", "-8.3 dB", "-8.1 dB", "-7.9 dB",
-    "-7.7 dB", "-7.5 dB", "-7.3 dB", "-7.1 dB", "-6.9 dB", "-6.8 dB", "-6.6 dB", "-6.4 dB",
-    "-6.2 dB", "-6.0 dB", "-5.8 dB", "-5.6 dB", "-5.4 dB", "-5.3 dB", "-5.1 dB", "-4.9 dB",
-    "-4.7 dB", "-4.5 dB", "-4.3 dB", "-4.1 dB", "-3.9 dB", "-3.8 dB", "-3.6 dB", "-3.4 dB",
-    "-3.2 dB", "-3.0 dB", "-2.8 dB", "-2.6 dB", "-2.4 dB", "-2.3 dB", "-2.1 dB", "-1.9 dB",
-    "-1.7 dB", "-1.5 dB", "-1.3 dB", "-1.1 dB", "-0.9 dB", "-0.8 dB", "-0.6 dB", "-0.4 dB",
-    "-0.2 dB", "+0.0 dB", "+0.2 dB", "+0.4 dB", "+0.6 dB", "+0.8 dB", "+0.9 dB", "+1.1 dB",
+    "10.0", "MUTE dB", "-35 dB", "-35 dB", "-34 dB", "-34 dB", "-33 dB", "-33 dB",
+    "-32 dB", "-32 dB", "-31 dB", "-30 dB", "-30 dB", "-29 dB", "-29 dB", "-28 dB",
+    "-28 dB", "-27 dB", "-26 dB", "-26 dB", "-25 dB", "-25 dB", "-24 dB", "-24 dB",
+    "-23 dB", "-23 dB", "-22 dB", "-21 dB", "-21 dB", "-20 dB", "-20 dB", "-19 dB",
+    "-19 dB", "-18 dB", "-17 dB", "-17 dB", "-16 dB", "-16 dB", "-15 dB", "-15 dB",
+    "-14 dB", "-14 dB", "-13 dB", "-12 dB", "-12 dB", "-11 dB", "-11 dB", "-10 dB",
+    "-9.6 dB", "-9.0 dB", "-8.4 dB", "-7.9 dB", "-7.3 dB", "-6.8 dB", "-6.2 dB", "-5.6 dB",
+    "-5.1 dB", "-4.5 dB", "-3.9 dB", "-3.4 dB", "-2.8 dB", "-2.3 dB", "-1.7 dB", "-1.1 dB",
+    "-0.6 dB", "+0.0 dB", "+0.2 dB", "+0.4 dB", "+0.6 dB", "+0.8 dB", "+0.9 dB", "+1.1 dB",
     "+1.3 dB", "+1.5 dB", "+1.7 dB", "+1.9 dB", "+2.1 dB", "+2.3 dB", "+2.4 dB", "+2.6 dB",
     "+2.8 dB", "+3.0 dB", "+3.2 dB", "+3.4 dB", "+3.6 dB", "+3.8 dB", "+3.9 dB", "+4.1 dB",
     "+4.3 dB", "+4.5 dB", "+4.7 dB", "+4.9 dB", "+5.1 dB", "+5.3 dB", "+5.4 dB", "+5.6 dB",
@@ -888,12 +896,61 @@ static const char *const FRP_TEXT[6342] = {
     "F03 EARLY FELT", "F04 BELL DYNO", "F05 WARM 77", "F06 PUNCH 77", "F07 BALLAD", "F08 SUIT TREM", "F09 70S PHASER", "F10 FUNK WAH",
     "F11 RESO SWEEP", "F12 LUSH CHO", "F13 VIBES", "F14 VIBES ECHO", "F15 MARIMBA", "F16 WOOD ECHO", "F17 TAPE ECHO", "F18 DREAM",
     "F19 WARM DRIVE", "F20 WURLI 200A", "F21 WURLI 140B", "F22 WARM 140B", "F23 PUNCH 200A", "F24 WURLI BLD", "F25 WURLI TREM", "F26 200A PHASE",
-    "F27 WURLI WAH", "F28 WURLI SWP", "F29 WURLI CHO", "F30 WURLI TAPE", "F31 WURLI DRV", "F32 STAGE77 ECHO", "F33 STAGE77 TAPE", "F34 SUITCASE DRY",
-    "F35 SUITCASE AMP", "F36 FELT HALL", "F37 FELT ECHO", "F38 BELL SOFT", "F39 BELL ECHO", "F40 WARM77 FAT", "F41 WARM77 ECHO", "F42 VINTAGE 77",
-    "F43 PUNCH TAPE", "F44 BALLAD TIGHT", "F45 BALLAD DARK", "F46 TREM ECHO", "F47 TREM DEEP", "F48 PHASER LVL", "F49 PHASER SLOW", "F50 FUNK WAH LVL",
-    "F51 FUNK PLUCK", "F52 RESO SPACE", "F53 RESO SMOOTH", "F54 LUSH SOFT", "F55 LUSH DARK", "F56 VIBES HALL", "F57 VIBES MOTOR", "F58 VIBES CLEAN",
-    "F59 VIBES DRIFT", "F60 MARIMBA HALL", "F61 MARIMBA ECHO", "F62 WOOD PLAIN", "F63 WOOD LIGHT", "F64 TAPE WIDE", "F65 TAPE DARK", "F66 DREAM CLEAR",
-    "F67 DREAM DEEP", "F68 DRIVE SOFT", "F69 DRIVE BODY", "OFF", "ON", "OFF", "ON", "FULL",
-    "LIGHT", "LIN", "BARK", "HVY", "LGT", "SOFT",
+    "F27 WURLI WAH", "F28 WURLI SWP", "F29 WURLI CHO", "F30 WURLI TAPE", "F31 WURLI DRV", "F99 CONTROLLER", "F33 STAGE77 ECHO", "F34 STAGE77 TAPE",
+    "F35 SUITCASE DRY", "F36 SUITCASE AMP", "F37 FELT HALL", "F38 FELT ECHO", "F39 BELL SOFT", "F40 BELL ECHO", "F41 WARM77 FAT", "F42 WARM77 ECHO",
+    "F43 VINTAGE 77", "F44 PUNCH TAPE", "F45 BALLAD TIGHT", "F46 BALLAD DARK", "F47 TREM ECHO", "F48 TREM DEEP", "F49 PHASER LVL", "F50 PHASER SLOW",
+    "F51 FUNK WAH LVL", "F52 FUNK PLUCK", "F53 RESO SPACE", "F54 RESO SMOOTH", "F55 LUSH SOFT", "F56 LUSH DARK", "F57 VIBES HALL", "F58 VIBES MOTOR",
+    "F59 VIBES CLEAN", "F60 VIBES DRIFT", "F61 MARIMBA HALL", "F62 MARIMBA ECHO", "F63 WOOD PLAIN", "F64 WOOD LIGHT", "F65 TAPE WIDE", "F66 TAPE DARK",
+    "F67 DREAM CLEAR", "F68 DREAM DEEP", "F69 DRIVE SOFT", "F70 DRIVE BODY", "OFF", "ON", "OFF", "ON",
+    "FULL", "LIGHT", "LIN", "BARK", "HVY", "LGT", "SOFT", "CUST",
+    "P1", "P2", "P3", "P4", "P5", "P6", "0", "1",
+    "2", "3", "4", "5", "6", "7", "8", "9",
+    "10", "11", "12", "13", "14", "15", "16", "17",
+    "18", "19", "20", "21", "22", "23", "24", "25",
+    "26", "27", "28", "29", "30", "31", "32", "33",
+    "34", "35", "36", "37", "38", "39", "40", "41",
+    "42", "43", "44", "45", "46", "47", "48", "49",
+    "50", "51", "52", "53", "54", "55", "56", "57",
+    "58", "59", "60", "61", "62", "63", "64", "65",
+    "66", "67", "68", "69", "70", "71", "72", "73",
+    "74", "75", "76", "77", "78", "79", "80", "81",
+    "82", "83", "84", "85", "86", "87", "88", "89",
+    "90", "91", "92", "93", "94", "95", "96", "97",
+    "98", "99", "100", "101", "102", "103", "104", "105",
+    "106", "107", "108", "109", "110", "111", "112", "113",
+    "114", "115", "116", "117", "118", "119", "120", "121",
+    "122", "123", "124", "125", "126", "127", "PPP 0", "PPP 1",
+    "PPP 2", "PPP 3", "PPP 4", "PPP 5", "PPP 6", "PPP 7", "PPP 8", "PPP 9",
+    "PPP 10", "PPP 11", "PPP 12", "PPP 13", "PPP 14", "PPP 15", "PP 16", "PP 17",
+    "PP 18", "PP 19", "PP 20", "PP 21", "PP 22", "PP 23", "PP 24", "PP 25",
+    "PP 26", "PP 27", "PP 28", "PP 29", "PP 30", "PP 31", "P 32", "P 33",
+    "P 34", "P 35", "P 36", "P 37", "P 38", "P 39", "P 40", "P 41",
+    "P 42", "P 43", "P 44", "P 45", "P 46", "P 47", "MP 48", "MP 49",
+    "MP 50", "MP 51", "MP 52", "MP 53", "MP 54", "MP 55", "MP 56", "MP 57",
+    "MP 58", "MP 59", "MP 60", "MP 61", "MP 62", "MP 63", "MF 64", "MF 65",
+    "MF 66", "MF 67", "MF 68", "MF 69", "MF 70", "MF 71", "MF 72", "MF 73",
+    "MF 74", "MF 75", "MF 76", "MF 77", "MF 78", "MF 79", "F 80", "F 81",
+    "F 82", "F 83", "F 84", "F 85", "F 86", "F 87", "F 88", "F 89",
+    "F 90", "F 91", "F 92", "F 93", "F 94", "F 95", "FF 96", "FF 97",
+    "FF 98", "FF 99", "FF 100", "FF 101", "FF 102", "FF 103", "FF 104", "FF 105",
+    "FF 106", "FF 107", "FF 108", "FF 109", "FF 110", "FF 111", "FFF 112", "FFF 113",
+    "FFF 114", "FFF 115", "FFF 116", "FFF 117", "FFF 118", "FFF 119", "FFF 120", "FFF 121",
+    "FFF 122", "FFF 123", "FFF 124", "FFF 125", "FFF 126", "FFF 127", "-64", "-63",
+    "-62", "-61", "-60", "-59", "-58", "-57", "-56", "-55",
+    "-54", "-53", "-52", "-51", "-50", "-49", "-48", "-47",
+    "-46", "-45", "-44", "-43", "-42", "-41", "-40", "-39",
+    "-38", "-37", "-36", "-35", "-34", "-33", "-32", "-31",
+    "-30", "-29", "-28", "-27", "-26", "-25", "-24", "-23",
+    "-22", "-21", "-20", "-19", "-18", "-17", "-16", "-15",
+    "-14", "-13", "-12", "-11", "-10", "-9", "-8", "-7",
+    "-6", "-5", "-4", "-3", "-2", "-1", "0", "+1",
+    "+2", "+3", "+4", "+5", "+6", "+7", "+8", "+9",
+    "+10", "+11", "+12", "+13", "+14", "+15", "+16", "+17",
+    "+18", "+19", "+20", "+21", "+22", "+23", "+24", "+25",
+    "+26", "+27", "+28", "+29", "+30", "+31", "+32", "+33",
+    "+34", "+35", "+36", "+37", "+38", "+39", "+40", "+41",
+    "+42", "+43", "+44", "+45", "+46", "+47", "+48", "+49",
+    "+50", "+51", "+52", "+53", "+54", "+55", "+56", "+57",
+    "+58", "+59", "+60", "+61", "+62", "+63", "+64",
 };
 #endif

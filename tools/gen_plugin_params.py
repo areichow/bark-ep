@@ -106,13 +106,18 @@ FMTS = ["F_R10", "F_ENUM", "F_HZ", "F_MS", "F_DIV", "F_BIP", "F_DB", "F_THR", "F
 # the plugin's own parameters: (id, C name, long name, group, values, default)
 # (the PRESET texts come from the app: dump()'s factory names)
 # (0x10000: ENGINE until the plugin became HQ only; reserved)
-OWN0, OWN_SPAN = 0x10000, 7
+VC_DYN = ("PPP", "PP", "P", "MP", "MF", "F", "FF", "FFF")
+OWN0, OWN_SPAN = 0x10000, 11
 OWN = [(0x10001, "FRP_ID_TUNE", "Tune", "Voice", [f"{c:+d} c" if c else "0 c" for c in range(-50, 51)], 50),
        (0x10002, "FRP_ID_PRESET", "Preset", "Preset", None, 0),
        (0x10003, "FRP_ID_SUSTAIN", "Sustain", "Performance", ["OFF", "ON"], 0),
        (0x10004, "FRP_ID_FX_BYPASS", "Effects bypass", "Performance", ["OFF", "ON"], 0),
        (0x10005, "FRP_ID_VRESP", "Velocity response", "Voice", "VRESP", 0),   # (0.9.10: the settings' RESPONSE)
-       (0x10006, "FRP_ID_VCURVE", "Velocity curve", "Voice", ["LIN", "BARK", "HVY", "LGT", "SOFT"], 0)]
+       (0x10006, "FRP_ID_VCURVE", "Velocity curve", "Voice", ["LIN", "BARK", "HVY", "LGT", "SOFT", "CUST"], 0),
+       (0x10007, "FRP_ID_VCPT", "Velocity point", "Voice", ["P1", "P2", "P3", "P4", "P5", "P6"], 0),
+       (0x10008, "FRP_ID_VCIN", "Velocity in", "Voice", [str(v) for v in range(128)], 0),
+       (0x10009, "FRP_ID_VCOUT", "Velocity out", "Voice", [f"{VC_DYN[v >> 4]} {v}" for v in range(128)], 0),
+       (0x1000a, "FRP_ID_BKVEL", "Black-key velocity", "Voice", [f"{c:+d}" if c else "0" for c in range(-64, 65)], 64)]
 
 
 def vresp_names():
@@ -122,6 +127,12 @@ def vresp_names():
     names = re.findall(r'"([^"]*)"', re.search(r"N_VRESP\[\] = \{([^}]*)\}", src).group(1))
     assert 1 <= n <= len(names), (n, names)
     return names[:n]
+
+
+def pr_nf_count():
+    """presets.c PR_NF (the app's own factory presets, the last of which is F99 CONTROLLER)"""
+    src = open(os.path.join(ROOT, "firmware", "src", "presets.c")).read()
+    return int(re.search(r"^#define PR_NF (\d+)u", src, re.M).group(1))
 
 
 def param_enum():
@@ -144,6 +155,7 @@ def dump():
                     "-o", tmp, os.path.join(ROOT, "plugin", "tests", "param_dump.c"), "-lm"], check=True)
     os.replace(tmp, exe)
     out = subprocess.run([exe], check=True, capture_output=True, text=True).stdout
+    pr_nf = pr_nf_count()
     n, params, text, fact = 0, [], {}, []
     for ln in out.splitlines():
         p = ln.split(" ", 3)
@@ -156,9 +168,11 @@ def dump():
             text.setdefault(int(p[1]), []).append(p[3] if len(p) > 3 else "")
         elif p[0] == "F":
             q = ln.split(" ", 2)
-            assert int(q[1]) == len(fact)
-            fact.append(f"F{len(fact) + 1:02d} {q[2] if len(q) > 2 else ''}".strip())
-    assert n == len(params) and all(len(text[d["id"]]) == d["hi"] + 1 for d in params) and len(fact) == 69
+            idx = int(q[1])
+            assert idx == len(fact)
+            tag = "F99" if idx == pr_nf - 1 else f"F{idx + 1:02d}"
+            fact.append(f"{tag} {q[2] if len(q) > 2 else ''}".strip())
+    assert n == len(params) and all(len(text[d["id"]]) == d["hi"] + 1 for d in params) and len(fact) == 70
     return params, text, fact
 
 
@@ -209,7 +223,7 @@ def render():
         vals = vresp_names() if vals == "VRESP" else vals or fact
         t0 = len(texts)
         texts += vals
-        enum = 0 if cname == "FRP_ID_TUNE" else 1     # (TUNE is an amount, the others are choices)
+        enum = 0 if cname in ("FRP_ID_TUNE", "FRP_ID_VCIN", "FRP_ID_VCOUT", "FRP_ID_BKVEL") else 1     # amounts vs choices
         own.append(f"    {{{oid:#x}u, {c_str(lng)}, {c_str(grp)}, {len(vals) - 1}u, {deff}u, 0u, {enum}u, {t0}u}},   /* {cname} */")
     lines = [
         "/* SPDX-License-Identifier: GPL-3.0-only */",

@@ -124,8 +124,23 @@ def test_programs(tmp_path):
         r = subprocess.run([HOST_SIM, LIB, "dump"], capture_output=True, text=True, env=env(tmp_path), cwd=tmp_path)
         d = json.loads(r.stdout[r.stdout.index("{"):])
         progs = d["programs"]
-        assert len(progs) == 69 and progs[0] == "F01 STAGE 77" and progs[68].startswith("F69"), progs
-        assert len(d["params"]) == 73
+        assert len(progs) == 70 and progs[0] == "F01 STAGE 77" and progs[31] == "F99 CONTROLLER" and progs[69].startswith("F70"), progs
+        assert len(d["params"]) == 77
+
+
+@built
+def test_velocity_curve_and_black_key_offset(tmp_path):
+    """6-point velocity curve (POINT, IN, OUT, CURVE) and black-key velocity offset exist and shape audio output"""
+    w_lin, _ = render(tmp_path, "lin",
+                      "0 param 0x10006 0\n50 midi 0x90 61 64\n250 midi 0x80 61 0\n600 end\n")
+    w_cust, _ = render(tmp_path, "cust",
+                       "0 param 0x10007 2\n20 param 0x10008 64\n40 param 0x10009 127\n"
+                       "80 midi 0x90 61 64\n280 midi 0x80 61 0\n600 end\n")
+    w_bk, _ = render(tmp_path, "bk",
+                     "0 param 0x10006 0\n0 param 0x1000a 16\n"
+                     "50 midi 0x90 61 64\n250 midi 0x80 61 0\n600 end\n")
+    assert peak(w_cust, 0.05, 0.4) > 1.3 * peak(w_lin, 0.05, 0.4)
+    assert peak(w_bk, 0.05, 0.4) < 0.8 * peak(w_lin, 0.05, 0.4)
 
 
 @built
