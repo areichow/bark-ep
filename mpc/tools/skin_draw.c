@@ -1,8 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The Akai MPC skin's painter (mpc/tools/make_skin.py drives it): the desktop plugin's own drawing primitives
- * (plugin/ui/frui_gfx.c, frui_font.c, the fonts in assets/fonts) and copies of its look's parts (plugin/ui/frui.c:
- * the A3 plate and body, the panels, the knob, the segmented switch's well and key, the lamps, engraved text), so the
- * MPC's pictures are the plugin's, pixel for pixel at the same scale.
+/* The Akai MPC skin's painter (mpc/tools/make_skin.py drives it): Stage Red & Smoked Obsidian visual theme
+ * built atop the desktop plugin's drawing primitives (plugin/ui/frui_gfx.c, frui_font.c, assets/fonts) at twice
+ * logical resolution so every panel, knob, segmented switch, lamp, and wordmark matches cleanly across pages.
  *
  *   skin_draw <text font> <display font> < script
  *
@@ -10,9 +9,10 @@
  *   img <path> <w px> <h px> <scale> <alpha>    start a picture (alpha 1: drawn on black and on white, the alpha
  *                                                worked out from the two, written as RGBA; 0: opaque RGB)
  *   end                                         write it
- *   fill <col> | plate x y w h rout frame bodyy | panel x y w h r | hline x0 x1 y col | vline x y0 y1 col
- *   rrect x y w h r col | stroke x y w h r col | well x y w h r | key x y w h r seed | lamp cx cy r on
- *   pilot cx cy | knob cx cy r v centred | chev cx cy size dir col
+ *   fill <col> | plate x y w h rout frame bodyy | panel x y w h r [hh] | emblem x cy h
+ *   hline x0 x1 y col | vline x y0 y1 col | rrect x y w h r col | stroke x y w h r col
+ *   well x y w h r | key x y w h r seed | lamp cx cy r on | pilot cx cy
+ *   knob cx cy r v centred | chev cx cy size dir col
  *   text face size weight track align x cy col engrave tnum "string"
  *        (face 0 text, 1 display; align l c r; cy the line's centre on the capitals; an x of "+N" in text and
  *        pilot: N after where the last text ended)
@@ -92,14 +92,44 @@ static int write_png(const char *path, const uint32_t *px, int w, int h, int ch)
     return 0;
 }
 
-/* ---- the look (plugin/ui/frui.c, A3) */
-#define C_INSET FRUI_RGB(9, 9, 10)
-#define C_EDGE FRUI_RGB(38, 38, 40)
-#define C_ACC FRUI_RGB(255, 152, 38)
-#define C_AL_T FRUI_RGB(204, 206, 209)
-#define C_AL_B FRUI_RGB(170, 172, 176)
-#define C_ENGR FRUI_RGB(34, 35, 38)
-#define C_HL FRUI_RGBA(255, 255, 255, 150)
+/* ---- Stage Red & Smoked Obsidian palette */
+#define C_CHASSIS_T   FRUI_RGB(48, 45, 51)
+#define C_CHASSIS_B   FRUI_RGB(30, 28, 33)
+#define C_RAIL_T      FRUI_RGB(158, 28, 42)
+#define C_RAIL_B      FRUI_RGB(114, 18, 29)
+#define C_RAIL_PIN    FRUI_RGB(240, 56, 72)
+#define C_BODY        FRUI_RGB(12, 11, 14)
+#define C_PANEL_T     FRUI_RGB(31, 28, 34)
+#define C_PANEL_B     FRUI_RGB(22, 20, 25)
+#define C_PANEL_EDGE  FRUI_RGB(54, 47, 58)
+#define C_HDR_T       FRUI_RGB(40, 36, 44)
+#define C_HDR_B       FRUI_RGB(33, 30, 37)
+#define C_WELL        FRUI_RGB(14, 12, 16)
+#define C_WELL_EDGE   FRUI_RGB(56, 48, 60)
+#define C_KEY_T       FRUI_RGB(214, 42, 58)
+#define C_KEY_B       FRUI_RGB(162, 24, 39)
+#define C_SKIRT_T     FRUI_RGB(50, 47, 54)
+#define C_SKIRT_B     FRUI_RGB(12, 11, 14)
+#define C_CAP_LO      FRUI_RGB(38, 35, 42)
+#define C_CAP_HI      FRUI_RGB(90, 86, 96)
+#define C_KNOB_PTR    FRUI_RGB(250, 246, 240)
+#define C_ARC_TRK     FRUI_RGB(46, 41, 50)
+#define C_ARC_LIT     FRUI_RGB(240, 56, 72)
+#define C_ARC_GLOW    FRUI_RGBA(240, 56, 72, 58)
+#define C_TICK_ON     FRUI_RGB(246, 240, 234)
+#define C_TICK_OFF    FRUI_RGB(74, 68, 78)
+#define C_LAMP_HI     FRUI_RGB(255, 168, 176)
+#define C_LAMP_LO     FRUI_RGB(236, 42, 60)
+#define C_LAMP_GLOW   FRUI_RGBA(240, 48, 64, 130)
+#define C_LAMP_OFF_T  FRUI_RGB(28, 25, 31)
+#define C_LAMP_OFF_B  FRUI_RGB(48, 44, 52)
+#define C_BEZEL_LO    FRUI_RGB(62, 56, 66)
+#define C_BEZEL_HI    FRUI_RGB(150, 144, 154)
+#define C_PILOT_RIM   FRUI_RGBA(0, 0, 0, 140)
+#define C_EMB_HI      FRUI_RGB(255, 248, 242)
+#define C_EMB_ACC     FRUI_RGB(255, 152, 162)
+#define C_EMB_DIM     FRUI_RGB(214, 104, 116)
+#define C_ENGR_HL     FRUI_RGBA(0, 0, 0, 150)
 
 static float text_w(int face, float size, float weight, float track, int flags, const char *s)
 {
@@ -111,60 +141,94 @@ static void text_at(int face, float x, float y, float size, float weight, float 
     frui_style st = {size * S, weight, track * S, flags};
     frui_text(C, ft[face], &st, X(x), X(y), s, col);
 }
-static void alu(float x, float y, float w, float h, float r, uint32_t seed)
-{
-    frui_brushed(C, X(x), X(y), X(w), X(h), X(r), C_AL_T, C_AL_B, 0.045f, S, seed);
-    frui_rrect_stroke(C, X(x) + 0.5f, X(y) + 0.5f, X(w) - 1.f, X(h) - 1.f, X(r), 1.f, FRUI_RGBA(0, 0, 0, 70));
-    if (h > 6.f) {
-        frui_rect(C, X(x + r), X(y) + 1.f, X(w - 2.f * r), 1.f, FRUI_RGBA(255, 255, 255, 170));
-        frui_rect(C, X(x + r), X(y + h) - 2.f, X(w - 2.f * r), 1.f, FRUI_RGBA(0, 0, 0, 60));
-    }
-}
 static void plate(float x, float y, float W, float H, float rout, float frame, float body_y)
 {
     float rb = rout - frame, bx = x + frame, by = y + body_y, bw = W - 2.f * frame, bh = H - body_y - frame;
-    frui_brushed(C, X(x), X(y), X(W), X(H), X(rout), FRUI_RGB(200, 202, 205), FRUI_RGB(176, 178, 182), 0.03f, S, 1u);
-    frui_rrect_stroke(C, X(x) + 0.5f, X(y) + 0.5f, X(W) - 1.f, X(H) - 1.f, X(rout), 1.f, FRUI_RGBA(0, 0, 0, 110));
-    frui_rrect_stroke(C, X(x) + 1.5f, X(y) + 1.5f, X(W) - 3.f, X(H) - 3.f, X(rout) - 1.f, 1.f, FRUI_RGBA(255, 255, 255, 110));
-    frui_rrect(C, X(bx), X(by) + 1.f, X(bw), X(bh), X(rb), FRUI_RGBA(255, 255, 255, 150));
-    frui_rrect(C, X(bx), X(by), X(bw), X(bh), X(rb), FRUI_RGB(52, 53, 56));
+    frui_brushed(C, X(x), X(y), X(W), X(H), X(rout), C_CHASSIS_T, C_CHASSIS_B, 0.035f, S, 1u);
+    frui_clip(C, X(x), X(y), X(W), X(body_y));
+    frui_brushed(C, X(x), X(y), X(W), X(H), X(rout), C_RAIL_T, C_RAIL_B, 0.03f, S, 2u);
+    frui_clip_reset(C);
+    frui_rrect_stroke(C, X(x) + 0.5f, X(y) + 0.5f, X(W) - 1.f, X(H) - 1.f, X(rout), 1.f, FRUI_RGBA(0, 0, 0, 140));
+    frui_rrect_stroke(C, X(x) + 1.5f, X(y) + 1.5f, X(W) - 3.f, X(H) - 3.f, X(rout) - 1.f, 1.f, FRUI_RGBA(255, 255, 255, 42));
+    frui_rrect(C, X(bx), X(by) + 1.f, X(bw), X(bh), X(rb), FRUI_RGBA(255, 255, 255, 28));
+    frui_rrect(C, X(bx), X(by), X(bw), X(bh), X(rb), FRUI_RGB(20, 19, 22));
     frui_rrect(C, X(bx) + 1.f, X(by) + 1.f, X(bw) - 2.f, X(bh) - 2.f, X(rb) - 1.f, FRUI_RGB(2, 2, 3));
-    frui_rrect(C, X(bx) + 1.f, X(by) + 3.f, X(bw) - 2.f, X(bh) - 4.f, X(rb) - 1.f, FRUI_RGB(8, 8, 9));
+    frui_rrect(C, X(bx) + 1.f, X(by) + 3.f, X(bw) - 2.f, X(bh) - 4.f, X(rb) - 1.f, C_BODY);
+    frui_rect(C, X(bx), X(by - 1.5f), X(bw), X(1.5f), C_RAIL_PIN);
 }
-static void panel(float x, float y, float w, float h, float r)
+static void panel(float x, float y, float w, float h, float r, float hh)
 {
-    frui_rrect(C, X(x), X(y) + 1.f, X(w), X(h), X(r), FRUI_RGBA(0, 0, 0, 200));
-    frui_rrect(C, X(x), X(y), X(w), X(h), X(r), FRUI_RGB(40, 40, 42));
-    frui_rrect_grad(C, X(x), X(y) + 1.f, X(w), X(h) - 1.f, X(r), FRUI_RGB(24, 24, 25), FRUI_RGB(19, 19, 20));
-    frui_rrect_stroke(C, X(x) + 0.5f, X(y) + 0.5f, X(w) - 1.f, X(h) - 1.f, X(r), 1.f, FRUI_RGBA(255, 255, 255, 9));
+    frui_rrect(C, X(x), X(y) + 2.f, X(w), X(h), X(r), FRUI_RGBA(0, 0, 0, 200));
+    frui_rrect(C, X(x), X(y), X(w), X(h), X(r), C_PANEL_EDGE);
+    frui_rrect_grad(C, X(x) + 1.f, X(y) + 1.f, X(w) - 2.f, X(h) - 2.f, X(r) - 0.5f, C_PANEL_T, C_PANEL_B);
+    if (hh > 0.f) {
+        frui_clip(C, X(x) + 1.f, X(y) + 1.f, X(w) - 2.f, X(hh) - 1.f);
+        frui_rrect_grad(C, X(x) + 1.f, X(y) + 1.f, X(w) - 2.f, X(h) - 2.f, X(r) - 0.5f, C_HDR_T, C_HDR_B);
+        frui_clip_reset(C);
+        frui_rect(C, X(x + 1.f), floorf(X(y + hh)), X(w - 2.f), 1.f, C_PANEL_EDGE);
+    }
+    frui_rrect_stroke(C, X(x) + 1.5f, X(y) + 1.5f, X(w) - 3.f, X(h) - 3.f, X(r) - 0.5f, 1.f, FRUI_RGBA(255, 255, 255, 14));
 }
-static void well(float x, float y, float w, float h, float r)   /* the segmented switch's and the menus' dark well */
+static void emblem(float x, float cy, float h)
 {
-    frui_rrect(C, X(x), X(y), X(w), X(h), X(r), C_INSET);
-    frui_rrect_stroke(C, X(x) + 0.5f, X(y) + 0.5f, X(w) - 1.f, X(h) - 1.f, X(r), 1.f, C_EDGE);
+    float k = h / 54.0f, y0 = cy - h * 0.5f;
+    int i;
+#define E(rx, ry, rw, rh, col) frui_rect(C, X(x + ((rx) - 36.f) * k), X(y0 + (ry) * k), X((rw) * k), X((rh) * k), (col))
+    E(40.f, 12.f, 26.f, 4.f, C_EMB_DIM);
+    E(40.f, 28.f, 26.f, 4.f, C_EMB_DIM);
+    E(174.f, 12.f, 26.f, 4.f, C_EMB_DIM);
+    E(174.f, 28.f, 26.f, 4.f, C_EMB_DIM);
+    E(36.f, 20.f, 38.f, 4.f, C_EMB_ACC);
+    E(166.f, 20.f, 38.f, 4.f, C_EMB_ACC);
+    E(88.f, 0.f, 64.f, 3.f, C_EMB_DIM);
+    for (i = 0; i < 6; i++) {
+        float lx = 66.f + (float)i * 8.f, rx = 166.f - (float)i * 8.f, yy = 2.f + (float)i * 7.f;
+        uint32_t arm = i < 3 ? C_EMB_DIM : C_EMB_ACC;
+        E(lx, yy, 10.f, 5.f, arm);
+        E(rx, yy, 10.f, 5.f, arm);
+        if (i < 4) {
+            E(lx + 10.f, yy + 1.f, 10.f, 3.f, C_EMB_HI);
+            E(rx - 10.f, yy + 1.f, 10.f, 3.f, C_EMB_HI);
+        }
+    }
+    E(108.f, 42.f, 24.f, 4.f, C_EMB_HI);
+    E(40.f, 52.f, 160.f, 2.f, C_EMB_DIM);
+#undef E
 }
-static void key(float x, float y, float w, float h, float r, uint32_t seed)   /* the chosen segment */
+static void well(float x, float y, float w, float h, float r)
+{
+    frui_rrect(C, X(x), X(y), X(w), X(h), X(r), C_WELL);
+    frui_rrect_stroke(C, X(x) + 0.5f, X(y) + 0.5f, X(w) - 1.f, X(h) - 1.f, X(r), 1.f, C_WELL_EDGE);
+}
+static void key(float x, float y, float w, float h, float r, uint32_t seed)
 {
     frui_rrect_shadow(C, X(x), X(y + 1.f), X(w), X(h), X(r), X(1.5f), FRUI_RGBA(0, 0, 0, 200));
-    alu(x, y, w, h, r, seed);
+    frui_brushed(C, X(x), X(y), X(w), X(h), X(r), C_KEY_T, C_KEY_B, 0.035f, S, seed);
+    frui_rrect_stroke(C, X(x) + 0.5f, X(y) + 0.5f, X(w) - 1.f, X(h) - 1.f, X(r), 1.f, FRUI_RGBA(0, 0, 0, 80));
+    if (h > 6.f) {
+        frui_rect(C, X(x + r), X(y) + 1.f, X(w - 2.f * r), 1.f, FRUI_RGBA(255, 255, 255, 130));
+        frui_rect(C, X(x + r), X(y + h) - 2.f, X(w - 2.f * r), 1.f, FRUI_RGBA(0, 0, 0, 75));
+    }
 }
 static void lamp(float cx, float cy, float r, int on)
 {
     if (on) {
-        frui_circle_shadow(C, X(cx), X(cy), X(r), X(r * 1.4f), FRUI_RGBA(255, 140, 20, 110));
-        frui_circle_grad(C, X(cx), X(cy), X(r), FRUI_RGB(255, 206, 120), C_ACC);
+        frui_circle_shadow(C, X(cx), X(cy), X(r), X(r * 1.05f), C_LAMP_GLOW);
+        frui_circle_grad(C, X(cx), X(cy), X(r), C_LAMP_HI, C_LAMP_LO);
+        frui_circle(C, X(cx - r * 0.25f), X(cy - r * 0.3f), X(r * 0.28f), FRUI_RGBA(255, 250, 245, 210));
     } else {
-        frui_circle_grad(C, X(cx), X(cy), X(r), FRUI_RGB(30, 30, 32), FRUI_RGB(52, 52, 56));
+        frui_circle_grad(C, X(cx), X(cy), X(r), C_LAMP_OFF_T, C_LAMP_OFF_B);
+        frui_ring(C, X(cx), X(cy), X(r) - 0.5f, 1.f, FRUI_RGBA(0, 0, 0, 90));
     }
 }
-static void pilot(float x, float cy)   /* the wordmark's pilot lamp in its spun bezel */
+static void pilot(float x, float cy)
 {
-    frui_circle(C, X(x), X(cy) + 1.f, X(6.f), C_HL);
-    frui_circle(C, X(x), X(cy), X(6.f), FRUI_RGB(70, 71, 74));
-    frui_spun(C, X(x), X(cy), X(5.f), FRUI_RGB(120, 122, 126), FRUI_RGB(240, 240, 240), 0.04f, S, 5u);
-    frui_circle_shadow(C, X(x), X(cy), X(3.2f), X(4.f), FRUI_RGBA(255, 120, 10, 140));
-    frui_circle_grad(C, X(x), X(cy), X(3.4f), FRUI_RGB(255, 196, 96), FRUI_RGB(214, 92, 4));
-    frui_circle(C, X(x - 1.f), X(cy - 1.2f), X(1.1f), FRUI_RGBA(255, 244, 220, 220));
+    frui_circle(C, X(x), X(cy) + 1.f, X(6.f), C_PILOT_RIM);
+    frui_circle(C, X(x), X(cy), X(6.f), FRUI_RGB(40, 40, 44));
+    frui_spun(C, X(x), X(cy), X(5.f), C_BEZEL_LO, C_BEZEL_HI, 0.04f, S, 5u);
+    frui_circle_shadow(C, X(x), X(cy), X(3.2f), X(3.6f), C_LAMP_GLOW);
+    frui_circle_grad(C, X(x), X(cy), X(3.4f), C_LAMP_HI, C_LAMP_LO);
+    frui_circle(C, X(x - 1.f), X(cy - 1.2f), X(1.1f), FRUI_RGBA(255, 248, 244, 220));
 }
 static void chevron(float cx, float cy, float sz, int dir, uint32_t col)   /* dir 0 down, 1 left, 2 right */
 {
@@ -178,36 +242,59 @@ static void chevron(float cx, float cy, float sz, int dir, uint32_t col)   /* di
         frui_line(C, X(cx - b * d), X(cy), X(cx + b * d), X(cy + a), lw, col);
     }
 }
-/* the knob (frui.c knob_body, lit, not hovered): a black skirt with a fine knurl, a spun-aluminium cap, a white
- * index; the scale's ticks light up to the value (from the left end, or from the top when centred) */
 #define KA0 (225.f * (float)M_PI / 180.f)
 #define KSPAN (270.f * (float)M_PI / 180.f)
 static void knob(float cx, float cy, float r, float v, int centred)
 {
-    float a = KA0 - KSPAN * v, rc = r * 0.54f, ca = cosf(a), sa = sinf(a);
+    float a = KA0 - KSPAN * v, a_mid = KA0 - 0.5f * KSPAN, r_arc = r + 5.8f, rc = r * 0.58f;
+    float ca = cosf(a), sa = sinf(a);
     int i;
-    for (i = 0; i <= 10; i++) {
-        float t = (float)i / 10.f, ta = KA0 - KSPAN * t, r0 = r + 4.f, r1 = r + (i % 5 ? 7.f : 9.f);
-        int on = centred ? (v >= 0.5f ? t >= 0.5f - 1e-3f && t <= v + 1e-3f : t <= 0.5f + 1e-3f && t >= v - 1e-3f)
-                         : t <= v + 1e-3f && v > 0.f;
-        uint32_t col = on ? FRUI_RGB(238, 237, 232) : FRUI_RGB(50, 50, 54);
-        frui_line(C, X(cx + cosf(ta) * r0), X(cy - sinf(ta) * r0), X(cx + cosf(ta) * r1), X(cy - sinf(ta) * r1), X(1.3f), col);
+
+    frui_arc(C, X(cx), X(cy), X(r_arc), X(2.4f), KA0 - KSPAN, KA0, C_ARC_TRK);
+    if (!centred) {
+        if (v > 0.005f) {
+            frui_arc(C, X(cx), X(cy), X(r_arc), X(5.2f), a, KA0, C_ARC_GLOW);
+            frui_arc(C, X(cx), X(cy), X(r_arc), X(2.4f), a, KA0, C_ARC_LIT);
+        }
+    } else {
+        if (v > 0.505f) {
+            frui_arc(C, X(cx), X(cy), X(r_arc), X(5.2f), a, a_mid, C_ARC_GLOW);
+            frui_arc(C, X(cx), X(cy), X(r_arc), X(2.4f), a, a_mid, C_ARC_LIT);
+        } else if (v < 0.495f) {
+            frui_arc(C, X(cx), X(cy), X(r_arc), X(5.2f), a_mid, a, C_ARC_GLOW);
+            frui_arc(C, X(cx), X(cy), X(r_arc), X(2.4f), a_mid, a, C_ARC_LIT);
+        } else {
+            frui_circle(C, X(cx), X(cy - r_arc), X(2.8f), C_ARC_GLOW);
+            frui_circle(C, X(cx), X(cy - r_arc), X(1.8f), C_ARC_LIT);
+        }
     }
+
+    for (i = 0; i <= 10; i++) {
+        float t = (float)i / 10.f, ta = KA0 - KSPAN * t;
+        int major = (i % 5 == 0);
+        float r0 = r + (major ? 8.4f : 8.6f), r1 = r + (major ? 10.5f : 9.8f);
+        int on = centred ? (v >= 0.5f ? t >= 0.5f - 1e-3f && t <= v + 1e-3f : t <= 0.5f + 1e-3f && t >= v - 1e-3f)
+                         : (t <= v + 1e-3f && v > 0.f);
+        frui_line(C, X(cx + cosf(ta) * r0), X(cy - sinf(ta) * r0), X(cx + cosf(ta) * r1), X(cy - sinf(ta) * r1),
+                  X(major ? 1.3f : 1.0f), on ? C_TICK_ON : C_TICK_OFF);
+    }
+
     frui_circle_shadow(C, X(cx), X(cy + r * 0.14f), X(r * 0.96f), X(r * 0.16f), FRUI_RGBA(0, 0, 0, 200));
-    frui_circle_grad(C, X(cx), X(cy), X(r), FRUI_RGB(54, 54, 57), FRUI_RGB(10, 10, 11));
+    frui_circle_grad(C, X(cx), X(cy), X(r), C_SKIRT_T, C_SKIRT_B);
     for (i = 0; i < 72; i++) {
         float t = (float)i * 2.f * (float)M_PI / 72.f, l = 0.5f + 0.5f * sinf(t);
         frui_line(C, X(cx + cosf(t) * (r - 2.6f)), X(cy - sinf(t) * (r - 2.6f)), X(cx + cosf(t) * (r - 0.7f)),
                   X(cy - sinf(t) * (r - 0.7f)), 1.f, FRUI_RGBA(255, 255, 255, (uint32_t)(10.f + 34.f * l * l)));
     }
-    frui_arc(C, X(cx), X(cy), X(r) - 0.5f, 1.f, 0.35f, (float)M_PI - 0.35f, FRUI_RGBA(255, 255, 255, 60));
-    frui_circle(C, X(cx), X(cy), X(rc + 1.6f), FRUI_RGB(4, 4, 5));
-    frui_spun(C, X(cx), X(cy), X(rc), FRUI_RGB(92, 94, 98), FRUI_RGB(222, 223, 225), 0.05f, S, 7u);
-    frui_ring(C, X(cx), X(cy), X(rc) - 0.5f, 1.f, FRUI_RGBA(255, 255, 255, 110));
-    frui_line(C, X(cx + ca * (rc + 3.f)), X(cy - sa * (rc + 3.f)), X(cx + ca * (r - 3.2f)), X(cy - sa * (r - 3.2f)),
-              X(r >= 20.f ? 2.f : 1.6f), FRUI_RGB(246, 246, 242));
-    frui_line(C, X(cx + ca * rc * 0.45f), X(cy - sa * rc * 0.45f), X(cx + ca * (rc - 2.f)), X(cy - sa * (rc - 2.f)),
-              X(1.4f), FRUI_RGBA(30, 30, 33, 200));
+    frui_arc(C, X(cx), X(cy), X(r) - 0.5f, 1.f, 0.35f, (float)M_PI - 0.35f, FRUI_RGBA(255, 255, 255, 65));
+    frui_circle(C, X(cx), X(cy), X(rc + 1.5f), FRUI_RGB(4, 4, 5));
+    frui_spun(C, X(cx), X(cy), X(rc), C_CAP_LO, C_CAP_HI, 0.045f, S, 7u);
+    frui_ring(C, X(cx), X(cy), X(rc) - 0.5f, 1.f, FRUI_RGBA(255, 255, 255, 95));
+
+    frui_line(C, X(cx + ca * (rc * 0.28f)), X(cy - sa * (rc * 0.28f)), X(cx + ca * (r - 2.6f)), X(cy - sa * (r - 2.6f)),
+              X(3.6f), FRUI_RGBA(0, 0, 0, 150));
+    frui_line(C, X(cx + ca * (rc * 0.28f)), X(cy - sa * (rc * 0.28f)), X(cx + ca * (r - 2.6f)), X(cy - sa * (r - 2.6f)),
+              X(2.4f), C_KNOB_PTR);
 }
 
 /* ---- the script */
@@ -236,7 +323,7 @@ static void run_line(char *ln)
         if (al[0] == 'c') x -= w * 0.5f;
         else if (al[0] == 'r') x -= w;
         cy += frui_font_ascent(ft[face], size * S) / S * 0.5f;
-        if (eng) text_at(face, x, cy + 1.f / S, size, wt, tr, tnum ? FRUI_TNUM : 0, s0 + 1, C_HL);
+        if (eng) text_at(face, x, cy + 1.f / S, size, wt, tr, tnum ? FRUI_TNUM : 0, s0 + 1, C_ENGR_HL);
         text_at(face, x, cy, size, wt, tr, tnum ? FRUI_TNUM : 0, s0 + 1, hexcol(col));
         last_x1 = x + w;
         return;
@@ -245,7 +332,8 @@ static void run_line(char *ln)
     for (i = n; i < 12; i++) f[i] = 0.f;
     if (!strcmp(cmd, "fill")) frui_fill(C, hexcol(a[0]));
     else if (!strcmp(cmd, "plate")) plate(f[0], f[1], f[2], f[3], f[4], f[5], f[6]);
-    else if (!strcmp(cmd, "panel")) panel(f[0], f[1], f[2], f[3], f[4]);
+    else if (!strcmp(cmd, "panel")) panel(f[0], f[1], f[2], f[3], f[4], f[5]);
+    else if (!strcmp(cmd, "emblem")) emblem(f[0], f[1], f[2]);
     else if (!strcmp(cmd, "hline")) frui_rect(C, X(f[0]), floorf(X(f[2])), X(f[1] - f[0]), 1.f, hexcol(a[3]));
     else if (!strcmp(cmd, "vline")) frui_rect(C, floorf(X(f[0])), X(f[1]), 1.f, X(f[2] - f[1]), hexcol(a[3]));
     else if (!strcmp(cmd, "rrect")) frui_rrect(C, X(f[0]), X(f[1]), X(f[2]), X(f[3]), X(f[4]), hexcol(a[5]));

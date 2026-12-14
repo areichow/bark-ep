@@ -59,13 +59,16 @@ SEG_H_CARD, SEG_H_HDR = 64, 40
 MENU_W = 216
 LAMP_F, LAMP_X = 28, 28                   # a lamp's frame, px; its centre from the panel's left edge
 
-C_TEXT = "ffeeede8"
-C_LABEL = "ff848489"                      # the A3 knob labels: (132, 132, 137)
-C_TEXT2 = "ff96969a"
-C_TEXT3 = "ff68686d"
-C_ENGR = "ff222326"
-C_HAIR = "ff202022"
-BG = "ff060607"
+C_TEXT = "fffaf7f2"
+C_LABEL = "ffbeb6be"
+C_TEXT2 = "ffb0a8b2"
+C_TEXT3 = "ffa2969e"
+C_RAIL = "fffaf6f0"
+C_KEY_ON = "fffffdf9"
+C_KEY_OFF = "ffa8a0aa"
+C_DIV = "ff2a252e"
+C_WELL_DIV = "ff38303c"
+BG = "ff09080a"
 VALUE_FONT = ("Roboto", "Regular", 34.0)
 MENU_FONT = ("Roboto", "Regular", 22.0)
 WIDE_FONT = ("Roboto", "Regular", 36.0)
@@ -163,8 +166,8 @@ def load(params_path):
                 col = 0
                 for c in pn["cards"]:
                     p = get(c["param"], where)
-                    span = 2 if c.get("wide") else 1
-                    kind = "wide" if span == 2 else ("seg" if p and p.discrete and len(p.choices) <= 4 else "knob")
+                    span = 2 if c.get("wide") else int(c.get("span", 1))
+                    kind = "wide" if c.get("wide") else ("seg" if p and p.discrete and len(p.choices) <= 4 else "knob")
                     if p and kind == "knob" and p.discrete and len(p.choices) < 2:
                         errs.append("%s: %s has one choice" % (where, p.name))
                     panel["cards"].append({"param": p, "label": c["label"], "bi": bool(c.get("bi")), "kind": kind,
@@ -193,23 +196,23 @@ def load(params_path):
 
 
 # ---- what goes where (shared by the pictures, TUI.json and the preview)
-def seg_cells(p, card):
+def seg_cells(p, card, card_w=CW):
     """a segmented switch's cells: (x, y, w, h) per choice, in the card's or the header's coordinates (the header's
     relative to the switch's own left edge and the header's top); in a card four choices go in two rows of two"""
     n = len(p.choices)
     if card and n == 4:
-        sw, h = (CW - 48) // 2, SEG_H_CARD * 7 // 8
-        x0, y0 = (CW - 2 * sw) // 2, KY - h
+        sw, h = (card_w - 48) // 2, SEG_H_CARD * 7 // 8
+        x0, y0 = (card_w - 2 * sw) // 2, KY - h
         return [(x0 + (i % 2) * sw, y0 + (i // 2) * h, sw, h) for i in range(n)]
     t = seg_type(p, card)
     widest = max(text_width(c, t) for c in p.choices)
-    pad, mn = (28, 64) if card else (20, 48)
+    pad, mn = (32, 80) if (card and card_w > CW) else ((28, 64) if card else (20, 48))
     sw = int(max(mn, -(-(widest + pad) // 4) * 4)) * S   # logical, rounded up to 4; in px
     if card:
-        sw = min(sw, (CW - 32) // n)
+        sw = min(sw, (card_w - 32) // n)
     h = SEG_H_CARD if card else SEG_H_HDR
     if card:
-        x0, y0 = (CW - sw * n) // 2, KY - h // 2
+        x0, y0 = (card_w - sw * n) // 2, KY - h // 2
     else:
         x0, y0 = 0, (HH - h) // 2
     return [(x0 + i * sw, y0, sw, h) for i in range(n)]
@@ -257,25 +260,25 @@ def fonts_text(face, t, al, x, cy, col, s, eng=0, tnum=0):
 def page_script(page, out):
     s = "img %s %d %d %d 0\nfill %s\n" % (out, W, H, S, BG)
     s += "plate 0 0 %s %s %s %s %s\n" % (L(W), L(H), L(R_OUT), L(FRAME), L(RAIL))
-    # the rail: the wordmark cut into the metal and its pilot lamp; the page's name and place on the right
+    # the rail: Bark EP geometric emblem, wordmark, and pilot lamp; the page's name and place on the right
     cy = RAIL / 2 + 1
-    s += fonts_text(1, (13.0, 400, 3.0), "l", 40, cy, C_ENGR, "BARK EP", eng=1)
-    s += "pilot +15 %s\n" % L(cy)                     # (after the last text's end)
+    s += "emblem 20 %s 13.5\n" % L(cy)
+    s += fonts_text(1, (13.0, 400, 3.0), "l", 140, cy, C_RAIL, "BARK EP", eng=1)
+    s += "pilot +14 %s\n" % L(cy)                     # (after the last text's end)
     right = W - 40
     if page["nsub"] > 1:
-        s += fonts_text(0, (8.5, 650, 1.6), "r", right, cy, C_ENGR, "%d / %d" % (page["sub"] + 1, page["nsub"]), eng=1, tnum=1)
+        s += fonts_text(0, (8.5, 650, 1.6), "r", right, cy, C_RAIL, "%d / %d" % (page["sub"] + 1, page["nsub"]), eng=1, tnum=1)
         right -= 70
-    s += fonts_text(1, (9.0, 400, 2.4), "r", right, cy, C_ENGR, page["name"], eng=1)
+    s += fonts_text(1, (9.0, 400, 2.4), "r", right, cy, C_RAIL, page["name"], eng=1)
     for panel in page["panels"]:
         x, y = panel["x"], panel["y"]
-        s += "panel %s %s %s %s %s\n" % (L(x), L(y), L(PW), L(PH), L(R_PANEL))
+        s += "panel %s %s %s %s %s %s\n" % (L(x), L(y), L(PW), L(PH), L(R_PANEL), L(HH))
         tx = x + 24
         if panel["lamp"]:
             tx += 24
         s += fonts_text(1, T_TITLE, "l", tx, y + HH / 2, C_TEXT, panel["title"])
         if panel["caption"]:
             s += fonts_text(0, T_CAPTION, "l", "+11", y + HH / 2, C_TEXT3, panel["caption"])
-        s += "hline %s %s %s %s\n" % (L(x + 1), L(x + PW - 1), L(y + HH), C_HAIR)
         for kind, p, hx, hy, hw, hh in header_layout(panel):
             if kind == "menu":
                 s += "well %s %s %s %s 4\n" % (L(hx), L(hy), L(hw), L(hh))
@@ -286,9 +289,11 @@ def page_script(page, out):
                 s += seg_well(hx, hy, cells)
         for c in panel["cards"]:
             cx0, cy0, cw, _ = card_rect(panel, c)
+            if c["col"] > 0:
+                s += "vline %s %s %s %s\n" % (L(cx0), L(y + HH + 16), L(y + PH - 16), C_DIV)
             s += fonts_text(0, T_LABEL, "c", cx0 + cw / 2, cy0 + LY, C_LABEL, c["label"])
             if c["kind"] == "seg":
-                s += seg_well(cx0, cy0, seg_cells(c["param"], True))
+                s += seg_well(cx0, cy0, seg_cells(c["param"], True, cw))
             elif c["kind"] == "wide":
                 bx, by, bw, bh = wide_box(cx0, cy0)
                 s += "well %s %s %s %s 4\n" % (L(bx), L(by), L(bw), L(bh))
@@ -307,9 +312,9 @@ def seg_well(ox, oy, cells):
     for (cx, cy, cw, ch) in cells:
         ins = 8 * ch / 40
         if cx > x0:
-            s += "vline %s %s %s ff262628\n" % (L(ox + cx), L(oy + cy + ins), L(oy + cy + ch - ins))
+            s += "vline %s %s %s %s\n" % (L(ox + cx), L(oy + cy + ins), L(oy + cy + ch - ins), C_WELL_DIV)
         if cy > y0:
-            s += "hline %s %s %s ff262628\n" % (L(ox + cx + 12), L(ox + cx + cw - 12), L(oy + cy))
+            s += "hline %s %s %s %s\n" % (L(ox + cx + 12), L(ox + cx + cw - 12), L(oy + cy), C_WELL_DIV)
     return s
 
 
@@ -331,12 +336,12 @@ def seg_script(path, w, h, caption, on, t):
     s = "img %s %d %d %d 1\n" % (path, w, h, S)
     if on:
         s += "key 2 2 %s %s 2 %d\n" % (L(w - 4), L(h - 4), (sum(map(ord, caption)) % 97) + 11)
-    s += fonts_text(0, t, "c", w / 2, h / 2, C_ENGR if on else C_TEXT2, caption)
+    s += fonts_text(0, t, "c", w / 2, h / 2, C_KEY_ON if on else C_KEY_OFF, caption)
     return s + "end\n"
 
 
-def seg_files(p, card):
-    pre = "cseg" if card else "hseg"
+def seg_files(p, card, span=1):
+    pre = "csegw" if (card and span > 1) else ("cseg" if card else "hseg")
     return [("%s_%d_%d_on.png" % (pre, p.index, i), "%s_%d_%d_off.png" % (pre, p.index, i)) for i in range(len(p.choices))]
 
 
@@ -358,10 +363,15 @@ def all_pictures(pages):
             if panel["lamp"] and lamp_file(panel["lamp"]) not in seen:
                 seen.add(lamp_file(panel["lamp"]))
                 out.append((lamp_file(panel["lamp"]), lambda f, n=len(panel["lamp"].choices): lamp_script(f, n)))
-            segs = [(p, False) for p in panel["switches"]] + [(c["param"], True) for c in panel["cards"] if c["kind"] == "seg"]
-            for p, card in segs:
-                cells = seg_cells(p, card)
-                for (on, off), cap, (_, _, w, h) in zip(seg_files(p, card), p.choices, cells):
+            segs = [(p, False, 1) for p in panel["switches"]] + [
+                (c["param"], True, c["span"]) for c in panel["cards"] if c["kind"] == "seg"
+            ]
+            for p, card, span in segs:
+                cells = seg_cells(p, card, CW * span)
+                for (on, off), cap, (_, _, w, h) in zip(seg_files(p, card, span), p.choices, cells):
+                    if on in seen:
+                        continue
+                    seen.add(on)
                     t = seg_type(p, card)
                     out.append((on, lambda f, a=(w, h, cap, 1, t): seg_script(f, *a)))
                     out.append((off, lambda f, a=(w, h, cap, 0, t): seg_script(f, *a)))
@@ -407,7 +417,7 @@ def label(typ, font, colour, just, text=None, handle="Data"):
 
 
 def focus(w, h, accent):
-    return entry("focus", "Focus", obj(("version", 1), ("backgroundColour", "14ffffff"), ("outlineColour", accent),
+    return entry("focus", "Focus", obj(("version", 1), ("backgroundColour", "1af03848"), ("outlineColour", accent),
                                        ("backgroundInset", 6.0), ("outlineThickness", 2.0)),
                  rect(0, 0, w, h), when="WhenFocussed")
 
@@ -434,26 +444,28 @@ def build_tui(pages, accent):
         return a + [action("Enter Pressed", "Show Overlay", "Data", overlay)]
 
     def knob_def(c):
-        bi, menu = c["bi"], c["param"].named
-        name = "card knob %s%s" % ("bi" if bi else "uni", " menu" if menu else "")
+        bi, menu, span = c["bi"], c["param"].named, c["span"]
+        cw = CW * span
+        name = "card knob %s%s%s" % ("bi" if bi else "uni", " menu" if menu else "", " wide" if span > 1 else "")
         ov = "menu overlay" if menu else ("knob overlay bipolar" if bi else "knob overlay")
-        kx = (CW - KF) // 2
+        kx = (cw - KF) // 2
         return define(name, lambda: comp(card_actions(ov), [
-            focus(CW, CH, accent),
+            focus(cw, CH, accent),
             entry("knob", "Knob", obj(("version", 2), ("knobType", "FilmStrip"), ("filmStrip", "knob_bi.png" if bi else "knob_uni.png"),
                                       ("numFrames", FRAMES), ("invert", False), ("handleName", "Data")),
                   rect(kx, KY - KF // 2, KF, KF)),
             entry("value", "Label", label("Value", VALUE_FONT, C_TEXT, "horizontallyCentred verticallyCentred"),
-                  rect(0, VY, CW, VH))]))
+                  rect(0, VY, cw, VH))]))
 
-    def seg_def(p, card):
-        name = "%s %d" % ("card switch" if card else "header switch", p.index)
-        cells = seg_cells(p, card)
-        files = seg_files(p, card)
+    def seg_def(p, card, span=1):
+        cw = CW * span
+        name = "%s%s %d" % ("card switch" if card else "header switch", " wide" if (card and span > 1) else "", p.index)
+        cells = seg_cells(p, card, cw)
+        files = seg_files(p, card, span)
         kids = [entry("seg %d" % i, "Button", button(on, off, i, len(cells)), rect(*cell))
                 for i, (cell, (on, off)) in enumerate(zip(cells, files))]
         if card:
-            return define(name, lambda: comp(card_actions("menu overlay", dbl=False), [focus(CW, CH, accent)] + kids))
+            return define(name, lambda: comp(card_actions("menu overlay", dbl=False), [focus(cw, CH, accent)] + kids))
         return define(name, lambda: comp([], kids))
 
     def wide_def():
@@ -491,7 +503,7 @@ def build_tui(pages, accent):
                 p = c["param"]
                 if p.discrete:
                     discrete[p.index] = p
-                d = {"knob": knob_def, "seg": lambda c: seg_def(c["param"], True), "wide": lambda c: wide_def()}[c["kind"]](c)
+                d = {"knob": knob_def, "seg": lambda c: seg_def(c["param"], True, c["span"]), "wide": lambda c: wide_def()}[c["kind"]](c)
                 kids.append(entry(p.name, d, obj(("version", 1), ("handleName", "Data")), rect(*card_rect(panel, c)),
                                   focus="Yes", invalid="Hide", remap=[("Data", p.handle)]))
             bounds.append(rect(panel["x"], panel["y"] + HH, PW, CH))
@@ -592,7 +604,8 @@ def preview(pages, out_dir, skins=SKINS):
         tw = d.textlength(s, font=f)
         asc = f.getbbox("H")[3] - f.getbbox("H")[1]
         tx = x + (w - tw) / 2 if just == "c" else (x + w - tw if just == "r" else x)
-        d.text((tx, y + (h - asc) / 2 - f.getbbox("H")[1]), s, font=f, fill=(238, 237, 232))
+        v = int(C_TEXT, 16)
+        d.text((tx, y + (h - asc) / 2 - f.getbbox("H")[1]), s, font=f, fill=((v >> 16) & 255, (v >> 8) & 255, v & 255))
 
     made = []
     for page in pages:
@@ -620,10 +633,12 @@ def preview(pages, out_dir, skins=SKINS):
                 if c["kind"] == "knob":
                     strip = Image.open(os.path.join(skins, "knob_bi.png" if c["bi"] else "knob_uni.png")).convert("RGBA")
                     f = int(round(v * (FRAMES - 1)))
-                    im.alpha_composite(strip.crop((0, f * KF, KF, (f + 1) * KF)), (x0 + (CW - KF) // 2, y0 + KY - KF // 2))
-                    text(d, (x0, y0 + VY, CW, VH), p.display, font(VALUE_FONT[2]), "c")
+                    im.alpha_composite(strip.crop((0, f * KF, KF, (f + 1) * KF)), (x0 + (cw - KF) // 2, y0 + KY - KF // 2))
+                    text(d, (x0, y0 + VY, cw, VH), p.display, font(VALUE_FONT[2]), "c")
                 elif c["kind"] == "seg":
-                    for k, ((cx, cy, cw2, ch), (on, off)) in enumerate(zip(seg_cells(p, True), seg_files(p, True))):
+                    for k, ((cx, cy, cw2, ch), (on, off)) in enumerate(
+                        zip(seg_cells(p, True, cw), seg_files(p, True, c["span"]))
+                    ):
                         b = Image.open(os.path.join(skins, on if k == i else off)).convert("RGBA")
                         im.alpha_composite(b, (x0 + cx, y0 + cy))
                 else:
@@ -633,7 +648,7 @@ def preview(pages, out_dir, skins=SKINS):
         full = Image.new("RGBA", (W, 800), (24, 24, 26, 255))
         full.alpha_composite(im, (0, 110))
         fd = ImageDraw.Draw(full)
-        fd.text((24, 40), "TRACK 1      Frodhes      F01 STAGE 77", font=font(26, 500), fill=(160, 160, 166))
+        fd.text((24, 40), "TRACK 1      Bark EP      F01 STAGE 77", font=font(26, 500), fill=(160, 160, 166))
         keys = sorted({(p["key"], p["sub"], p["name"]) for p in pages})
         names = {}
         for k, s, n in keys:

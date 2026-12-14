@@ -1,6 +1,6 @@
 {
   "comment": "The Akai MPC skin's layout (mpc/tools/make_skin.py renders it into mpc/skins/). keys: the MPC's six function keys under the screen, each a list of its pages (pressing the key again shows its next page). A page: two panels, one above the other; each panel is one Q-Link group of four (the top panel Q-Links 13-16, the lower one 9-12; bank direction RowTopDown, so a four-knob MPC banks to the top panel first) and holds four cards (a card: a parameter by name, its label, and 'bi' for a knob centred on zero, 'wide' for a card two columns wide). A panel's header carries its title and caption, a lamp (lit while 'lamp' is on), segmented switches ('switch': one or a list; touch) and a menu ('menu', touch; a double tap opens the list). program: the Program Mode Q-Links, the 16 most-used parameters by name, Q-Link 1..16 (1 = bottom left, 13 = top left).",
-  "accent": "ffff9826",
+  "accent": "fff03848",
   "keys": [
     [
       { "name": "VOICE", "panels": [
@@ -15,7 +15,7 @@
           { "param": "Noise", "label": "NOISE" },
           { "param": "Tune", "label": "TUNE", "bi": true } ] } ] },
       { "name": "PLAY", "panels": [
-        { "title": "INSTRUMENT", "menu": "Velocity curve", "menuCaption": "CURVE", "cards": [
+        { "title": "INSTRUMENT", "cards": [
           { "param": "Type", "label": "TYPE" },
           { "param": "Velocity response", "label": "RESPONSE" },
           { "param": "Stereo spread", "label": "SPREAD" },
@@ -23,7 +23,16 @@
         { "title": "PLAY", "cards": [
           { "param": "Preset", "label": "PRESET", "wide": true },
           { "param": "Sustain", "label": "SUSTAIN" },
-          { "param": "Effects bypass", "label": "EFFECTS BYPASS" } ] } ] }
+          { "param": "Effects bypass", "label": "EFFECTS BYPASS" } ] } ] },
+      { "name": "VELOCITY", "panels": [
+        { "title": "VELOCITY", "caption": "6-POINT VELOCITY CURVE", "cards": [
+          { "param": "Velocity point", "label": "POINT" },
+          { "param": "Velocity in", "label": "IN" },
+          { "param": "Velocity out", "label": "OUT" },
+          { "param": "Velocity curve", "label": "CURVE" } ] },
+        { "title": "KEY OFFSET", "caption": "BLACK KEYS & VELOCITY RESPONSE", "cards": [
+          { "param": "Black-key velocity", "label": "BLACK KEYS", "bi": true, "span": 2 },
+          { "param": "Velocity response", "label": "RESPONSE", "span": 2 } ] } ] }
     ],
     [
       { "name": "COMP EQ", "panels": [

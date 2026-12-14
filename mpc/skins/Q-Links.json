@@ -54,6 +54,29 @@
                 }
             },
             {
+                "Tab": 1,
+                "SubTab": 3,
+                "Bank Direction": "RowTopDown",
+                "Q-Links": {
+                    "Q-Link 1": -1,
+                    "Q-Link 2": -1,
+                    "Q-Link 3": -1,
+                    "Q-Link 4": -1,
+                    "Q-Link 5": -1,
+                    "Q-Link 6": -1,
+                    "Q-Link 7": -1,
+                    "Q-Link 8": -1,
+                    "Q-Link 9": 76,
+                    "Q-Link 10": -1,
+                    "Q-Link 11": 71,
+                    "Q-Link 12": -1,
+                    "Q-Link 13": 73,
+                    "Q-Link 14": 74,
+                    "Q-Link 15": 75,
+                    "Q-Link 16": 72
+                }
+            },
+            {
                 "Tab": 2,
                 "SubTab": 1,
                 "Bank Direction": "RowTopDown",

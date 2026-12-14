@@ -11,7 +11,7 @@ Everything below is also tested on a computer: in the SDK's host simulator (a ho
 our own VST 2.4 host, and on Linux ARM in Docker. If you try it on an MPC, please report back (the list is in the
 zip's `INSTALL.txt` and [below](#what-to-report-back)).
 
-![The VOICE page on the MPC's screen: the aluminium plate, two panels of four knobs](manual/img/mpc/mpc-voice.png?v=ab028bbc)
+![The VOICE page on the MPC's screen: Stage Red & Smoked Obsidian plate with two panels of four knobs](manual/img/mpc/mpc-voice.png?v=ab028bbc)
 
 ## Contents
 
@@ -50,19 +50,15 @@ a plugin runs inside the MPC software.
 
 ## The pages and the Q-Links
 
-The screen is the desktop plugin's look, drawn for the MPC: a rounded brushed-aluminium plate with the BARK EP
-wordmark and the page's name on its rail, round a black body that holds two panels, one above the other. Each panel
-is one group of four Q-Links: its title (with a lamp when the section has a switch), its switches in its header as on
-the plugin (touch them; a menu opens with a tap), and four cards in a row, each a large knob (the plugin's knob: a
-black skirt, a spun-aluminium cap, a scale whose ticks light up to the value) with its name above and its value
-below, or a segmented switch. The MPC draws its own header (track, plugin, preset) above and its function keys below.
+The skin uses Bark EP's **Stage Red & Smoked Obsidian** theme, drawn at 2x scale using the plugin's own vector/pixel primitives (`skin_draw.c`): a split brushed-crimson top rail with the geometric BARK EP emblem, pilot lamp, and page indicator above a smoked-obsidian chassis and dark instrument panels. Each panel is one group of four Q-Links: its title (with a lamp when the section has a switch), its switches in its header (touch them; a menu opens with a tap), and cards in a row — each a glowing red-arc knob with outer tick ring, spun gunmetal cap, and crisp pointer needle, or a crimson-keyed segmented switch. The MPC draws its own header (track, plugin, preset) above and its function keys below.
 
-Eight pages on the MPC's six function keys (press a key again for its next page):
+Nine pages on the MPC's six function keys (press a key again for its next page):
 
 | Key | Page | Top panel (Q-Links 13-16) | Lower panel (Q-Links 9-12) |
 |---|---|---|---|
 | 1 | VOICE | VOICE, how the note is struck: TONE, BARK, BELL, HAMMER | VOICE, how notes die away: DECAY, RELEASE, NOISE, TUNE |
 | 1 | PLAY | INSTRUMENT: TYPE, RESPONSE, SPREAD, LEVEL | PLAY: PRESET (a wide card), SUSTAIN, EFFECTS BYPASS |
+| 1 | VELOCITY | VELOCITY (6-point curve): POINT (P1-P6), IN, OUT, CURVE | KEY OFFSET: BLACK KEYS (-64..+64), RESPONSE |
 | 2 | COMP EQ | COMP (OFF/ON, RATIO): THRESHOLD, ATTACK, RELEASE, MAKE-UP | EQ: LOW, MID, MID FREQ, HIGH |
 | 2 | DRIVE | DRIVE: TYPE, AMOUNT, TONE, MIX | MOTOR (OFF/ON): DEPTH, SPEED, SHAPE, SYNC |
 | 3 | FILTER | FILTER: TYPE, FREQ, RESO, LFO AMOUNT | FILTER LFO: SHAPE, RATE, SYNC, TRIGGER |
@@ -70,13 +66,13 @@ Eight pages on the MPC's six function keys (press a key again for its next page)
 | 5 | DELAY | CHORUS (OFF/ON): DEPTH, SPEED, FEEDBACK, SYNC | DELAY (OFF/DIG/ANA/TAPE, SYNC): MIX, TIME, FEEDBACK, TONE |
 | 6 | REVERB | REVERB: TYPE, MIX, DECAY, TONE | REVERB, the room: PRE-DELAY, SIZE, MODULATION, LOW CUT |
 
-Every one of the 72 parameters is on a page. On an MPC with 16 Q-Links the top two rows of knobs play the two panels
+Every one of the 77 parameters is on a page. On Key 1 -> `VELOCITY`, Q-Links 13-16 map directly to `POINT`, `IN`, `OUT`, `CURVE` (matching the FM-1's K1-K4 knobs), and touch overlays allow editing each point or choosing a preset curve directly on screen. On an MPC with 16 Q-Links the top two rows of knobs play the two panels
 (the knob next to a card turns it); on one with four, the knobs play the top panel first, and touching a card brings
-its panel under them (the focus rectangle wraps the panel). A double tap on a card opens the MPC's large editor (a
-list for TYPE, SYNC, PRESET and the other named choices).
+its panel under them (the focus rectangle wraps the panel). A double tap on a card opens the MPC's large editor (knob overlay for continuous controls, list menu for TYPE, POINT, CURVE, SYNC, PRESET and the other named choices).
 
 <p align="center">
   <img src="manual/img/mpc/mpc-play.png?v=ecc85df1" width="384" alt="PLAY: the instrument, the preset, SUSTAIN and EFFECTS BYPASS">
+  <img src="manual/img/mpc/mpc-velocity.png" width="384" alt="VELOCITY: 6-point velocity curve (POINT, IN, OUT, CURVE) and black-key velocity offset">
   <img src="manual/img/mpc/mpc-comp_eq.png?v=1e691902" width="384" alt="COMP EQ: the compressor with its switch and ratio, the EQ">
   <img src="manual/img/mpc/mpc-drive.png?v=7f1d8c3a" width="384" alt="DRIVE: the drive and the motor">
   <img src="manual/img/mpc/mpc-filter.png?v=832bbdec" width="384" alt="FILTER: the filter and its LFO">
@@ -105,8 +101,9 @@ VOICE page's 1280 x 640 crop for the plugin catalogue.
 
 ## What it does
 
-- **Parameters**: the desktop plugin's 72, with the same names, ranges and order (`plugin/gen/params_map.h`): the
-  app's 67 with their FM-1 values and texts, then TUNE, PRESET, SUSTAIN, EFFECTS BYPASS and VELOCITY RESPONSE. Their
+- **Parameters**: the desktop plugin's 77, with the same names, ranges and order (`plugin/gen/params_map.h`): the
+  app's 67 with their FM-1 values and texts, then TUNE, PRESET, SUSTAIN, EFFECTS BYPASS, VELOCITY RESPONSE,
+  VELOCITY CURVE, VELOCITY POINT, VELOCITY IN, VELOCITY OUT, and BLACK-KEY VELOCITY. Their
   ids (`p<FM-1 id>`) are permanent, so saved projects stay valid. A change the app makes itself (a CC, a program
   change, a preset) moves the MPC's knob too.
 - **Programs**: F01-F69 (including 12 Wurlitzer 140B/200A presets). The MPC's program select, a MIDI program change and the PRESET parameter load the same
