@@ -17,4 +17,22 @@ PY="${PYTHON:-python3}"
 if [ "$(uname -s)" != Linux ] || [ "$(uname -m)" != x86_64 ]; then
     docker info >/dev/null 2>&1 || { echo "build.sh: Docker is not running"; exit 1; }
 fi
-exec "$PY" tools/build.py "$@"
+"$PY" tools/build.py "$@"
+if [ "${SKIP_LV2:-0}" != "1" ]; then
+    LV2_VER=""
+    prev=""
+    for arg in "$@"; do
+        if [ "$prev" = "--release" ]; then
+            LV2_VER="$arg"
+            break
+        fi
+        case "$arg" in
+            --release=*) LV2_VER="${arg#--release=}"; break ;;
+        esac
+        prev="$arg"
+    done
+    [ -n "$LV2_VER" ] || LV2_VER="$(tr -d ' \t\r\n' < VERSION)"
+    if command -v zig >/dev/null 2>&1 || [ -n "${ZIG:-}" ] || [ -f .local/mpc-sdk/.sdk-tools/zigenv/bin/python ]; then
+        "$PY" lv2/build.py --target all --version "$LV2_VER"
+    fi
+fi

@@ -46,6 +46,7 @@ firmware can always be put back ([how](#going-back-to-the-original-firmware)). S
 16. [Appendix: the Ableton Move](#16-appendix-the-ableton-move)
 17. [Appendix: the desktop plugin](#17-appendix-the-desktop-plugin)
 18. [Appendix: the Akai MPC](#18-appendix-the-akai-mpc)
+19. [Appendix: the LV2 plugin (Linux / Raspberry Pi OS)](#19-appendix-the-lv2-plugin-linux--raspberry-pi-os)
 
 ## 1. Getting started
 
@@ -1404,6 +1405,15 @@ in the plugin. The download, the install (by hand, or from the Open MPC catalogu
 [docs/MPC.md](MPC.md).
 
 ![Bark EP on the Akai MPC: the VOICE page](manual/img/mpc/mpc-voice.png?v=ab028bbc)
+
+## 19. Appendix: the LV2 plugin (Linux / Raspberry Pi OS)
+
+Bark EP also ships as a headless LV2 instrument plugin (`bark-ep.lv2`) packaged in versioned Debian `.deb` installers
+(`bark-ep-lv2_<version>_arm64.deb` and `armhf.deb` tuned for Raspberry Pi CM0 / Cortex-A53, plus `amd64.deb` for
+x86_64 Linux). It exposes all 73 parameters via standard LV2 control ports (grouped into `pg:Group` sections with
+enumerated `lv2:scalePoint` labels and `midi:binding` CCs), all 70 factory presets (`presets.ttl`), MIDI / CA-031
+14-bit velocity / `time:Position` tempo input, and `state:interface` persistence, with zero X11 or GUI dependencies for
+embedded LVGL and standard Linux LV2 hosts. See [docs/LV2.md](LV2.md) for installation and host integration details.
 
 ---
 

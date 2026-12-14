@@ -51,9 +51,57 @@
 #include "frp_os.h"
 #include "../../firmware/src/uac_fir.h"
 
+#if FRP_SLOTS < 1 || FRP_SLOTS > 16
+#error "FRP_SLOTS must be in 1..16"
+#endif
+
 static const frp_slot_api_t *const SLOT[FRP_SLOTS] = {
-    &frp_slot_0, &frp_slot_1, &frp_slot_2, &frp_slot_3, &frp_slot_4, &frp_slot_5, &frp_slot_6, &frp_slot_7,
-    &frp_slot_8, &frp_slot_9, &frp_slot_10, &frp_slot_11, &frp_slot_12, &frp_slot_13, &frp_slot_14, &frp_slot_15,
+    &frp_slot_0,
+#if FRP_SLOTS >= 2
+    &frp_slot_1,
+#endif
+#if FRP_SLOTS >= 3
+    &frp_slot_2,
+#endif
+#if FRP_SLOTS >= 4
+    &frp_slot_3,
+#endif
+#if FRP_SLOTS >= 5
+    &frp_slot_4,
+#endif
+#if FRP_SLOTS >= 6
+    &frp_slot_5,
+#endif
+#if FRP_SLOTS >= 7
+    &frp_slot_6,
+#endif
+#if FRP_SLOTS >= 8
+    &frp_slot_7,
+#endif
+#if FRP_SLOTS >= 9
+    &frp_slot_8,
+#endif
+#if FRP_SLOTS >= 10
+    &frp_slot_9,
+#endif
+#if FRP_SLOTS >= 11
+    &frp_slot_10,
+#endif
+#if FRP_SLOTS >= 12
+    &frp_slot_11,
+#endif
+#if FRP_SLOTS >= 13
+    &frp_slot_12,
+#endif
+#if FRP_SLOTS >= 14
+    &frp_slot_13,
+#endif
+#if FRP_SLOTS >= 15
+    &frp_slot_14,
+#endif
+#if FRP_SLOTS >= 16
+    &frp_slot_15,
+#endif
 };
 static atomic_int slot_used[FRP_SLOTS];
 #define UQ 512u                          /* the UI queue (power of two) */
@@ -309,7 +357,7 @@ static int park_midi_key(uint8_t st, uint8_t d1)   /* the MIDI's entry (FRP_NPAR
     if (t == 0xC0u) return (int)(FRP_NPARAM + 16u * 128u + ch);
     if (t == 0xD0u) return (int)(FRP_NPARAM + 16u * 128u + 16u + ch);
     if (t == 0xE0u) return (int)(FRP_NPARAM + 16u * 128u + 32u + ch);
-    if (t != 0xB0u || cc == 0u || cc == 32u || cc == 6u || cc == 38u || (cc >= 64u && cc <= 69u) || (cc >= 96u && cc <= 101u) ||
+    if (t != 0xB0u || cc == 0u || cc == 32u || cc == 6u || cc == 38u || (cc >= 64u && cc <= 69u) || cc == 88u || (cc >= 96u && cc <= 101u) ||
         cc >= 120u) return -1;
     return (int)(FRP_NPARAM + ch * 128u + cc);
 }

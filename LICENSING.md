@@ -32,6 +32,7 @@ complete source under the same licence too.
 | The plugin test tools, fetched pinned by `tools/plugin_deps.sh` and run only (never shipped): clap-validator (MIT), pluginval (GPL-3.0); wine (LGPL-2.1, in Docker, the Windows tests) | MIT, GPL-3.0, LGPL-2.1 | their own repositories |
 | Michroma (`assets/fonts/Michroma-Regular.ttf`): the desktop plugin UI's wordmark and section titles (`plugin/ui/`) | SIL OFL 1.1 | `assets/fonts/OFL-Michroma.txt` |
 | JieLi AC79 SDK: `uboot.boot`, `cfg_tool.bin`, `eq_cfg_hw.bin` are read from your SDK checkout at build time and placed in the package; no SDK files are in this tree. Every release attaches the licence text as `Apache-2.0.txt` | Apache-2.0 | `LICENSES/Apache-2.0.txt`; <https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK> |
+| LV2 C headers (`lv2/include/lv2/`: core, atom, midi, urid, time, state, port-groups, presets) | ISC | `lv2/include/lv2/LICENSE` |
 
 Every plugin package (`tools/plugin_pack.sh`, docs/PLUGIN.md "Packages") carries `LICENSE.txt`, `SOURCE.txt` and a
 `THIRD-PARTY-NOTICES.txt` with the full licence text of each item above that its binaries contain, taken from the

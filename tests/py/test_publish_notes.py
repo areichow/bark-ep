@@ -70,6 +70,9 @@ def test_structured_release_notes_and_trailers():
     assert "`bark-ep-20261206.0-c1.fwsc`" in notes
     assert "`bark-ep-20261206.0.dock`" in notes
     assert "`bark-ep-20261206.0-mpc.zip`" in notes
+    assert "`bark-ep-lv2_20261206.0_arm64.deb`" in notes
+    assert "`bark-ep-lv2_20261206.0_armhf.deb`" in notes
+    assert "`bark-ep-lv2_20261206.0_amd64.deb`" in notes
     assert "Full commit log: `v20261201.1...v20261206.0`" in notes
 
 
@@ -126,6 +129,7 @@ def test_cli_print_notes_and_dry_run():
         check=True,
     )
     assert "[dry-run] gh release create v" in p_dry.stdout
+    assert "bark-ep-lv2_" in p_dry.stdout and "_arm64.deb" in p_dry.stdout
     assert "--notes <generated>" in p_dry.stdout
     assert "--generate-notes" not in p_dry.stdout
     assert "--- Generated Release Notes Preview ---" in p_dry.stdout

@@ -33,7 +33,9 @@
 #include "../gen/params_map.h"
 #include "../frp_ui_iface.h"           /* FRP_VEL_*, FRP_TEMPO_* */
 
+#ifndef FRP_SLOTS
 #define FRP_SLOTS 16u                    /* the slots: the instances that can play at once */
+#endif
 #define FRP_FS 44100u                    /* the app's rate: always */
 #define FRP_SETTINGS_N 256u              /* params.c settings_t */
 #define FRP_BASE_N 80u                   /* params.c P_SLOTS */
@@ -114,9 +116,52 @@ typedef struct frp_slot_api {
 } frp_slot_api_t;
 
 #define FRP_SLOT_DECL(n) extern const frp_slot_api_t frp_slot_##n;
-FRP_SLOT_DECL(0) FRP_SLOT_DECL(1) FRP_SLOT_DECL(2) FRP_SLOT_DECL(3) FRP_SLOT_DECL(4) FRP_SLOT_DECL(5)
-FRP_SLOT_DECL(6) FRP_SLOT_DECL(7) FRP_SLOT_DECL(8) FRP_SLOT_DECL(9) FRP_SLOT_DECL(10) FRP_SLOT_DECL(11)
-FRP_SLOT_DECL(12) FRP_SLOT_DECL(13) FRP_SLOT_DECL(14) FRP_SLOT_DECL(15)
+FRP_SLOT_DECL(0)
+#if FRP_SLOTS >= 2
+FRP_SLOT_DECL(1)
+#endif
+#if FRP_SLOTS >= 3
+FRP_SLOT_DECL(2)
+#endif
+#if FRP_SLOTS >= 4
+FRP_SLOT_DECL(3)
+#endif
+#if FRP_SLOTS >= 5
+FRP_SLOT_DECL(4)
+#endif
+#if FRP_SLOTS >= 6
+FRP_SLOT_DECL(5)
+#endif
+#if FRP_SLOTS >= 7
+FRP_SLOT_DECL(6)
+#endif
+#if FRP_SLOTS >= 8
+FRP_SLOT_DECL(7)
+#endif
+#if FRP_SLOTS >= 9
+FRP_SLOT_DECL(8)
+#endif
+#if FRP_SLOTS >= 10
+FRP_SLOT_DECL(9)
+#endif
+#if FRP_SLOTS >= 11
+FRP_SLOT_DECL(10)
+#endif
+#if FRP_SLOTS >= 12
+FRP_SLOT_DECL(11)
+#endif
+#if FRP_SLOTS >= 13
+FRP_SLOT_DECL(12)
+#endif
+#if FRP_SLOTS >= 14
+FRP_SLOT_DECL(13)
+#endif
+#if FRP_SLOTS >= 15
+FRP_SLOT_DECL(14)
+#endif
+#if FRP_SLOTS >= 16
+FRP_SLOT_DECL(15)
+#endif
 
 /* the user presets' cache for program changes 16..31 (bridge.c; the slots call it on the audio thread): the k-th
  * user preset's values and name, 0 ok, -1 none there. Lock-free (a sequence lock over a fixed table). */

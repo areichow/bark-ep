@@ -1,0 +1,10 @@
+
+Two questions for you:
+1. How much space could we save if we dropped the vibraphone and marima models? Don't plan that change yet, and don't spend too much time on getting byte-level accuracy if it requires a lot of thought. Exact answer is great, but I'm just looking for a ballpark figure.
+
+2. My SMK-37 user has asked if I could create a module version of Bark EP for fm1-dock. Would it be possible to create an fm1-dock module for Bark EP? fm1-dock is a firmware that lets you run various synth modules. Quite a few standalone FM-1 firmwares have created modules for fm1-dock, allowing you to switch between synth/sound modules without having to reflash the FM-1 completely. You can find the source to fm1-dock here: `/home/rev/dev/bark-ep/.local/fm1-dock` and in the subdir `modules/` you'll find some of the modules built for fm1-dock.
+
+Possible cases that might make Bark EP fit as a fm1-dock module:
+- Creating an fm1-dock module that includes all of Bark EP, all instruments and FX
+- Creating an fm1-dock module that includes only one instrument at a time (Wurli 140/200, Rhodes, Marimba, Vibes being separate modules)
+- As I understand it, fm1-dock provides it's own FX section. If we can't fit all of Bark EP or one instrument at a time, creating an fm1-dock module without FX could be an option as well.

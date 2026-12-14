@@ -326,9 +326,16 @@ plugin-hosts: plugin       ## macOS: the VST3 / AU in Apple's AU host and a JUCE
 # with the MPC Plugin SDK's toolchain (zig; the SDK fetched into .local/mpc-sdk on first use). Nothing is installed.
 MPC_J ?= 2
 MPC_VER ?= $(shell cat VERSION)
-.PHONY: mpc mpc-catalog test-mpc dist publish web dock
+LV2_VER ?= $(shell cat VERSION)
+.PHONY: mpc mpc-catalog test-mpc lv2 test-lv2 dist publish web dock
 mpc:                       ## build/mpc: the plugin folder (both ARM builds, validated), bark-ep-<VER>-mpc.zip, native test build
 	nice -n 15 $(PY) mpc/build.py --target all --tools --version $(MPC_VER) -j$(MPC_J)
+
+lv2:                       ## build/lv2 + build/bark-ep-lv2_<VER>_{arm64,armhf,amd64}.deb (headless LV2 for x64 + RPi CM0)
+	nice -n 15 $(PY) lv2/build.py --target all --tools --version $(LV2_VER) -j$(MPC_J)
+
+test-lv2: lv2              ## build LV2 bundles + .deb packages and run tests/py/test_lv2.py
+	$(PY) -m pytest -q tests/py/test_lv2.py
 
 web:                       ## build web/dist (WebAssembly emulator + web installer + firmware.json) for VERSION
 	@VER=$$(cat VERSION); \
@@ -349,26 +356,30 @@ dock:                      ## build build/bark-ep.dock for fm1-dock (6 EP models
 	@sz=$$(wc -c < build/bark-ep.dock); test "$$sz" -le 278528 || { echo "FAIL: build/bark-ep.dock is $$sz B (> 278528 B / 272 KiB)"; exit 1; }
 	$(PY) "$(FM1_DOCK)/tools/hbmod.py" --info build/bark-ep.dock
 
-dist:                      ## build all 6 release artifacts for VERSION + build/SHA256SUMS.txt
+dist:                      ## build all 9 release artifacts for VERSION + build/SHA256SUMS.txt
 	@VER=$$(cat VERSION); \
-	./build.sh --board smk37 --release "$$VER" && \
-	./build.sh --board smk37 --model elite --release "$$VER" && \
-	./build.sh --board smk37 --model mke --release "$$VER" && \
-	./build.sh --c1 --release "$$VER" && \
+	SKIP_LV2=1 ./build.sh --board smk37 --release "$$VER" && \
+	SKIP_LV2=1 ./build.sh --board smk37 --model elite --release "$$VER" && \
+	SKIP_LV2=1 ./build.sh --board smk37 --model mke --release "$$VER" && \
+	SKIP_LV2=1 ./build.sh --c1 --release "$$VER" && \
 	$(MAKE) mpc MPC_VER="$$VER" && \
 	cp "build/mpc/bark-ep-$$VER-mpc.zip" "build/bark-ep-$$VER-mpc.zip" && \
 	$(MAKE) dock && \
 	cp build/bark-ep.dock "build/bark-ep-$$VER.dock" && \
+	$(MAKE) lv2 LV2_VER="$$VER" && \
 	(cd build && sha256sum \
 	  "bark-ep-$$VER-c1.fwsc" \
 	  "bark-ep-$$VER-smk37.fwsc" \
 	  "bark-ep-$$VER-smk37-elite.fwsc" \
 	  "bark-ep-$$VER-smk37-mke.fwsc" \
 	  "bark-ep-$$VER-mpc.zip" \
-	  "bark-ep-$$VER.dock" > SHA256SUMS.txt) && \
+	  "bark-ep-$$VER.dock" \
+	  "bark-ep-lv2_$${VER}_arm64.deb" \
+	  "bark-ep-lv2_$${VER}_armhf.deb" \
+	  "bark-ep-lv2_$${VER}_amd64.deb" > SHA256SUMS.txt) && \
 	cat build/SHA256SUMS.txt
 
-publish:                   ## validate fmhub.json, build all 6 release artifacts, push main, and publish GitHub release (Hub auto-updates)
+publish:                   ## validate fmhub.json, build all 9 release artifacts, push main, and publish GitHub release (Hub auto-updates)
 	$(PY) tools/publish.py
 
 mpc-catalog: mpc           ## build/mpc/Frodhes-<MPC_VER>-mpc-{armv7,aarch64}.zip: the open-mpc catalogue's per-build zips from the

@@ -66,7 +66,8 @@ Download all builds from the [releases page](https://github.com/areichow/bark-ep
 | **SMK-37 Pro** | `bark-ep-<version>-smk37.fwsc` | 10 voices (`SMK-37 Pro_1968`) — see [docs/SMK37.md](docs/SMK37.md) |
 | **SMK-37 Elite** | `bark-ep-<version>-smk37-elite.fwsc` | 10 voices (`SMK-37 Elite_1968`) — see [docs/SMK37.md](docs/SMK37.md) |
 | **MKE-P37** | `bark-ep-<version>-smk37-mke.fwsc` | 10 voices (`MKE-P37_1968`) — see [docs/SMK37.md](docs/SMK37.md) |
-| **Akai MPC Standalone** | `bark-ep-<version>-mpc.zip` | `arm32` + `arm64`, 16 voices, 69 presets, MPC OS 3.10.1+ — see [docs/MPC.md](docs/MPC.md) |
+| **Akai MPC Standalone** | `bark-ep-<version>-mpc.zip` | `arm32` + `arm64`, 16 voices, 70 presets, MPC OS 3.10.1+ — see [docs/MPC.md](docs/MPC.md) |
+| **Linux / Raspberry Pi OS (LV2)** | `bark-ep-lv2_<version>_{arm64,armhf,amd64}.deb` | Headless LV2 (`bark-ep.lv2`), 16 voices, 70 presets, Cortex-A53 / x64 — see [docs/LV2.md](docs/LV2.md) |
 | **Ableton Move** | `frodhes-module.tar.gz` | 16 voices on every instrument (upstream Schwung module target; Bark EP Move build planned) — see [docs/MOVE.md](docs/MOVE.md) |
 
 ## Manual & documentation
@@ -74,7 +75,7 @@ Download all builds from the [releases page](https://github.com/areichow/bark-ep
 The Bark EP user manual covers every instrument, page, knob, button, effect, and MIDI CC:
 
 - **[The user manual](docs/MANUAL.md)**
-- **Other targets & formats**: [SMK-37](docs/SMK37.md) · [Akai MPC](docs/MPC.md) · [Ableton Move](docs/MOVE.md) · [Desktop plugin](docs/PLUGIN.md)
+- **Other targets & formats**: [SMK-37](docs/SMK37.md) · [Akai MPC](docs/MPC.md) · [LV2 (Linux / Raspberry Pi OS)](docs/LV2.md) · [Ableton Move](docs/MOVE.md) · [Desktop plugin](docs/PLUGIN.md)
 - **[Rhodes physical model spec](docs/model/RHODES_PHYSICS.md)**
 - **[Wurlitzer 140B / 200A physical model spec](docs/model/WURLITZER_PHYSICS.md)**
 
@@ -93,7 +94,7 @@ Vestal's [fm1-velocity](https://github.com/charlesvestal/fm1-velocity).
 ## For developers
 
 How to build, test, and contribute: [docs/BUILD.md](docs/BUILD.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
-To build all 6 release artifacts for the current `VERSION`, run `make dist`. To build the WebAssembly emulator + web installer (`web/dist/`), run `make web`. To validate `fmhub.json`, build, push, and create a GitHub release, run `make publish`.
+To build all 9 release artifacts (including the `arm64`, `armhf`, and `amd64` LV2 `.deb` installers) for the current `VERSION`, run `make dist` (or `make lv2` for LV2 alone). To build the WebAssembly emulator + web installer (`web/dist/`), run `make web`. To validate `fmhub.json`, build, push, and create a GitHub release, run `make publish`.
 
 ## Support
 

@@ -14,12 +14,14 @@ Usage:
   tools/publish.py --no-build [--notes TEXT] # Publish already-built artifacts in build/
 """
 import argparse
+import io
 import json
 import os
 import re
 import struct
 import subprocess
 import sys
+import tarfile
 import zlib
 from pathlib import Path
 
@@ -293,6 +295,83 @@ def verify_dock_module(ver):
         if got_crc != crc:
             die(f"{fn}: CRC mismatch (got {got_crc:08x}, header {crc:08x})")
     print(f"  OK  {fn}  ({len(raw)} B, {name} abi {abi}, {n_relocs} relocs, crc {crc:08x})")
+
+
+def _parse_ar(raw, fn):
+    if not raw.startswith(b"!<arch>\n"):
+        die(f"{fn}: missing Debian ar magic")
+    pos = 8
+    members = {}
+    while pos < len(raw):
+        if pos + 60 > len(raw):
+            die(f"{fn}: truncated ar header at offset {pos}")
+        hdr = raw[pos:pos + 60]
+        if hdr[58:60] != b"`\n":
+            die(f"{fn}: corrupt ar trailer at offset {pos}")
+        name = hdr[:16].decode("ascii", errors="replace").strip().rstrip("/")
+        size = int(hdr[48:58].decode("ascii").strip())
+        pos += 60
+        if pos + size > len(raw):
+            die(f"{fn}: truncated ar member {name!r}")
+        members[name] = raw[pos:pos + size]
+        pos += size + (size & 1)
+    return members
+
+
+def verify_lv2_debs(ver):
+    specs = (
+        ("arm64", 2, 183),  # ELFCLASS64, EM_AARCH64
+        ("armhf", 1, 40),   # ELFCLASS32, EM_ARM
+        ("amd64", 2, 62),   # ELFCLASS64, EM_X86_64
+    )
+    for arch, want_class, want_machine in specs:
+        fn = f"bark-ep-lv2_{ver}_{arch}.deb"
+        p = BUILD / fn
+        if not p.is_file():
+            die(f"missing artifact: {p}")
+        members = _parse_ar(p.read_bytes(), fn)
+        if members.get("debian-binary") != b"2.0\n":
+            die(f"{fn}: invalid debian-binary member: {members.get('debian-binary')!r}")
+        if "control.tar.gz" not in members or "data.tar.gz" not in members:
+            die(f"{fn}: expected control.tar.gz and data.tar.gz, got {sorted(members)}")
+
+        with tarfile.open(fileobj=io.BytesIO(members["control.tar.gz"]), mode="r:gz") as ctf:
+            ctrl_m = next((m for m in ctf.getmembers() if m.name.lstrip("./") == "control"), None)
+            if not ctrl_m:
+                die(f"{fn}: control.tar.gz missing control file")
+            ctrl_txt = ctf.extractfile(ctrl_m).read().decode("utf-8", errors="replace")
+            fields = {}
+            for ln in ctrl_txt.splitlines():
+                if ":" in ln and not ln[0].isspace():
+                    k, v = ln.split(":", 1)
+                    fields[k.strip()] = v.strip()
+            if fields.get("Package") != "bark-ep-lv2":
+                die(f"{fn}: expected Package 'bark-ep-lv2', got {fields.get('Package')!r}")
+            if fields.get("Version") != ver:
+                die(f"{fn}: expected Version {ver!r}, got {fields.get('Version')!r}")
+            if fields.get("Architecture") != arch:
+                die(f"{fn}: expected Architecture {arch!r}, got {fields.get('Architecture')!r}")
+
+        with tarfile.open(fileobj=io.BytesIO(members["data.tar.gz"]), mode="r:gz") as dtf:
+            by_name = {m.name.lstrip("./"): m for m in dtf.getmembers() if m.isfile()}
+            req = (
+                "usr/lib/lv2/bark-ep.lv2/bark-ep.so",
+                "usr/lib/lv2/bark-ep.lv2/manifest.ttl",
+                "usr/lib/lv2/bark-ep.lv2/bark-ep.ttl",
+                "usr/lib/lv2/bark-ep.lv2/presets.ttl",
+                "usr/share/doc/bark-ep-lv2/copyright",
+            )
+            missing = [r for r in req if r not in by_name]
+            if missing:
+                die(f"{fn}: data.tar.gz missing {missing}")
+            so_bytes = dtf.extractfile(by_name["usr/lib/lv2/bark-ep.lv2/bark-ep.so"]).read()
+            if len(so_bytes) < 52 or so_bytes[:4] != b"\x7fELF":
+                die(f"{fn}: bark-ep.so is not an ELF binary")
+            ei_class, ei_data = so_bytes[4], so_bytes[5]
+            e_machine = struct.unpack_from("<H", so_bytes, 18)[0]
+            if ei_data != 1 or ei_class != want_class or e_machine != want_machine:
+                die(f"{fn}: ELF mismatch (class={ei_class}, data={ei_data}, machine={e_machine})")
+        print(f"  OK  {fn}  ({arch}, ELF class={want_class} machine={want_machine}, so {len(so_bytes)} B)")
 
 
 def find_prev_tag(current_tag, rev="HEAD", repo=ROOT):
@@ -667,6 +746,8 @@ def build_release_notes(ver, prev_tag=None, commits=None):
         f"- **SMK-37 Pro / Elite / MKE-P37**: `bark-ep-{ver}-smk37.fwsc`, "
         f"`bark-ep-{ver}-smk37-elite.fwsc`, `bark-ep-{ver}-smk37-mke.fwsc`",
         f"- **Akai MPC**: `bark-ep-{ver}-mpc.zip` (`arm32` + `arm64` VST plugin)",
+        f"- **Linux / Raspberry Pi OS (LV2)**: `bark-ep-lv2_{ver}_arm64.deb` (CM0 / RPi 64-bit), "
+        f"`bark-ep-lv2_{ver}_armhf.deb` (CM0 / RPi 32-bit), `bark-ep-lv2_{ver}_amd64.deb` (x64 Linux)",
         "- **Checksums**: `SHA256SUMS.txt` (SHA-256 verification for all artifacts)",
     ]
     if prev_tag:
@@ -720,6 +801,9 @@ def main():
         f"build/bark-ep-{ver}-smk37-mke.fwsc",
         f"build/bark-ep-{ver}-mpc.zip",
         f"build/bark-ep-{ver}.dock",
+        f"build/bark-ep-lv2_{ver}_arm64.deb",
+        f"build/bark-ep-lv2_{ver}_armhf.deb",
+        f"build/bark-ep-lv2_{ver}_amd64.deb",
         "build/SHA256SUMS.txt",
     ]
 
@@ -745,6 +829,7 @@ def main():
 
     verify_fwsc_identities(ver)
     verify_dock_module(ver)
+    verify_lv2_debs(ver)
     for rel in assets:
         if not (ROOT / rel).is_file():
             die(f"missing release asset: {rel}")

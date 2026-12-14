@@ -21,10 +21,10 @@ Physically modeled electric piano, vibraphone, and marimba firmware for the M-VA
 
 ## Build and test
 
-- Host: `make test` (tests/scripts through `build/host/bark-ep`), `make test-smk`, `make pytest`, `make host` (build/host/bark-ep.wav and
+- Host: `make test` (tests/scripts through `build/host/bark-ep`), `make test-smk`, `make pytest`, `make test-lv2` (LV2 bundles + `.deb` checks), `make host` (build/host/bark-ep.wav and
   screen PNGs; no Docker needed).
 - Firmware: `./build.sh --c1` -> `build/bark-ep-c1.fwsc` (dev) or `--release "$(cat VERSION)"` -> `build/bark-ep-<ver>-c1.fwsc`
-  (the FM-1's two-core package: 14 voices, full-rate reverb); `make dist` builds all 6 release targets (`bark-ep-<ver>-*.fwsc`, `bark-ep-<ver>-mpc.zip`, and `bark-ep-<ver>.dock`).
+  (the FM-1's two-core package: 14 voices, full-rate reverb); `make lv2` builds the headless LV2 bundles and Debian `.deb` packages (`build/bark-ep-lv2_<ver>_{arm64,armhf,amd64}.deb`); `make dist` builds all 9 release targets (`bark-ep-<ver>-*.fwsc`, `bark-ep-<ver>-mpc.zip`, `bark-ep-<ver>.dock`, and `bark-ep-lv2_<ver>_{arm64,armhf,amd64}.deb`).
   JieLi toolchain + 3 AC79 SDK files in `.local/`, Docker on macOS.
 - Device: `echo y | python3 tools/fm1_install.py build/bark-ep-c1.fwsc`, then `tools/hil_c1_soak.py --row 277`, `tools/hil_scan.py`, `tools/hil_cpu.py`,
   `tools/hil_seq.py`, `tools/hil_jack.py` (sandbox off for CoreAudio). Test the FM-1 yourself over MIDI + USB audio;
