@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The Frodhes VST3 in a minimal offline VST3 host (the SDK's own hosting classes), for tools/plugin_dist.py:
+// Bark-EP in a minimal VST3 host (the SDK's own hosting classes), for tools/plugin_dist.py:
 //   vst3_render PLUGIN.vst3 RATE FRAMES EVENTS.txt OUT.f32 [ENGINE]
+//   vst3_render PLUGIN.vst3 --selftest
 // EVENTS.txt: one MIDI event a line, "FRAME STATUS DATA1 DATA2" (decimal, frames from the start, sorted), the format
 // of tools/plugin_au_render.swift. Notes go as VST3 note events; a controller goes the way a DAW sends it: through the
 // plugin's IMidiMapping, as a point on the parameter it names, at the event's frame. The render is cut at every
@@ -19,6 +20,7 @@
 #include "pluginterfaces/vst/ivstaudioprocessor.h"
 #include "pluginterfaces/vst/ivsteditcontroller.h"
 #include "pluginterfaces/vst/ivstmidicontrollers.h"
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -30,16 +32,20 @@ using namespace Steinberg::Vst;
 
 int main(int argc, char **argv)
 {
-    if (argc < 6) {
-        fprintf(stderr, "usage: vst3_render PLUGIN.vst3 RATE FRAMES EVENTS.txt OUT.f32 [ENGINE]\n");
+    const bool selftest = argc == 3 && !strcmp(argv[2], "--selftest");
+    if (!selftest && argc < 6) {
+        fprintf(stderr, "usage: vst3_render PLUGIN.vst3 RATE FRAMES EVENTS.txt OUT.f32 [ENGINE]\n"
+                        "       vst3_render PLUGIN.vst3 --selftest\n");
         return 2;
     }
-    double rate = atof(argv[2]);
-    long total = atol(argv[3]);
+    double rate = selftest ? 44100.0 : atof(argv[2]);
+    long total = selftest ? 8192 : atol(argv[3]);
     int engine = argc > 6 ? atoi(argv[6]) : -1;
     struct Ev { long fr; int st, d1, d2; };
     std::vector<Ev> ev;
-    if (FILE *f = fopen(argv[4], "r")) {
+    if (selftest) {
+        ev = {{1024, 0x90, 60, 110}, {6144, 0x80, 60, 0}};
+    } else if (FILE *f = fopen(argv[4], "r")) {
         Ev e;
         while (fscanf(f, "%ld %d %d %d", &e.fr, &e.st, &e.d1, &e.d2) == 4) ev.push_back(e);
         fclose(f);
@@ -61,7 +67,7 @@ int main(int argc, char **argv)
     FUnknownPtr<IMidiMapping> mm(ctl);
     if (!proc) { fprintf(stderr, "no IAudioProcessor\n"); return 1; }
 
-    ProcessSetup ps{kOffline, kSample32, 512, rate};
+    ProcessSetup ps{selftest ? kRealtime : kOffline, kSample32, 512, rate};
     if (proc->setupProcessing(ps) != kResultOk) { fprintf(stderr, "setupProcessing\n"); return 1; }
     for (int32 i = 0; i < comp->getBusCount(kAudio, kOutput); i++) comp->activateBus(kAudio, kOutput, i, i == 0);
     for (int32 i = 0; i < comp->getBusCount(kEvent, kInput); i++) comp->activateBus(kEvent, kInput, i, i == 0);
@@ -83,7 +89,7 @@ int main(int argc, char **argv)
     }
     uint32 lat_in = proc->getLatencySamples();   /* (a host may ask before setActive: docs/PLUGIN.md "latency") */
     if (comp->setActive(true) != kResultOk) { fprintf(stderr, "setActive\n"); return 1; }
-    proc->setProcessing(true);
+    if (proc->setProcessing(true) != kResultOk) { fprintf(stderr, "setProcessing\n"); return 1; }
     fprintf(stderr, "vst3_render: latency %u before setActive, %u after (%.0f Hz)\n", (unsigned)lat_in,
             (unsigned)proc->getLatencySamples(), rate);
 
@@ -95,6 +101,16 @@ int main(int argc, char **argv)
     pd.inputParameterChanges = &inp;
     pd.outputParameterChanges = &outp;
     pd.processContext = nullptr;
+    if (selftest) {
+        // A host can start with no active audio bus, and reconnect it on the next call.
+        ProcessData disconnected;
+        disconnected.symbolicSampleSize = kSample32;
+        disconnected.numSamples = 32;
+        if (proc->process(disconnected) != kResultOk) {
+            fprintf(stderr, "process with disconnected output\n");
+            return 1;
+        }
+    }
     std::vector<float> out((size_t)total * 2, 0.0f);
     long pos = 0;
     size_t ei = 0;
@@ -147,6 +163,16 @@ int main(int argc, char **argv)
     proc->setProcessing(false);
     comp->setActive(false);
     if (ccmiss) { fprintf(stderr, "%d controllers had no IMidiMapping parameter\n", ccmiss); return 1; }
+    if (selftest) {
+        float peak = 0.f;
+        for (float sample : out) {
+            if (!std::isfinite(sample)) { fprintf(stderr, "non-finite audio output\n"); return 1; }
+            peak = std::fmax(peak, std::fabs(sample));
+        }
+        if (peak <= 0.001f) { fprintf(stderr, "note did not render (peak %.6f)\n", peak); return 1; }
+        printf("ok    VST3 startup, disconnected output, MIDI and stereo audio (peak %.6f)\n", peak);
+        return 0;
+    }
     FILE *o = fopen(argv[5], "wb");
     if (!o || fwrite(out.data(), 4, out.size(), o) != out.size() || fclose(o)) { perror(argv[5]); return 1; }
     return 0;

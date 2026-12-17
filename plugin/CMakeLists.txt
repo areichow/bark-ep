@@ -181,6 +181,17 @@ elseif(APPLE)
     target_link_libraries(frp_update_probe PRIVATE "-framework Foundation" "-framework AppKit")
 endif()
 set(FRP_TEST_TARGETS frp_test_coro frp_clap_render frp_test_update frp_update_probe)
+if(WIN32)
+    set(_frp_vst_hosting "${VST3_SDK_ROOT}/public.sdk/source/vst/hosting")
+    add_executable(frp_vst3_render tests/vst3_render.cpp
+                   "${_frp_vst_hosting}/connectionproxy.cpp" "${_frp_vst_hosting}/eventlist.cpp"
+                   "${_frp_vst_hosting}/hostclasses.cpp" "${_frp_vst_hosting}/module.cpp"
+                   "${_frp_vst_hosting}/module_win32.cpp" "${_frp_vst_hosting}/parameterchanges.cpp"
+                   "${_frp_vst_hosting}/pluginterfacesupport.cpp" "${_frp_vst_hosting}/plugprovider.cpp"
+                   "${_frp_vst_hosting}/processdata.cpp")
+    target_link_libraries(frp_vst3_render PRIVATE base-sdk-vst3 ole32 shell32 uuid)
+    list(APPEND FRP_TEST_TARGETS frp_vst3_render)
+endif()
 if(APPLE)   # the window's test host (tests/py/test_plugin_gui.py)
     add_executable(frp_gui_shot "${FRP_ROOT}/plugin/tests/gui_shot.m")
     target_include_directories(frp_gui_shot PRIVATE "${CLAP_SDK_ROOT}/include" "${FRP_ROOT}/plugin")

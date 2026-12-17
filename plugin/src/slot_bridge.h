@@ -30,7 +30,11 @@
  * REC; the scales, BPM and CLOCK have no CC), the pattern is not loaded, and sb_inert stops what a state from a Move
  * track or a MIDI Start would turn on. Nothing is saved to disk here: the settings live in the host's project (the
  * CLAP state); the user presets are bridge.c's files. */
+#if defined(_WIN32) && defined(_M_X64)
+#include <xmmintrin.h>
+#else
 #include <fenv.h>
+#endif
 #include <stdatomic.h>
 #ifndef FRP_STACKLESS
 #include "coro/coro.h"
@@ -804,10 +808,17 @@ static void sb_events(int timed)
 
 static void sb_step(void)
 {
+#if defined(_WIN32) && defined(_M_X64)
+    unsigned int env = _mm_getcsr();
+    /* The Windows x64 engine uses SSE for floating point. Set round-to-nearest,
+     * mask exceptions, and keep denormals enabled independently of the host and CRT. */
+    _mm_setcsr(0x1f80u);
+#else
     fenv_t env;
     fegetenv(&env);
     fesetenv(FE_DFL_ENV);                /* the host build's floating-point state (no flush-to-zero): the HQ paths'
                                           * bits do not depend on what the host set on its audio thread */
+#endif
     sb.ms++;
     sb.st.steps++;
     sb_events(1);
@@ -833,7 +844,11 @@ static void sb_step(void)
     sb_preset_watch();
     sb_inert();
     sb_publish();
+#if defined(_WIN32) && defined(_M_X64)
+    _mm_setcsr(env);
+#else
     fesetenv(&env);
+#endif
 }
 
 #ifndef FR_HQ

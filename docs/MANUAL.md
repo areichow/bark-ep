@@ -1417,7 +1417,8 @@ enumerated `lv2:scalePoint` labels and `midi:binding` CCs), all 70 factory prese
 embedded LVGL and standard Linux LV2 hosts. See [docs/LV2.md](LV2.md) for installation and host integration details.
 
 On Windows x64, extract `bark-ep-plugin-windows.zip`, copy the CLAP file or the entire VST3 bundle to your DAW's
-plugin folder, and rescan. The instrument appears as **Bark-EP**. See the [desktop plugin guide](PLUGIN.md#packages).
+plugin folder, and rescan. To update an existing Windows installation, close the DAW before replacing the old
+file or bundle. The instrument appears as **Bark-EP** in a 64-bit DAW. See the [desktop plugin guide](PLUGIN.md#packages).
 
 ---
 

@@ -43,6 +43,9 @@
  * Exit: 0 ok, 1 failure, 3 the script is not MIDI-driven (nothing written). */
 #include <dlfcn.h>
 #include <math.h>
+#if defined(_WIN32) && defined(_M_X64)
+#include <xmmintrin.h>
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -530,6 +533,26 @@ static int selftest(void)
     printf("ok    rates: 44100 (latency 258), 48000 (325), 88200 (602), 96000 (698), 176400 (1222), 192000 (1416), "
            "22050 (230) taken, 500 refused; the latency answers before, during and after an activation (the host told "
            "of each change in activate: %d)\n", lat_changes);
+#if defined(_WIN32) && defined(_M_X64)
+    {
+        unsigned int original = _mm_getcsr();
+        /* A host can use round-down and flush denormals. Compare control bits,
+         * allowing arithmetic outside the engine to set exception status flags. */
+        const unsigned int host_control = 0xbf80u;
+        unsigned int restored;
+        int status;
+        CHECK(a->activate(a, 48000.0, 1, 4096) && a->start_processing(a), "activate (host FP state)");
+        _mm_setcsr(host_control);
+        status = process(a, l, r, 512, 0);
+        restored = _mm_getcsr();
+        _mm_setcsr(original);
+        a->stop_processing(a);
+        a->deactivate(a);
+        CHECK(!status && (restored & ~0x3fu) == host_control,
+              "render preserved the host's MXCSR control bits (%#x)", restored);
+        printf("ok    Windows audio preserves the host's floating-point controls\n");
+    }
+#endif
     /* a flood of automation (pluginval's parameter thread test: 2000+ changes a 32-frame block, each due ~10 ms
      * ahead, ~15 blocks in the queue at once): no change dropped, every parameter ends on the last value sent */
     {

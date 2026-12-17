@@ -21,20 +21,20 @@ set(CLAP_SDK_ROOT "${FRP_DEPS_DIR}/clap" CACHE PATH "" FORCE)
 set(VST3_SDK_ROOT "${FRP_DEPS_DIR}/vst3sdk" CACHE PATH "" FORCE)
 set(AUDIOUNIT_SDK_ROOT "${FRP_DEPS_DIR}/audiounitsdk" CACHE PATH "" FORCE)
 set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES OFF CACHE BOOL "" FORCE)
-# clap-wrapper with the plugin's one change, in a copy in the build folder (the pinned checkout stays as fetched):
+# clap-wrapper with Bark-EP's compatibility fixes in a copy in the build folder:
 # its VST3 getLatencySamples() answers 0 while the component is inactive, as CLAP lets a plugin's latency.get() be
-# called only while it is activating or active. Frodhes's answers at any time (bridge.c: the last activated rate's
+# called only while it is activating or active. Bark-EP's answers at any time (bridge.c: the last activated rate's
 # latency, 48 kHz's before the first activation), and changes it only inside activate(), where it tells the host
 # (bark-ep_clap.c pl_activate: host latency.changed(), which the wrapper turns into kLatencyChanged). So a VST3 host
 # that asks before setActive(true) gets the latency, not 0.
 set(_frp_cw "${CMAKE_BINARY_DIR}/clap-wrapper-frp")
-set(_frp_cw_mark "${_frp_cw}/.frp-806bba0a-latency-silence-2")
+set(_frp_cw_mark "${_frp_cw}/.frp-806bba0a-audio-4")
 if(NOT EXISTS "${_frp_cw_mark}")
     file(REMOVE_RECURSE "${_frp_cw}")
     file(COPY "${FRP_DEPS_DIR}/clap-wrapper/" DESTINATION "${_frp_cw}" PATTERN ".git" EXCLUDE)
     file(READ "${_frp_cw}/src/wrapasvst3.cpp" _frp_s)
     set(_frp_old "  if (!_active)\n  {\n    _missedLatencyRequest = true;\n    return 0;\n  }\n\n  _missedLatencyRequest = false;\n  return _plugin->_ext._latency->get(_plugin->_plugin);")
-    set(_frp_new "  // (Frodhes, plugin/cmake/deps.cmake: its latency.get() answers at any time; it changes only in activate)\n  _missedLatencyRequest = false;\n  return _plugin->_ext._latency->get(_plugin->_plugin);")
+    set(_frp_new "  // Bark-EP's latency.get() answers at any time; it changes only in activate.\n  _missedLatencyRequest = false;\n  return _plugin->_ext._latency->get(_plugin->_plugin);")
     string(REPLACE "${_frp_old}" "${_frp_new}" _frp_t "${_frp_s}")
     if(_frp_t STREQUAL _frp_s)
         message(FATAL_ERROR "plugin: clap-wrapper's getLatencySamples() is not as plugin/cmake/deps.cmake expects")
@@ -44,6 +44,21 @@ if(NOT EXISTS "${_frp_cw_mark}")
     # successful call, so publish their new status to the VST3 host.
     set(_frp_process "${_frp_cw}/src/detail/vst3/process.cpp")
     file(READ "${_frp_process}" _frp_s)
+    # A host can omit inactive buses. Flush parameters in that case instead of
+    # indexing the host's arrays using the number of declared buses.
+    set(_frp_old "  if (_vstdata->numSamples > 0)\n  {\n    // setting the buffers")
+    set(_frp_new "  if (_vstdata->numSamples > 0 &&
+      (_audioinputs->size() == 0 ||
+       (_vstdata->inputs && _vstdata->numInputs >= static_cast<int32>(_audioinputs->size()))) &&
+      (_audiooutputs->size() == 0 ||
+       (_vstdata->outputs && _vstdata->numOutputs >= static_cast<int32>(_audiooutputs->size()))))
+  {
+    // setting the buffers")
+    string(REPLACE "${_frp_old}" "${_frp_new}" _frp_t "${_frp_s}")
+    if(_frp_t STREQUAL _frp_s)
+        message(FATAL_ERROR "plugin: clap-wrapper's VST3 process adapter does not match the bus guard patch")
+    endif()
+    set(_frp_s "${_frp_t}")
     set(_frp_old "    if (doProcess)
       _plugin->process(_plugin, &_processData);")
     set(_frp_new "    if (doProcess)

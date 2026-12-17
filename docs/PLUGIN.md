@@ -217,6 +217,9 @@ files as downloaded: Properties > Unblock). Linux needs no signing.
 
 ## How it is checked
 
+- Windows x64 smoke tests load and play both packaged binaries. The CLAP host verifies that audio processing
+  preserves the DAW's floating-point controls. The VST3 host checks startup with a disconnected output, then
+  connects the stereo bus, sends MIDI notes, and checks for audible samples and valid silence flags.
 - **Gate D** (`tools/gate_d.py`): every MIDI-driven render of the test suite, played through the CLAP plugin by a
   headless host (`plugin/tests/clap_render.c`), is byte-identical to the host build's (the same list as the Move's
   Gate M, and the HQ scripts) against the host build at the plugin's switches (24 voices, HQ on every note); with
