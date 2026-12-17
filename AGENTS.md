@@ -55,6 +55,11 @@ git commit -m "<brief description of the change>"
 - Distinguish startup and intentional stream transitions from steady-state playback interruptions.
 - Profile before optimizing.
 
+### Branding/UI/Name
+We should never use "Frodhes" or "Frodhes-Bark" in any user-facing UI - any firmware, plugin, UI, plugin API port, etc should report itself as "Bark-EP"; if hyphens are not allowed, use "BarkEP". When using a logo, the Bark-EP logo must be used, not the old Frodhes logo.
+
+### Plug-in UI
+All plugins (VST2, VST3, CLAP, LV2 and other if we have them) should use the "Bark-EP" branding and the stage red/smoke obsidian style we developed from the MPC plugin.
 
 ## Every change: test and document (a standing rule)
 
