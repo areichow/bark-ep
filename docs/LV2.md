@@ -1,6 +1,6 @@
 # Bark EP LV2 Plugin (`bark-ep.lv2`)
 
-Bark EP builds as a **pure-C, strictly headless LV2 instrument plugin** (`bark-ep.lv2`) for **Raspberry Pi OS (`arm64` and `armhf`, tuned for Raspberry Pi CM0 / Cortex-A53)** and **64-bit x86 Linux (`amd64`)**, packaged in versioned Debian `.deb` installers (`bark-ep-lv2_<VER>_{arm64,armhf,amd64}.deb`).
+Bark EP builds as a **pure-C, strictly headless LV2 instrument plugin** (`bark-ep.lv2`) for **Raspberry Pi OS (`arm64` and `armhf`, tuned for Raspberry Pi CM0 / Cortex-A53)** and **32-bit and 64-bit x86 Linux (`i386` and `amd64`)**, packaged in versioned Debian `.deb` installers (`bark-ep-lv2_<VER>_{arm64,armhf,amd64,i386}.deb`).
 
 It reuses the exact same physically modeled synth engine (`plugin/src/engine_unit.c`, `plugin/src/bridge.c`, `plugin/src/frp_paths.c`, and assembly coroutines) as the desktop and MPC plugins, with **zero X11, Wayland, OpenGL, or C++ runtime dependencies** — linking only against standard glibc (`libc.so.6`, `libm.so.6`, `libpthread.so.0`). Every control, preset, and persistence feature is exposed through standard LV2 ports, Atom MIDI/time events, Turtle metadata, and `state:interface` for embedded LVGL hosts (such as `lilv`-based appliances) and standard Linux LV2 hosts.
 
@@ -23,6 +23,7 @@ It reuses the exact same physically modeled synth engine (`plugin/src/engine_uni
 - **Targets**:
   - `arm64`: `aarch64-linux-gnu.2.31`, `-mcpu=cortex_a53` (64-bit Debian Raspberry Pi OS on Raspberry Pi CM0 / RP3A0)
   - `armhf`: `arm-linux-gnueabihf.2.31`, `-mcpu=cortex_a53` (32-bit Debian Raspberry Pi OS on Raspberry Pi CM0 / Cortex-A53)
+  - `i386`: `x86-linux-gnu.2.31`, `-mcpu=pentiumpro` (32-bit i686-compatible Linux hosts)
   - `amd64`: `x86_64-linux-gnu.2.31`, `-mcpu=x86_64` (x86_64 Linux desktop & host testing)
 - **DSP & Memory Profile**:
   - Built with `-DFR_VOICES=16u -DFR_HQ=1 -DFR_BYP_KEEP_CMP=1 -DFR_REV_HQ=1` (16-voice polyphony on all 8 models, HQ float Rhodes/Wurlitzer paths, full-rate reverb).
@@ -45,6 +46,9 @@ sudo dpkg -i bark-ep-lv2_<VER>_armhf.deb
 
 # x86_64 Debian / Ubuntu Linux
 sudo dpkg -i bark-ep-lv2_<VER>_amd64.deb
+
+# Linux 32-bit x86
+sudo dpkg -i bark-ep-lv2_<VER>_i386.deb
 ```
 
 ### Installed Package Layout
@@ -65,11 +69,12 @@ sudo dpkg -r bark-ep-lv2
 
 ## Building from Source
 
-Building all three targets (`arm64`, `armhf`, `amd64`) and the versioned `.deb` packages requires Python 3 and Zig (either `zig` on `PATH`, `$ZIG`, or `.local/mpc-sdk`'s bundled `zig`):
+Building all four targets (`arm64`, `armhf`, `amd64`, `i386`) and the versioned `.deb` packages requires Python 3 and Zig (either `zig` on `PATH`, `$ZIG`, or `.local/mpc-sdk`'s bundled `zig`):
 
 ```sh
-# Build all three LV2 bundles + .deb packages + C host test harness
+# Build all four LV2 bundles + .deb packages + C host test harness
 make lv2
+make lv2 LV2_TARGET=i386   # build just the 32-bit x86 bundle and .deb
 
 # Build and run the C host harness + metadata + ELF + .deb validation suite
 make test-lv2
@@ -82,7 +87,7 @@ python3 lv2/build.py --target all --version "$(cat VERSION)" --slots 4 --voices 
 python3 lv2/build.py --target arm64 --slots 8   # build arm64 only with 8 instance slots
 ```
 
-Release builds (`make dist`) and firmware builds (`./build.sh`) automatically build `build/bark-ep-lv2_<VER>_{arm64,armhf,amd64}.deb`.
+Release builds (`make dist`) and firmware builds (`./build.sh`) automatically build `build/bark-ep-lv2_<VER>_{arm64,armhf,amd64,i386}.deb`.
 
 ---
 

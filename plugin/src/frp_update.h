@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* CHECK FOR UPDATES: the plugin finds a newer Frodhes release, downloads this system's package into the user's
+/* CHECK FOR UPDATES: the plugin finds a newer Bark-EP release, downloads this system's package into the user's
  * Downloads folder and offers it on an INSTALL key (docs/PLUGIN.md). The user installs it: nothing is installed or
  * replaced by the plugin.
  *
@@ -7,13 +7,13 @@
  * not a draft, not a pre-release); its "tag_name" (vX.Y.Z) is compared with the plugin's own version. When it is
  * newer, the answer's asset of this system (frp_update_asset_name) gives the package's URL, size and sha256
  * ("digest"); the package is downloaded (redirects followed, https only), its sha256 checked against the digest, and
- * written as <Downloads>/frodhes-plugin-<os>-X.Y.Z.<ext>. No digest, a mismatch or any failure: nothing is kept and
+ * written as <Downloads>/bark-ep-plugin-<os>-X.Y.Z.<ext>. No digest, a mismatch or any failure: nothing is kept and
  * the key downloads through the browser instead (FRP_UPDATE_DL). Nothing is sent but the requests (no identifier, no
  * telemetry). When: at most once per FRP_UPDATE_PERIOD (24 h, per user account: the time is kept in the settings
  * file), only when the plugin's window opens, on a thread of its own (never the audio thread; the window and the host
  * never wait for it); 5 s for the check, 5 min for the package; any failure is silent. A developer build (version
  * 0.0.0-dev) never checks and never shows a notice. SETTINGS' UPDATES OFF turns all of it off (kept in the settings
- * file), as does FRODHES_UPDATE_CHECK=0 in the environment for a whole process (the test hosts set it).
+ * file), as does BARK_EP_UPDATE_CHECK=0 in the environment for a whole process (the test hosts set it).
  *
  * Per OS, no library beyond the system: macOS NSURLSession (Foundation), Windows WinHTTP (winhttp.dll), Linux
  * libcurl (libcurl.so.4) loaded with dlopen when the system has it, else no check. TLS is verified by each.
@@ -26,12 +26,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define FRP_UPDATE_URL "https://api.github.com/repos/leonardoMirabal/frodhes/releases/latest"
+#define FRP_UPDATE_URL "https://api.github.com/repos/areichow/bark-ep/releases/latest"
 /* the latest release's package for each system, through the browser (the release's fixed asset names:
  * tools/release_assets.sh REQ) */
-#define FRP_UPDATE_DL "https://github.com/leonardoMirabal/frodhes/releases/latest/download/"
+#define FRP_UPDATE_DL "https://github.com/areichow/bark-ep/releases/latest/download/"
 /* a package URL from the API's answer must start so (the repository's own release assets) */
-#define FRP_UPDATE_ASSET_PREFIX "https://github.com/leonardoMirabal/frodhes/releases/download/"
+#define FRP_UPDATE_ASSET_PREFIX "https://github.com/areichow/bark-ep/releases/download/"
 enum { FRP_UPD_ARCH_X86_64, FRP_UPD_ARCH_AARCH64 };
 #if defined(__aarch64__) || defined(_M_ARM64)
 #define FRP_UPD_ARCH_HERE FRP_UPD_ARCH_AARCH64
@@ -55,7 +55,7 @@ typedef struct {
     char file_ver[16];                   /* the version of that package */
 } frp_update_state;
 
-/* "X.Y.Z" or "vX.Y.Z" (each 0..99999, nothing before or after): 0 and v[3]; else -1 */
+/* "YYYYMMDD.N" or "X.Y.Z", with an optional leading v. Date versions set v[2] to -1. */
 int frp_ver_parse(const char *s, int v[3]);
 int frp_ver_cmp(const int a[3], const int b[3]);    /* <0, 0, >0 */
 /* own is a release's version: X.Y.Z, not 0.0.0 (a developer build: "0.0.0-dev", "dev", "": no) */
@@ -68,7 +68,7 @@ int frp_update_due(long long now, long long checked);
 int frp_update_tag(const char *body, size_t n, char out[16]);
 /* this system's package: its asset name (macOS the universal .pkg, Windows the zip, Linux the zip of its
  * architecture; os: frp_paths.h FRP_OS_*), the browser's direct download of the latest one, and the name it gets in
- * the Downloads folder (with the version: "frodhes-plugin-macos-0.9.13.pkg") */
+ * the Downloads folder (with the version: "bark-ep-plugin-macos-0.9.13.pkg") */
 const char *frp_update_asset_name(int os, int arch);
 const char *frp_update_download_url(int os, int arch);
 int frp_update_file_name(int os, int arch, const char *ver, char *out, size_t n);
@@ -100,7 +100,7 @@ void frp_update_set_enabled(int on);                /* saved in the settings fil
  * selected where the system can), else the browser downloads FRP_UPDATE_DL...: 0 ok */
 int frp_update_open_download(void);
 int frp_update_busy(void);                          /* a check is under way (the tests) */
-/* the folder the package goes to: FRODHES_DOWNLOAD_DIR (the tests), else the user's Downloads folder: 0 ok */
+/* the folder the package goes to: BARK_EP_DOWNLOAD_DIR (the tests), else the user's Downloads folder: 0 ok */
 int frp_update_downloads_dir(char *out, size_t n);
 
 /* ---- per OS: one HTTPS GET with TLS verified, timeout_ms for the whole request, nothing but the request (no

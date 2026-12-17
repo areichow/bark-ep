@@ -35,7 +35,7 @@ static struct {
     int busy;                            /* a check under way */
     int stop;                            /* the entry is going away: no new check, the one under way is dropped */
     int unsaved;                         /* the file could not be written: this process's own state counts */
-    int env_off;                         /* FRODHES_UPDATE_CHECK=0 in the environment: never a check, never a notice */
+    int env_off;                         /* BARK_EP_UPDATE_CHECK=0 in the environment: never a check, never a notice */
     int ready;                           /* st.file exists (checked at load and after the download) */
 #if !defined(_WIN32)
     pthread_t th;
@@ -126,7 +126,7 @@ static void ensure_loaded(void)                  /* (main thread: the first call
 /* ---- the Downloads folder */
 int frp_update_downloads_dir(char *out, size_t n)
 {
-    const char *e = getenv("FRODHES_DOWNLOAD_DIR"), *h;
+    const char *e = getenv("BARK_EP_DOWNLOAD_DIR"), *h;
     int k;
     if (n) out[0] = 0;
     if (e && *e) { k = snprintf(out, n, "%s", e); return k < 0 || (size_t)k >= n ? -1 : 0; }
@@ -261,7 +261,7 @@ static int start_thread(void)                    /* (lk held) */
 /* ---- the calls */
 void frp_update_init(const char *own_version)
 {
-    const char *e = getenv("FRODHES_UPDATE_CHECK");
+    const char *e = getenv("BARK_EP_UPDATE_CHECK");
     LOCK(lk);
     snprintf(U.own, sizeof U.own, "%s", own_version ? own_version : "");
     U.stop = 0;

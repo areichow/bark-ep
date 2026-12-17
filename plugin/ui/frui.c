@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Frodhes plugin UI: the window (frui.h). Layout, widgets and the look, all in logical pixels scaled at draw time.
+/* Bark-EP plugin UI: the window (frui.h). Layout, widgets and the look, all in logical pixels scaled at draw time.
  *
- *   rail        FRODHES (lamp) | < F09 70S PHASER > SAVE UNDO |                    OUTPUT meter | LEVEL
+ *   rail        BARK-EP (lamp) | < F09 70S PHASER > SAVE UNDO |                    OUTPUT meter | LEVEL
  *   VOICE       the instrument (a compact selector with its drawing) and its eight knobs in two groups of four, as
  *               the device's VOICE 1/2 and 2/2
  *   two panels  left: what comes before the drive (MOTOR on VIBES, COMP, EQ, DRIVE); right: the effects after it
@@ -655,10 +655,10 @@ static void rail(frui *u)
         frui_rect(u->c, X(G_M), X(RAIL_H) - 1.f, X((float)FRUI_W - 2.f * G_M), 1.f, FRUI_RGBA(0, 0, 0, 90));
         frui_rect(u->c, X(G_M), X(RAIL_H), X((float)FRUI_W - 2.f * G_M), 1.f, FRUI_RGBA(255, 255, 255, 160));
     }
-    /* FRODHES, cut into the metal, and the pilot lamp after it */
+    /* BARK-EP, cut into the metal, and the pilot lamp after it */
     {
-        float ww = twf(u, u->fd, 17.f, 400.f, 3.2f, 0, "FRODHES") - 3.2f;
-        engrave(u, u->fd, G_H0, midd(u, cy, 17.f), 17.f, 400.f, 3.2f, "FRODHES", C_ENGR);
+        float ww = twf(u, u->fd, 17.f, 400.f, 3.2f, 0, "BARK-EP") - 3.2f;
+        engrave(u, u->fd, G_H0, midd(u, cy, 17.f), 17.f, 400.f, 3.2f, "BARK-EP", C_ENGR);
         anchor(u, FRA_TITLE, 1, G_H0, cy);
         x = G_H0 + ww + 16.f;
         frui_circle(u->c, X(x), X(cy) + 1.f, X(6.f), C_HL);

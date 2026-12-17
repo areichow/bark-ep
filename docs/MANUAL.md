@@ -1392,7 +1392,7 @@ UPDATES OFF turns it off:
 [PLUGIN.md](PLUGIN.md#check-for-updates)). The downloads, the install and the first-open steps for a plugin that is
 not signed yet: [the plugin doc](PLUGIN.md#try-it-in-a-daw).
 
-![The desktop plugin's window: the VOICE knobs, two effect sections and a keyboard](manual/img/plugin/plugin-main.png?v=a6729600)
+![The desktop plugin's window: the VOICE knobs, two effect sections and a keyboard](manual/img/plugin/plugin-main.png?v=81f30819)
 
 ## 18. Appendix: the Akai MPC
 
@@ -1404,16 +1404,19 @@ under the Q-Links. The MPC's tempo drives the synced effects; the FM-1's sequenc
 in the plugin. The download, the install (by hand, or from the Open MPC catalogue with its Plugin Manager) and the page list:
 [docs/MPC.md](MPC.md).
 
-![Bark EP on the Akai MPC: the VOICE page](manual/img/mpc/mpc-voice.png?v=ab028bbc)
+![Bark EP on the Akai MPC: the VOICE page](manual/img/mpc/mpc-voice.png?v=7d868032)
 
 ## 19. Appendix: the LV2 plugin (Linux / Raspberry Pi OS)
 
 Bark EP also ships as a headless LV2 instrument plugin (`bark-ep.lv2`) packaged in versioned Debian `.deb` installers
 (`bark-ep-lv2_<version>_arm64.deb` and `armhf.deb` tuned for Raspberry Pi CM0 / Cortex-A53, plus `amd64.deb` for
-x86_64 Linux). It exposes all 73 parameters via standard LV2 control ports (grouped into `pg:Group` sections with
+64-bit x86 Linux and `i386.deb` for 32-bit x86 Linux). It exposes all 77 parameters via standard LV2 control ports (grouped into `pg:Group` sections with
 enumerated `lv2:scalePoint` labels and `midi:binding` CCs), all 70 factory presets (`presets.ttl`), MIDI / CA-031
 14-bit velocity / `time:Position` tempo input, and `state:interface` persistence, with zero X11 or GUI dependencies for
 embedded LVGL and standard Linux LV2 hosts. See [docs/LV2.md](LV2.md) for installation and host integration details.
+
+On Windows x64, extract `bark-ep-plugin-windows.zip`, copy the CLAP file or the entire VST3 bundle to your DAW's
+plugin folder, and rescan. The instrument appears as **Bark-EP**. See the [desktop plugin guide](PLUGIN.md#packages).
 
 ---
 

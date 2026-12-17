@@ -16,7 +16,7 @@ Needs Xcode's command line tools and CMake 3.21 or newer (Ninja is used when ins
 the project (`.local/plugin-deps`), pinned by commit and checked at configure time (`plugin/deps.lock`).
 
     make plugin-deps          # the pinned sources (CLAP, clap-wrapper, VST3 SDK, AudioUnitSDK) and test tools
-    make plugin               # build/plugin/bundles/Frodhes.clap, Frodhes.vst3, Frodhes.component
+    make plugin               # build/plugin/bundles/Bark-EP.clap, Bark-EP.vst3, Bark-EP.component
     make test-plugin          # the coroutine, the headless host's selftest, the parameter table, a quick Gate D
     make gate-d               # Gate D: every mode (tools/gate_d.py)
 
@@ -26,25 +26,25 @@ The bundles are universal (Apple silicon and Intel). `make plugin` installs noth
 
 Copy the bundle your host uses into your plug-in folder, clear the download flag, and rescan:
 
-    cp -R build/plugin/bundles/Frodhes.clap      ~/Library/Audio/Plug-Ins/CLAP/
-    cp -R build/plugin/bundles/Frodhes.vst3      ~/Library/Audio/Plug-Ins/VST3/
-    cp -R build/plugin/bundles/Frodhes.component ~/Library/Audio/Plug-Ins/Components/
-    xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/*/Frodhes.*
+    cp -R build/plugin/bundles/Bark-EP.clap      ~/Library/Audio/Plug-Ins/CLAP/
+    cp -R build/plugin/bundles/Bark-EP.vst3      ~/Library/Audio/Plug-Ins/VST3/
+    cp -R build/plugin/bundles/Bark-EP.component ~/Library/Audio/Plug-Ins/Components/
+    xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/*/Bark-EP.*
 
-For the Audio Unit, `killall -9 AudioComponentRegistrar` makes macOS see it at once; `auval -v aumu Frd1 Frdh`
+For the Audio Unit, `killall -9 AudioComponentRegistrar` makes macOS see it at once; `auval -v aumu BkE1 BkEP`
 checks it. To remove the plugin, delete the three bundles again.
 
-The plugin appears as **Frodhes** (vendor Frodhes), an instrument with a stereo output and a note input (MIDI or CLAP
+The plugin appears as **Bark-EP** (vendor Bark-EP), an instrument with a stereo output and a note input (MIDI or CLAP
 notes). Play it from a MIDI track; set its parameters in its window, from the host's generic view or by MIDI CC, as on
 the FM-1.
 
 ## The window
 
-![The plugin's window: the VOICE knobs, two effect sections and a keyboard](manual/img/plugin/plugin-main.png?v=a6729600)
+![The plugin's window: the VOICE knobs, two effect sections and a keyboard](manual/img/plugin/plugin-main.png?v=81f30819)
 
 <p align="center">
-  <img src="manual/img/plugin/plugin-presets.png?v=cec41ef5" width="384" alt="PRESETS: every factory and user sound, grouped by instrument">
-  <img src="manual/img/plugin/plugin-save.png?v=96849c7d" width="384" alt="SAVE: the name field in place of the preset's name">
+  <img src="manual/img/plugin/plugin-presets.png?v=4c61ddc1" width="384" alt="PRESETS: every factory and user sound, grouped by instrument">
+  <img src="manual/img/plugin/plugin-save.png?v=bcd97466" width="384" alt="SAVE: the name field in place of the preset's name">
 </p>
 
 960 x 600 points by default, resizable at 16:10 from 720 x 450 to 1920 x 1200, drawn at the screen's pixel size
@@ -79,12 +79,12 @@ the window has).
 | --- | --- |
 | Engine | HQ only: every engine (the Rhodes types, VIBES, MARIMBA) on its HQ float path and every effect on its HQ path (the full-rate reverb TYPEs, the compressor kept through EFFECTS BYPASS: the Move's and the two-core FM-1's build switches), with **24 voices on every engine**. 24 keys held all sound; a 25th steals a voice (faded out over one 5.8 ms block: no click). The FM-1's own 10-voice integer build (CLASSIC, an ENGINE parameter until 2026-11) is not in the plugin any more: a saved state or project that asks for it loads its sound on HQ |
 | Parameters | the app's 67 parameters with their FM-1 ids (stable: saved sessions and automation keep them), ranges and texts, grouped by module, plus TUNE, PRESET (F01-F57, for the host's own view), SUSTAIN (the latch), EFFECTS BYPASS and VELOCITY RESPONSE (the settings' RESPONSE, as CC 40: DEEP or EVEN) (72 in all; the id 0x10000, ENGINE's, stays reserved). A change the app makes itself (a program change, a CC, a preset) goes back to the host. Automation takes the device's own path: a sweep renders the same bytes as the same sweep sent as MIDI CCs, so the smoothing is the FM-1's |
-| Presets | F01-F19 (the FM-1's) and F20-F57 (the Move's variants), then the user's own, one file each (`*.frpreset`) in `~/Library/Application Support/Frodhes/Presets` (Linux `$XDG_DATA_HOME/frodhes/presets`, else `~/.local/share/frodhes/presets`; Windows `%APPDATA%\Frodhes\Presets`; `FRODHES_PRESET_DIR` overrides; the folders are made when the first preset is saved). In a sandboxed Audio Unit host the plugin uses the account's own folder when the sandbox lets it write there (the same presets as every other host), else the host's container (that host's presets only). The plugin-wide settings file has its place beside the presets (`settings.json`, `plugin/src/frp_paths.h`). Browse with wrap-around, UNDO as on the device. Program changes follow the FM-1's map, continued past F19 so that every factory preset can be reached: 0-15 F01-F16, 16-31 the first 16 user files (where there is none, the FM-1's own user bank: its starter sounds), 32-72 F17-F57 (32-34 are F17-F19 as on the FM-1, which has no preset after F19; 35-72 reach F20-F57 by the same rule). 73-127 load nothing |
+| Presets | F01-F19 (the FM-1's) and F20-F57 (the Move's variants), then the user's own, one file each (`*.frpreset`) in `~/Library/Application Support/Bark-EP/Presets` (Linux `$XDG_DATA_HOME/bark-ep/presets`, else `~/.local/share/bark-ep/presets`; Windows `%APPDATA%\Bark-EP\Presets`; `BARK_EP_PRESET_DIR` overrides; the folders are made when the first preset is saved). In a sandboxed Audio Unit host the plugin uses the account's own folder when the sandbox lets it write there (the same presets as every other host), else the host's container (that host's presets only). The plugin-wide settings file has its place beside the presets (`settings.json`, `plugin/src/frp_paths.h`). Browse with wrap-around, UNDO as on the device. Program changes follow the FM-1's map, continued past F19 so that every factory preset can be reached: 0-15 F01-F16, 16-31 the first 16 user files (where there is none, the FM-1's own user bank: its starter sounds), 32-72 F17-F57 (32-34 are F17-F19 as on the FM-1, which has no preset after F19; 35-72 reach F20-F57 by the same rule). 73-127 load nothing |
 | Settings | MIDI CHANNEL (ALL or 1-16), the velocity curve (MEDIUM as played, LIGHT, HEAVY: the device's TOUCH curves; FIXED with its velocity), program changes on / off, the tempo source (HOST: the DAW's tempo, 120 without one, a MIDI clock sent to the plugin still leads; INTERNAL: the BPM setting; MIDI CLOCK: an incoming clock, else the BPM setting), SYNC ALL (every tempo effect's SYNC at one division, also on every preset load), UPDATES (ON / OFF: the check for a newer release, below; the plugin's own, the same in every project). The sheet's title band shows VERSION, read only: a release's X.Y.Z, a developer build DEV and 4 hex digits of its commit, as the FM-1's MIDI page; when a newer release is out, an UPDATE / INSTALL X.Y.Z key before it |
 | MIDI learn | any knob (and TUNE, PRESET, SUSTAIN, BYPASS, VELOCITY RESPONSE) learns the next CC; a learned CC comes before the device's CC map; forget one or all; saved with the project |
 | State | the sound as the Move saves it (the 256-byte settings record and the sound it came from) plus the plugin's own keys (settings, learned CCs, SUSTAIN, EFFECTS BYPASS, the preset's name; version "pv" 3: "win", the window's size, once it was resized). A state without them (the first builds, a Move track) loads them as defaults (without "win": the window keeps its size); older builds ignore the keys they do not know; a broken or cut state is refused and changes nothing. The "engine" key is always written as HQ (an older build then loads the sound on its HQ engine) and never read: a state saved with ENGINE CLASSIC loads on HQ, 24 voices, and saves again as HQ |
 | Tempo | the tempo source above (the delay's and the LFOs' sync) |
-| Sample rates | the engine always runs at 44.1 kHz, the same integers as the FM-1. 44.1 kHz: its own samples. 88.2, 176.4 and 352.8 kHz: 2x half-band stages; 48, 96, 192 and 384 kHz: a 160/147 polyphase stage to 48 kHz, then 2x half-band stages (`plugin/src/frp_os.h`, linear phase). Flat to 20 kHz within 0.0001 dB; every image and alias of a tone up to 20 kHz at least 117 dB under it (`tools/plugin_os.py`: targets 0.05 dB and 100 dB). The engine's own top band (20 to 22.05 kHz) is rolled off by the first stage, as on any 44.1 kHz source. Any other rate from 1 to 1536 kHz: a windowed-sinc resampler (error under 1 LSB of 16 bits in the passband). The FM-1's own 48 kHz USB stream, bit for bit, is kept as a test mode (`FRODHES_PLUGIN_TEST=fm1`) |
+| Sample rates | the engine always runs at 44.1 kHz, the same integers as the FM-1. 44.1 kHz: its own samples. 88.2, 176.4 and 352.8 kHz: 2x half-band stages; 48, 96, 192 and 384 kHz: a 160/147 polyphase stage to 48 kHz, then 2x half-band stages (`plugin/src/frp_os.h`, linear phase). Flat to 20 kHz within 0.0001 dB; every image and alias of a tone up to 20 kHz at least 117 dB under it (`tools/plugin_os.py`: targets 0.05 dB and 100 dB). The engine's own top band (20 to 22.05 kHz) is rolled off by the first stage, as on any 44.1 kHz source. Any other rate from 1 to 1536 kHz: a windowed-sinc resampler (error under 1 LSB of 16 bits in the passband). The FM-1's own 48 kHz USB stream, bit for bit, is kept as a test mode (`BARK_EP_PLUGIN_TEST=fm1`) |
 | Tail | reported to the host (CLAP tail; the VST3's tail samples and the Audio Unit's tail time follow), and the host is told when it changes: how long the sound can go on after the last event at the current settings, an upper bound measured per setting: the notes' release (under 2 s), the reverb by TYPE and DECAY (HALL up to 8 s, PLATE 7 s, INFINITE up to 59 s below SUSTAIN), the delay by FEEDBACK scaled by its TIME (a synced time counts as the longest), added up with a quarter more. INFINITE at SUSTAIN / FREEZE and the ANA / TAPE echoes that build up (FEEDBACK 115 / 114 and over) report an infinite tail. FX BYPASS: the notes' only |
 | Latency | reported to the host, exact: 258 frames at 44.1 kHz (5.9 ms), 325 at 48 (6.8 ms), 602 at 88.2, 698 at 96, 1222 at 176.4, 1416 at 192 kHz (6.8 to 7.4 ms). Any other rate (the windowed-sinc resampler): one block + the sinc's reach of 96 zero crossings, about 8.1 ms above 44.1 kHz and 10.3 ms at 22.05 kHz (`RS_HALF` in `plugin/src/bridge.c`). Every note sounds exactly that long after its own sample, wherever it falls in the host's buffer and whatever the buffer size (`tools/plugin_timing.py`: within 1 frame at every rate; measured within 0.3 frame). The engine computes 256 frames at a time, and a note starts at its own sample inside that block; all of a block's events must be known before it is computed, so the latency is one block (5.8 ms) + 2 frames + the oversampler's delay (none at 44.1 kHz, 0.9 to 1.6 ms at the others). Controllers, parameter changes, note-offs and the pedal act from the start of the block that holds their sample (within 5.8 ms), as on the FM-1. A note that must wait for a stolen voice's fade starts with the next block, as on the FM-1. A host can ask at any time: before the first activation the answer is 48 kHz's (325; a plugin learns the rate only when it is activated), after one the last rate's; activating at another rate changes it there and tells the host (CLAP latency.changed; the VST3 then gets kLatencyChanged, the Audio Unit a Latency property change). The VST3 answers while inactive too (plugin/cmake/deps.cmake builds clap-wrapper's VST3 with that one change, in a copy) |
 | Instances | up to 16 in one host process; a 17th stays silent and says so in the host's log |
@@ -99,7 +99,7 @@ background and checks it; a key with a lit lamp then takes the output meter's pl
 SETTINGS shows the same key before VERSION:
 
 - **UPDATE X.Y.Z** while the package is not there yet (or could not be checked): a click opens the package's direct
-  download in your browser (`https://github.com/leonardoMirabal/frodhes/releases/latest/download/` and the name
+  download in your browser (`https://github.com/areichow/bark-ep/releases/latest/download/` and the name
   below).
 - **INSTALL X.Y.Z** once it is downloaded and checked: a click opens it. macOS: the `.pkg` opens in Installer.
   Windows and Linux: the folder opens with the zip (Windows: selected in Explorer). Close your music software, then
@@ -107,15 +107,15 @@ SETTINGS shows the same key before VERSION:
 
 The plugin installs and replaces nothing: you run the installer.
 
-![A newer release downloaded: INSTALL 0.9.13 on the rail and in SETTINGS, before VERSION 0.9.12](manual/img/plugin/plugin-update.png?v=70aef450)
+![A newer release downloaded: INSTALL 0.9.13 on the rail and in SETTINGS, before VERSION 0.9.12](manual/img/plugin/plugin-update.png?v=5c4a01c7)
 
 | | |
 | --- | --- |
-| What it contacts | one HTTPS GET of `https://api.github.com/repos/leonardoMirabal/frodhes/releases/latest`, GitHub's API for the repository's latest release (published: never a draft or a pre-release); the plugin reads its `tag_name` (vX.Y.Z) and compares it, number by number, with its own version. When it is newer, the answer's asset for this system gives the package's URL (one of the repository's release assets), size and SHA-256 `digest`, and the package is downloaded once (GitHub's redirect to its storage followed, https only). The requests carry nothing else: no identifier, no version, no settings (user agent "Frodhes", no cookie, no cache). The TLS certificate is verified |
-| The package | macOS `frodhes-plugin-macos.pkg`, Windows `frodhes-plugin-windows.zip`, Linux `frodhes-plugin-linux-x86_64.zip` or `-aarch64.zip`, saved with the version in its name (`frodhes-plugin-macos-0.9.13.pkg`) in the Downloads folder (macOS `~/Downloads`; Windows the Downloads known folder; Linux `$XDG_DOWNLOAD_DIR`, else `~/Downloads`, else your home). Its SHA-256 must match the answer's digest and its size the answer's size: a release without a digest, a mismatch or a cut download keeps nothing (a `.part` file is written, then renamed) and the key stays UPDATE. The same release is downloaded only once; a package deleted since is downloaded again at the next check |
+| What it contacts | one HTTPS GET of `https://api.github.com/repos/areichow/bark-ep/releases/latest`, GitHub's API for the repository's latest release (published: never a draft or a pre-release); the plugin reads its `tag_name` (vX.Y.Z) and compares it, number by number, with its own version. When it is newer, the answer's asset for this system gives the package's URL (one of the repository's release assets), size and SHA-256 `digest`, and the package is downloaded once (GitHub's redirect to its storage followed, https only). The requests carry nothing else: no identifier, no version, no settings (user agent "Bark-EP", no cookie, no cache). The TLS certificate is verified |
+| The package | macOS `bark-ep-plugin-macos.pkg`, Windows `bark-ep-plugin-windows.zip`, Linux `bark-ep-plugin-linux-x86_64.zip` or `-aarch64.zip`, saved with the version in its name (`bark-ep-plugin-macos-0.9.13.pkg`) in the Downloads folder (macOS `~/Downloads`; Windows the Downloads known folder; Linux `$XDG_DOWNLOAD_DIR`, else `~/Downloads`, else your home). Its SHA-256 must match the answer's digest and its size the answer's size: a release without a digest, a mismatch or a cut download keeps nothing (a `.part` file is written, then renamed) and the key stays UPDATE. The same release is downloaded only once; a package deleted since is downloaded again at the next check |
 | When | at most once every 24 hours (for the user account: the time of the last check is kept in the settings file), only when a plugin window opens, on a thread of its own: never on the audio thread, the window and the host never wait for it. It gives up after 5 s (the package: 5 minutes); any failure (offline, a proxy, GitHub's rate limit) is silent and the next check comes a day later. A developer build (version 0.0.0-dev, VERSION DEV ...) never checks |
-| Turning it off | SETTINGS > UPDATES OFF: no request is made, nothing is downloaded and no notice is shown (on again: it checks at once when a day has passed). The choice is the plugin's, kept for every project and host. `FRODHES_UPDATE_CHECK=0` in the environment turns it off for that process (the test hosts set it) |
-| What is kept | `settings.json` beside the presets (`~/Library/Application Support/Frodhes/` on macOS, `$XDG_DATA_HOME/frodhes/` or `~/.local/share/frodhes/` on Linux, `%APPDATA%\Frodhes\` on Windows): `update_check` (true / false), `update_checked` (the last check's time, Unix seconds), `update_latest` (the latest version found), `update_file` and `update_file_version` (the package downloaded and its version). The file's other keys are kept as they are; a file the plugin cannot read as its own is never rewritten |
+| Turning it off | SETTINGS > UPDATES OFF: no request is made, nothing is downloaded and no notice is shown (on again: it checks at once when a day has passed). The choice is the plugin's, kept for every project and host. `BARK_EP_UPDATE_CHECK=0` in the environment turns it off for that process (the test hosts set it) |
+| What is kept | `settings.json` beside the presets (`~/Library/Application Support/Bark-EP/` on macOS, `$XDG_DATA_HOME/bark-ep/` or `~/.local/share/bark-ep/` on Linux, `%APPDATA%\Bark-EP\` on Windows): `update_check` (true / false), `update_checked` (the last check's time, Unix seconds), `update_latest` (the latest version found), `update_file` and `update_file_version` (the package downloaded and its version). The file's other keys are kept as they are; a file the plugin cannot read as its own is never rewritten |
 | Per system | no new dependency anywhere. macOS: NSURLSession (Foundation, a system framework). Windows: WinHTTP (`winhttp.dll`, part of Windows) through the system's proxy settings. Linux: the system's libcurl, loaded when the window first checks (`libcurl.so.4`, else Debian / Ubuntu's `libcurl-gnutls.so.4`), with its certificate store; the plugin does not link it, so a system without libcurl simply never checks (`sudo apt install libcurl4` or your distribution's libcurl package adds it). In a sandboxed Audio Unit host that gives its plug-ins no network, the request fails silently |
 
 The code: `plugin/src/frp_update.h` (what and when), `frp_update.c` (the versions, the response, the 24 h rule, the
@@ -129,17 +129,18 @@ host's transport start / stop, presets in the host's browser.
 
 ## Windows and Linux builds
 
-    tools/plugin_win.sh setup   # once: clang-cl + lld-link (Homebrew llvm@20, lld@20) and the Windows SDK + MSVC CRT
-                                # through xwin into .local/win-toolchain (xwin asks you to accept Microsoft's licence)
-    make plugin-win      # Windows x64: build, dependency check, the tests under wine (Docker), frodhes-plugin-windows.zip
+    tools/plugin_win.sh setup   # once: download the Windows SDK and MSVC CRT using xwin
+    make plugin-win             # build, check, and zip the Windows x64 CLAP and VST3
+    make lv2 LV2_TARGET=i386    # 32-bit Linux LV2 (use amd64 for 64-bit x86)
     make plugin-linux    # Linux x86_64 + aarch64 in Docker: build, dependency check, the Xvfb tests, the zips
 
-- **Windows** builds with clang-cl + lld-link and the static C runtime (`/MT`, `plugin/cmake/win-x64-clangcl.cmake`):
-  cross from macOS over the xwin SDK, natively on Windows (CI) with the installed LLVM and Visual Studio's SDK. The
-  binaries import only Windows' own DLLs: nothing to install beside them (no Visual C++ redistributable). The app's
-  main loop runs in a fiber there (`plugin/src/coro/coro.h`); `plugin/compat/win/` holds the few POSIX shims. The
-  wine tests (`tools/plugin_win.sh test`) run the coroutine, the window's controller and view, the headless host's
-  selftest and a Gate D subset: a smoke test, not Windows itself (CI runs the same on windows-2022).
+- **Windows** cross-builds from macOS or Linux with CMake, Ninja, clang-cl, lld-link, and LLVM's lib, rc, mt, nm and
+  objdump tools. The setup script uses Cargo to install the pinned xwin when needed and accepts [Microsoft's SDK
+  licence](https://go.microsoft.com/fwlink/?LinkId=2086102) for the download. On macOS it can install Homebrew
+  `llvm@20` and `lld@20`. On Linux install the LLVM tools first. Set `FRP_LLVM_BIN` and `FRP_LLD_BIN` to override
+  tool discovery or `FRP_XWIN` to use an existing xwin SDK directory. The build uses the static C runtime and
+  checks the x64 binaries' exports and DLL dependencies before writing `build/plugin-pkg/bark-ep-plugin-windows.zip`.
+  `make plugin-win` works without Docker. The optional Wine smoke tests run separately with `tools/plugin_win.sh test`.
 - **Linux** builds in Docker on Ubuntu 20.04 with clang 12 (`tools/plugin_linux.sh`, `plugin/tests/docker/linux.Dockerfile`):
   glibc 2.31 is the oldest the bundles need, so they load on Ubuntu 20.04, Debian 11, Fedora 32 and everything
   newer. libstdc++ and libgcc are linked in; only the entry points are exported. `FRP_LINUX_ARCH=aarch64` builds
@@ -152,16 +153,16 @@ release, as for the firmware):
 
 | Package | Contents | Installs to |
 | --- | --- | --- |
-| `frodhes-plugin-macos.pkg` | the three bundles, universal; one choice a format | `~/Library/Audio/Plug-Ins/CLAP`, `VST3`, `Components` (the user's own Library: no administrator password) |
-| `frodhes-plugin-macos.zip` | the same bundles, `INSTALL.txt` | copied by hand to the same folders |
-| `frodhes-plugin-windows.zip` | `CLAP\Frodhes.clap`, `VST3\Frodhes.vst3\` | `C:\Program Files\Common Files\CLAP` and `VST3` (CLAP also `%LOCALAPPDATA%\Programs\Common\CLAP`) |
-| `frodhes-plugin-linux-x86_64.zip`, `-aarch64.zip` | `Frodhes.clap`, `Frodhes.vst3/` | `~/.clap`, `~/.vst3` (or `/usr/lib/clap`, `/usr/lib/vst3`) |
+| `bark-ep-plugin-macos.pkg` | the three bundles, universal; one choice a format | `~/Library/Audio/Plug-Ins/CLAP`, `VST3`, `Components` (the user's own Library: no administrator password) |
+| `bark-ep-plugin-macos.zip` | the same bundles, `INSTALL.txt` | copied by hand to the same folders |
+| `bark-ep-plugin-windows.zip` | `CLAP\Bark-EP.clap`, `VST3\Bark-EP.vst3\` | `C:\Program Files\Common Files\CLAP` and `VST3` (CLAP also `%LOCALAPPDATA%\Programs\Common\CLAP`) |
+| `bark-ep-plugin-linux-x86_64.zip`, `-aarch64.zip` | `Bark-EP.clap`, `Bark-EP.vst3/` | `~/.clap`, `~/.vst3` (or `/usr/lib/clap`, `/usr/lib/vst3`) |
 
 Every package carries `LICENSE.txt` (the GPL), `SOURCE.txt` (where the source is) and `THIRD-PARTY-NOTICES.txt`
 (the licence texts of everything compiled into the binaries, from the pinned checkouts); the macOS bundles and the
 VST3 bundles also carry the two licence files in `Contents/Resources`.
 
-    make plugin-pack     # macOS: build/plugin-pkg/frodhes-plugin-macos.pkg and .zip (after make plugin)
+    make plugin-pack     # macOS: build/plugin-pkg/bark-ep-plugin-macos.pkg and .zip (after make plugin)
 
 **Self-contained.** `tools/plugin_depcheck.py` fails a build whose binaries need anything beyond the operating
 system: macOS only `libSystem`, `libc++`, `libobjc` and system frameworks, universal, macOS 11; Windows only its own
@@ -197,17 +198,17 @@ year) on the maintainer's own Apple account, so it is not set up yet. When it is
    **Developer ID Installer** (the `.pkg`). Export both, with their private keys, from Keychain Access as one `.p12`
    with a password.
 2. Create an app-specific password for the Apple ID (appleid.apple.com > Sign-In and Security) for `notarytool`.
-3. Locally: `xcrun notarytool store-credentials frodhes --apple-id <id> --team-id <TEAMID> --password <app password>`,
+3. Locally: `xcrun notarytool store-credentials bark-ep --apple-id <id> --team-id <TEAMID> --password <app password>`,
    then
-   `FRP_SIGN_ID="Developer ID Application: <Name> (<TEAMID>)" FRP_INSTALLER_ID="Developer ID Installer: <Name> (<TEAMID>)" FRP_NOTARY_PROFILE=frodhes make plugin-pack`:
+   `FRP_SIGN_ID="Developer ID Application: <Name> (<TEAMID>)" FRP_INSTALLER_ID="Developer ID Installer: <Name> (<TEAMID>)" FRP_NOTARY_PROFILE=bark-ep make plugin-pack`:
    the bundles are signed with the hardened runtime and a secure timestamp, the `.pkg` is signed, and both the `.pkg`
    and the zip's bundles are notarized and stapled (`tools/plugin_pack.sh`).
 4. For releases, add the repository secrets `MACOS_DEVID_P12_BASE64` (`base64 -i devid.p12`),
    `MACOS_DEVID_P12_PASSWORD`, `MACOS_SIGN_ID`, `MACOS_INSTALLER_ID`, `MACOS_NOTARY_APPLE_ID`, `MACOS_NOTARY_TEAM_ID`
    and `MACOS_NOTARY_APP_PASSWORD`. release.yml's job `plugin` then signs and notarizes (plugin.yml's step
    "Developer ID"); without them it stays ad hoc and says so in the log.
-5. Check a signed package: `pkgutil --check-signature frodhes-plugin-macos.pkg`, `spctl -a -vv -t install
-   frodhes-plugin-macos.pkg`, `codesign -dv --verbose=4 Frodhes.component`, `xcrun stapler validate`.
+5. Check a signed package: `pkgutil --check-signature bark-ep-plugin-macos.pkg`, `spctl -a -vv -t install
+   bark-ep-plugin-macos.pkg`, `codesign -dv --verbose=4 Bark-EP.component`, `xcrun stapler validate`.
 
 Windows binaries are not code-signed (a zip without an installer rarely meets SmartScreen; Windows may mark the
 files as downloaded: Properties > Unblock). Linux needs no signing.
@@ -289,11 +290,11 @@ files as downloaded: Properties > Unblock). Linux needs no signing.
   quoted tag in the release notes is not taken, a cut or error answer gives none), the 24 h rule, the settings file
   (the other keys kept, a nested file never rewritten); then the runtime over a stand-in network in a scratch home:
   one check when the window opens, none again within the day, again a day later, UPDATES OFF (no check, no notice,
-  saved), ON again, failures and a 403 (silent, the last result kept, no retry that day), FRODHES_UPDATE_CHECK=0, a
+  saved), ON again, failures and a 403 (silent, the last result kept, no retry that day), BARK_EP_UPDATE_CHECK=0, a
   developer build, and a shutdown during a hanging check (cancelled at once, nothing saved); the assets (a nested
   name ignored, no digest, a foreign URL, an upper-case digest), SHA-256 vectors, the file name per system, and the
   download: a digest mismatch, no digest or a cut file keep nothing (UPDATE opens the browser), a match gives INSTALL
-  (the file in `FRODHES_DOWNLOAD_DIR`, saved, opened by the key), downloaded once, a deleted file falls back. The
+  (the file in `BARK_EP_DOWNLOAD_DIR`, saved, opened by the key), downloaded once, a deleted file falls back. The
   rail's and SETTINGS' UPDATE / INSTALL keys and the UPDATES switch: `frp_test_gui_ctl`. The real request: `build/plugin/frp_update_probe` (needs the
   network; `--cancel` checks that a cancel ends it at once), by hand on each system.
 - The firmware build never sees `plugin/`: the plugin only reads `firmware/src`.
@@ -305,9 +306,9 @@ with the packages a release attaches (the `.pkg` on macOS, the zips elsewhere). 
 the Mac, a DAW that opens the audio interface may change its sample rate.
 
 1. **Install and scan.** Install the package; rescan plug-ins (some Audio Unit hosts check new Audio Units only at
-   start). Frodhes shows as an instrument, vendor Frodhes, version the release's: in a CLAP host's CLAP list, in a
-   VST3 host's VST3 list (on each system), and in the Audio Unit host's list on macOS (Instruments > Frodhes >
-   Frodhes).
+   start). Bark-EP shows as an instrument, vendor Bark-EP, version the release's: in a CLAP host's CLAP list, in a
+   VST3 host's VST3 list (on each system), and in the Audio Unit host's list on macOS (Instruments > Bark-EP >
+   Bark-EP).
 2. **Play.** Put it on a MIDI / instrument track and play: the first sound is F01 STAGE 77 on the HQ engine. Hold a
    chord with the sustain pedal (or SUSTAIN in the window), let go: the notes ring out and stop. No click at the start
    of playback or when the track is armed.

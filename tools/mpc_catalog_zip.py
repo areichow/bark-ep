@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""The open-mpc catalogue's per-build zips of the Frodhes MPC plugin (docs/MPC.md "From the open-mpc catalogue").
+"""The open-mpc catalogue's per-build zips of the Bark-EP MPC plugin (docs/MPC.md "From the open-mpc catalogue").
 
     tools/mpc_catalog_zip.py [FOLDER] --version X.Y.Z [-o build/mpc] [--templates DIR | --fetch]
     tools/mpc_catalog_zip.py --compare A.zip B.zip      the names and contents of two zips, a line per difference
 
-FOLDER is the plugin folder mpc/build.py makes (default build/mpc/"Frodhes - VST - Frodhes": plugin.json naming
-frodhes-arm32.so as file32 and frodhes-arm64.so as file64, both at its root, version.xml, Plugin Skins/). Writes
-Frodhes-X.Y.Z-mpc-armv7.zip and Frodhes-X.Y.Z-mpc-aarch64.zip in the layout of the catalogue's spec (open-mpc
+FOLDER is the plugin folder mpc/build.py makes (default build/mpc/"Bark EP - VST - Bark EP": plugin.json naming
+bark-ep-arm32.so as file32 and bark-ep-arm64.so as file64, both at its root, version.xml, Plugin Skins/). Writes
+Bark-EP-X.Y.Z-mpc-armv7.zip and Bark-EP-X.Y.Z-mpc-aarch64.zip in the layout of the catalogue's spec (open-mpc
 docs/CATALOG_SPEC.md "Release zip", docs/RELEASING.md "From an Akai SDK build"), the zips the catalogue, its Plugin
-Manager and its installers install: one top folder Frodhes-X.Y.Z/ holding
+Manager and its installers install: one top folder Bark-EP-X.Y.Z/ holding
     mpc-plugin.json    the catalogue manifest (schema 1)
     install.sh, uninstall.sh, plugin_list.awk
                        the catalogue's own installer templates (open-mpc tools/release/, pinned below by commit and
                        sha256; @NAME@ ... filled in for this build); fetched, never kept in this repository
-    INSTALL.md         Frodhes' instructions for the scripted and the manual install
+    INSTALL.md         Bark-EP instructions for the scripted and the manual install
     MODES              the plugin folder's executable files and symlinks (none: an empty file)
     SHA256SUMS         every other file's sha256
-    portable/Frodhes - VST - Frodhes/
+    portable/Bark EP - VST - Bark EP/
                        the plugin folder with this build's binary only, where plugin.json names it, rewritten for the
                        build (file32 or file64), plugin-meta.xml (the MPC OS 3.9.1 plugin-list entry, file= with the
                        installer's %payload-path%), a copy of mpc-plugin.json
@@ -40,8 +40,8 @@ import urllib.request
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FOLDER = "Frodhes - VST - Frodhes"
-ID, REPO = "frodhes", "leonardoMirabal/frodhes"
+FOLDER = "Bark EP - VST - Bark EP"
+ID, REPO = "bark-ep", "areichow/bark-ep"
 ARCHES = (("file32", "armv7"), ("file64", "aarch64"))
 TPL_REPO, TPL_COMMIT = "open-mpc/mpc-vst-plugins", "762661c5286c2d60a424907d0f8375fc02713f84"
 TPL_SHA = {"install.sh": "fdfc6f931389a2e5c27b37b0e2557b2c324d08ef97856b790192b5420acfb200",
@@ -145,9 +145,9 @@ INSTALL_MD = """# {name} {ver}
 
 {about}
 
-This is the {gen} build of Frodhes for the Akai MPC (`{so}`). The Plugin Manager of the open-mpc catalogue
+This is the {gen} build of Bark-EP for the Akai MPC (`{so}`). The Plugin Manager of the open-mpc catalogue
 (https://open-mpc.github.io) installs it for you; this file is for installing it from a computer over SSH.
-Frodhes' own guide: https://github.com/{repo}/blob/main/docs/MPC.md
+Bark-EP guide: https://github.com/{repo}/blob/main/docs/MPC.md
 
 ## What you need
 
@@ -159,7 +159,7 @@ Frodhes' own guide: https://github.com/{repo}/blob/main/docs/MPC.md
 2. Run `ssh root@<device-ip> sh /tmp/{top}/install.sh{targs}`
 
 The script checks the device, stops MPC (save your project first), copies `portable/{skin}/` into
-{synths_word}, backs up `MPC.settings`, adds Frodhes to MPC's plugin list (the line in `plugin-meta.xml`) and starts MPC
+{synths_word}, backs up `MPC.settings`, adds Bark-EP to MPC's plugin list (the line in `plugin-meta.xml`) and starts MPC
 again. Run it again to upgrade. `-y` answers its question for you, `-t <folder>` names another Synths folder.
 
 Then load **{name}** on a track from MPC's {where}.
@@ -167,7 +167,7 @@ Then load **{name}** on a track from MPC's {where}.
 ## Remove it
 
 `ssh root@<device-ip> sh /tmp/{top}/uninstall.sh` removes the folder and the plugin-list line (MPC restarts). Projects
-that used Frodhes open without it.
+that used Bark-EP open without it.
 
 ## Install by hand
 
@@ -184,7 +184,7 @@ reads its `plugin.json`.
 
 ## Files
 
-`SHA256SUMS` lists every file's sha256. Frodhes is free software (GPL-3.0-only); the source is at
+`SHA256SUMS` lists every file's sha256. Bark-EP is free software (GPL-3.0-only); the source is at
 https://github.com/{repo}.
 """
 NEEDS = {

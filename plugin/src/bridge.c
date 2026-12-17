@@ -18,7 +18,7 @@
  * tools/plugin_os.py); any other rate (1 to 1536 kHz) through a windowed-sinc resampler in float (RS_HALF zero
  * crossings, a Kaiser window, the cutoff 0.96 x the lower Nyquist), read at the 44.1 kHz time of each output frame.
  *
- * The test modes (FRODHES_PLUGIN_TEST in the environment at the activation; tools/gate_d.py):
+ * The test modes (BARK_EP_PLUGIN_TEST in the environment at the activation; tools/gate_d.py):
  *   ms   the host build's time (tests/host.c): an event at host frame h is due at the app's millisecond
  *        ms0 + h / (frames a ms) and acts from the next 256-frame block, as on the FM-1; the output starts with a
  *        pre-roll of FRP_LAT_MS (10 ms, which keeps every event ahead of the app: the FIFO runs at most 256 frames + a
@@ -255,7 +255,7 @@ static uint32_t os_plan(frp_inst_t *in, double rate)   /* the oversampler set up
 }
 int frp_inst_activate(frp_inst_t *in, double rate)
 {
-    const char *test = getenv("FRODHES_PLUGIN_TEST");
+    const char *test = getenv("BARK_EP_PLUGIN_TEST");
     int fm1 = test && !strcmp(test, "fm1"), nhb;
     if (!(rate >= RS_MIN && rate <= RS_MAX)) return -1;
     in->tmode = fm1 || (test && !strcmp(test, "ms")) ? T_MS : T_EXACT;
@@ -663,7 +663,7 @@ static struct {                          /* the first 16 for program changes 16.
     char name[16][FRP_PNAME];
 } pc_cache;
 
-const char *frp_user_dir(void)           /* (frp_paths.h: per OS; FRODHES_PRESET_DIR first; "" none known) */
+const char *frp_user_dir(void)           /* (frp_paths.h: per OS; BARK_EP_PRESET_DIR first; "" none known) */
 {
     if (!user_dir_s[0]) {
         frp_env_t e;

@@ -7,13 +7,13 @@ same list the desktop plugin's Gate D plays) and tests/hq. Each is rendered to a
 
   host24   the host build (tests/host.c) with the desktop plugin's switches (24 voices, HQ)
   host16   the host build with the Move's (MOVE_DEFS: 16 voices, HQ), the MPC's own build
-  clap     the desktop plugin (build/plugin: frp_clap_render on bundles/Frodhes.clap), 24 voices
+  clap     the desktop plugin (build/plugin: frp_clap_render on bundles/Bark-EP.clap), 24 voices
   mpc24    the MPC port built at 24 voices (mpc/build.py --voices 24 --out build/mpc24), mpc/tests/vst2_render
   mpc16    the MPC port as it ships (build/mpc), 16 voices
 
 and the checks (each a list of renders that must be the same file):
 
-  ms       44.1 kHz, the plugins in their host-time test mode (FRODHES_PLUGIN_TEST=ms, as Gate D):
+  ms       44.1 kHz, the plugins in their host-time test mode (BARK_EP_PLUGIN_TEST=ms, as Gate D):
            host24 = clap = mpc24, and host16 = mpc16
   exact    as they ship (no test mode): clap = mpc24 at 44.1 and at 48 kHz
   blocks   random block sizes (1..2048 frames a call) on the MPC, the desktop at 512: mpc24 = clap
@@ -43,7 +43,7 @@ HQ = ["-DFR_HQ=1", "-DFR_BYP_KEEP_CMP=1", "-DFR_REV_HQ=1"]
 MOVE_DEFS = ["-DFR_VOICES=16u"] + HQ
 PLUG_DEFS = ["-DFR_VOICES=24u"] + HQ
 CLAP_RENDER = ROOT / "build" / "plugin" / "frp_clap_render"
-CLAP = ROOT / "build" / "plugin" / "bundles" / "Frodhes.clap"
+CLAP = ROOT / "build" / "plugin" / "bundles" / "Bark-EP.clap"
 NATIVE_EXT = "dylib" if sys.platform == "darwin" else "so"
 MPC16 = ROOT / "build" / "mpc" / "native" / f"bark-ep.{NATIVE_EXT}"
 MPC24 = ROOT / "build" / "mpc24" / "native" / f"bark-ep.{NATIVE_EXT}"
@@ -57,9 +57,9 @@ def run(cmd, env=None):
 
 
 def env_for(test):
-    env = {k: v for k, v in os.environ.items() if k != "FRODHES_PLUGIN_TEST"}
+    env = {k: v for k, v in os.environ.items() if k != "BARK_EP_PLUGIN_TEST"}
     if test:
-        env["FRODHES_PLUGIN_TEST"] = test
+        env["BARK_EP_PLUGIN_TEST"] = test
     return env
 
 
@@ -125,7 +125,7 @@ def main():
     empty.mkdir(parents=True, exist_ok=True)
     for f in empty.iterdir():
         f.unlink()
-    os.environ["FRODHES_PRESET_DIR"] = str(empty)
+    os.environ["BARK_EP_PRESET_DIR"] = str(empty)
     midi, _ = gate_m.entries(ROOT / "build" / "mpc" / "scripts")
     hq = [(f"hq/{p.stem}", p.relative_to(ROOT)) for p in sorted((ROOT / "tests" / "hq").glob("*.txt"))]
     todo = hq + (subset(midi, 12) if a.quick else midi)
@@ -185,8 +185,8 @@ def main():
             f = n.replace("/", "_")
             out = OUT / f"ms-{arch}" / (f + ".wav")
             out.parent.mkdir(parents=True, exist_ok=True)
-            r = run(["sh", "mpc/tests/arm_run.sh", arch, "env", "FRODHES_PLUGIN_TEST=ms",
-                     f"FRODHES_PRESET_DIR={empty}", tool, SO[arch], ROOT / s, out])
+            r = run(["sh", "mpc/tests/arm_run.sh", arch, "env", "BARK_EP_PLUGIN_TEST=ms",
+                     f"BARK_EP_PRESET_DIR={empty}", tool, SO[arch], ROOT / s, out])
             if r.returncode:
                 print((r.stdout + r.stderr)[-800:])
             check(f"{arch} 16 voices (host = mpc on Linux)", n, [host_render(h16, f, s), out])

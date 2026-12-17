@@ -286,7 +286,7 @@ plugin:                    ## build/plugin/bundles/Bark-EP.{clap,vst3,component}
 test-plugin: plugin        ## the coroutine, the headless host's selftest (params, state, rates, 16 slots), the
                            ## parameter table up to date, a quick Gate D with the core (presets, learn, tempo ...)
 	$(PLUGIN_BUILD)/frp_test_coro
-	$(PLUGIN_BUILD)/frp_clap_render $(PLUGIN_BUILD)/bundles/Barp-EP.clap --selftest
+	$(PLUGIN_BUILD)/frp_clap_render $(PLUGIN_BUILD)/bundles/Bark-EP.clap --selftest
 	$(PY) tools/gen_plugin_params.py --check
 	FRP_BUILD=$(PLUGIN_BUILD) $(PY) tools/gate_d.py --quick --only hq,rate48,core
 	FRP_BUILD=$(PLUGIN_BUILD) $(PY) -m pytest -q tests/py/test_plugin_gui.py tests/py/test_plugin_tail.py
@@ -303,9 +303,8 @@ plugin-pack: plugin        ## build/plugin-pkg/bark-ep-plugin-macos.pkg + .zip (
 	sh tools/plugin_pack.sh macos $(PLUGIN_BUILD)
 	$(PY) tools/plugin_depcheck.py macos $(PLUGIN_BUILD)/bundles
 
-plugin-win:                ## Windows x64 (clang-cl over xwin; tools/plugin_win.sh setup once): build, depcheck,
-                           ## the wine tests (coroutine, controller, view, CLAP host, Gate D subset), the zip
-	bash tools/plugin_win.sh all
+plugin-win:                ## Windows x64 CLAP and VST3 zip (clang-cl over xwin; tools/plugin_win.sh setup once)
+	PLUGIN_J="$(PLUGIN_J)" FRP_VERSION="$(or $(PLUGIN_VER),$(shell cat VERSION))" bash tools/plugin_win.sh all
 
 plugin-linux:              ## Linux in Docker (Ubuntu 20.04): build, depcheck, the Xvfb tests, the zip (x86_64 and aarch64)
 	FRP_LINUX_ARCH=x86_64 bash tools/plugin_linux.sh all
@@ -327,18 +326,21 @@ plugin-hosts: plugin       ## macOS: the VST3 / AU in Apple's AU host and a JUCE
 MPC_J ?= 2
 MPC_VER ?= $(shell cat VERSION)
 LV2_VER ?= $(shell cat VERSION)
+LV2_TARGET ?= all
 .PHONY: mpc mpc-catalog test-mpc lv2 test-lv2 dist publish web dock
 mpc:                       ## build/mpc: the plugin folder (both ARM builds, validated), bark-ep-<VER>-mpc.zip, native test build
 	nice -n 15 $(PY) mpc/build.py --target all --tools --version $(MPC_VER) -j$(MPC_J)
 
-lv2:                       ## build/lv2 + build/bark-ep-lv2_<VER>_{arm64,armhf,amd64}.deb (headless LV2 for x64 + RPi CM0)
-	nice -n 15 $(PY) lv2/build.py --target all --tools --version $(LV2_VER) -j$(MPC_J)
+lv2:                       ## LV2 bundles and .debs (arm64, armhf, amd64, i386; select one with LV2_TARGET)
+	nice -n 15 $(PY) lv2/build.py --target $(LV2_TARGET) --tools --version $(LV2_VER) -j$(MPC_J)
 
-test-lv2: lv2              ## build LV2 bundles + .deb packages and run tests/py/test_lv2.py
+test-lv2:                  ## build all LV2 bundles and .debs, then run tests/py/test_lv2.py
+	$(MAKE) lv2 LV2_TARGET=all
 	$(PY) -m pytest -q tests/py/test_lv2.py
 
 web:                       ## build web/dist (WebAssembly emulator + web installer + firmware.json) for VERSION
 	@VER=$$(cat VERSION); \
+	export SKIP_LV2=1; \
 	./web/build.sh --release "$$VER" && \
 	{ [ -s "build/bark-ep-$$VER-c1.fwsc" ] || ./build.sh --c1 --release "$$VER"; } && \
 	{ [ -s "build/bark-ep-$$VER-smk37.fwsc" ] || ./build.sh --board smk37 --release "$$VER"; } && \
@@ -356,18 +358,21 @@ dock:                      ## build build/bark-ep.dock for fm1-dock (6 EP models
 	@sz=$$(wc -c < build/bark-ep.dock); test "$$sz" -le 278528 || { echo "FAIL: build/bark-ep.dock is $$sz B (> 278528 B / 272 KiB)"; exit 1; }
 	$(PY) "$(FM1_DOCK)/tools/hbmod.py" --info build/bark-ep.dock
 
-dist:                      ## build all 9 release artifacts for VERSION + build/SHA256SUMS.txt
+dist:                      ## build all 11 release artifacts for VERSION + build/SHA256SUMS.txt
 	@VER=$$(cat VERSION); \
-	SKIP_LV2=1 ./build.sh --board smk37 --release "$$VER" && \
-	SKIP_LV2=1 ./build.sh --board smk37 --model elite --release "$$VER" && \
-	SKIP_LV2=1 ./build.sh --board smk37 --model mke --release "$$VER" && \
-	SKIP_LV2=1 ./build.sh --c1 --release "$$VER" && \
+	export SKIP_LV2=1 PYTHON="$(PY)"; \
+	./build.sh --board smk37 --release "$$VER" && \
+	./build.sh --board smk37 --model elite --release "$$VER" && \
+	./build.sh --board smk37 --model mke --release "$$VER" && \
+	./build.sh --c1 --release "$$VER" && \
 	$(MAKE) mpc MPC_VER="$$VER" && \
 	cp "build/mpc/bark-ep-$$VER-mpc.zip" "build/bark-ep-$$VER-mpc.zip" && \
 	$(MAKE) dock && \
 	cp build/bark-ep.dock "build/bark-ep-$$VER.dock" && \
-	$(MAKE) lv2 LV2_VER="$$VER" && \
-	(cd build && sha256sum \
+	$(MAKE) lv2 LV2_VER="$$VER" LV2_TARGET=all && \
+	$(MAKE) plugin-win PLUGIN_VER="$$VER" && \
+	cp build/plugin-pkg/bark-ep-plugin-windows.zip build/ && \
+	(cd build && $(if $(shell command -v sha256sum),sha256sum,shasum -a 256) \
 	  "bark-ep-$$VER-c1.fwsc" \
 	  "bark-ep-$$VER-smk37.fwsc" \
 	  "bark-ep-$$VER-smk37-elite.fwsc" \
@@ -376,10 +381,12 @@ dist:                      ## build all 9 release artifacts for VERSION + build/
 	  "bark-ep-$$VER.dock" \
 	  "bark-ep-lv2_$${VER}_arm64.deb" \
 	  "bark-ep-lv2_$${VER}_armhf.deb" \
-	  "bark-ep-lv2_$${VER}_amd64.deb" > SHA256SUMS.txt) && \
+	  "bark-ep-lv2_$${VER}_amd64.deb" \
+	  "bark-ep-lv2_$${VER}_i386.deb" \
+	  "bark-ep-plugin-windows.zip" > SHA256SUMS.txt) && \
 	cat build/SHA256SUMS.txt
 
-publish:                   ## validate fmhub.json, build all 9 release artifacts, push main, and publish GitHub release (Hub auto-updates)
+publish:                   ## build and attach the firmware and plugin packages to a GitHub release
 	$(PY) tools/publish.py
 
 mpc-catalog: mpc           ## build/mpc/Bark-EP-<MPC_VER>-mpc-{armv7,aarch64}.zip: the open-mpc catalogue's per-build zips from the
@@ -401,7 +408,7 @@ help:                      ## Show this help message (list all targets with desc
           # Section headers (e.g., "##@ Build targets") \
           printf "\033[1m%s\033[0m\n", substr($$0, 5);  # Bold section name \
       } \
-      /^[a-zA-Z_-]+:.*?##/ { \
+      /^[a-zA-Z0-9_-]+:.*?##/ { \
           # Target lines (e.g., "build: ## Compile...") \
           printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2;  # Format target + description \
       } \

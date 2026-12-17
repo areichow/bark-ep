@@ -35,7 +35,7 @@ int frp_update_fetch(const char *url, char *buf, size_t cap, size_t *len, int ti
         cfg.URLCredentialStorage = nil;
         cfg.requestCachePolicy = NSURLRequestReloadIgnoringLocalCacheData;
         rq = [NSMutableURLRequest requestWithURL:u];
-        [rq setValue:@"Frodhes" forHTTPHeaderField:@"User-Agent"];   /* (GitHub's API wants one; no version, no id) */
+        [rq setValue:@"Bark-EP" forHTTPHeaderField:@"User-Agent"];   /* (GitHub's API wants one; no version, no id) */
         [rq setValue:follow ? @"application/octet-stream" : @"application/vnd.github+json" forHTTPHeaderField:@"Accept"];
         s = [NSURLSession sessionWithConfiguration:cfg];
         sem = dispatch_semaphore_create(0);

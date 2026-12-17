@@ -22,7 +22,7 @@ Per segment, three renders and their checks:
           the plugin reads, not an event: a write of the preset it already has changes nothing on the MPC, where
           the desktop plugin loads that preset again, its edits gone); both come through their MIDI there
   host    the stream's MIDI only (no parameter writes) through the MPC build (16 voices) in its host-time test mode
-          (FRODHES_PLUGIN_TEST=ms), random blocks, against the host build (tests/host.c, MOVE_DEFS): the same WAV
+          (BARK_EP_PLUGIN_TEST=ms), random blocks, against the host build (tests/host.c, MOVE_DEFS): the same WAV
           (so every click or artefact there is the firmware's own, which tools/monkey.py hunts)
 
   --arm N  the first N segments' monkey render also on the shipped arm64 and arm32 .so (Linux in Docker; arm32
@@ -138,7 +138,7 @@ def segment(i, seed, h16, empty, arm=()):
          "param 0x10009 "))))
     s_midi.write_text(text(ev, lambda ln: not ln.startswith("param")))
     env = bitexact.env_for(None)
-    env["FRODHES_PRESET_DIR"] = str(empty)
+    env["BARK_EP_PRESET_DIR"] = str(empty)
     # monkey
     w = d / "monkey.wav"
     r = subprocess.run(["nice", "-n", "15", str(bitexact.VST2_RENDER), str(bitexact.MPC16), str(s_all), str(w),
@@ -171,7 +171,7 @@ def segment(i, seed, h16, empty, arm=()):
             tool = ROOT / "build" / "mpc" / "stage" / arch / "vst2_render"
             wa = d / f"monkey-{arch}.wav"
             ra = subprocess.run(["nice", "-n", "15", "sh", str(ROOT / "mpc/tests/arm_run.sh"), arch, "env",
-                                 f"FRODHES_PRESET_DIR={empty}", str(tool), str(bitexact.SO[arch]), str(s_all), str(wa),
+                                 f"BARK_EP_PRESET_DIR={empty}", str(tool), str(bitexact.SO[arch]), str(s_all), str(wa),
                                  "--block", f"random:{seed}", "--nudge", "1", "--tempo", str(tempo)],
                                 cwd=ROOT, capture_output=True, text=True)
             if ra.returncode or sha(wa) != sha(w):
@@ -197,7 +197,7 @@ def segment(i, seed, h16, empty, arm=()):
     wh = bitexact.host_render(h16, f"soak-seg{i:02d}", s_midi)
     wp = d / "host-mpc16.wav"
     env_ms = bitexact.env_for("ms")
-    env_ms["FRODHES_PRESET_DIR"] = str(empty)
+    env_ms["BARK_EP_PRESET_DIR"] = str(empty)
     rp = subprocess.run(["nice", "-n", "15", str(bitexact.VST2_RENDER), str(bitexact.MPC16), str(s_midi), str(wp),
                          "--block", f"random:{seed + 1}"], cwd=ROOT, capture_output=True, text=True, env=env_ms)
     if rp.returncode or sha(wh) != sha(wp):

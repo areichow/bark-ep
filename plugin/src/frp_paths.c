@@ -34,26 +34,26 @@ int frp_path_data(int os, const frp_env_t *e, char *out, size_t n)
 {
     if (n) out[0] = 0;
     if (os == FRP_OS_WINDOWS) {
-        if (set(e->appdata)) return join(out, n, '\\', e->appdata, "Frodhes", 0);
-        if (set(e->home)) return join(out, n, '\\', e->home, "AppData\\Roaming", "Frodhes");
+        if (set(e->appdata)) return join(out, n, '\\', e->appdata, "Bark-EP", 0);
+        if (set(e->home)) return join(out, n, '\\', e->home, "AppData\\Roaming", "Bark-EP");
         return -1;
     }
     if (os == FRP_OS_LINUX) {
-        if (set(e->xdg_data) && e->xdg_data[0] == '/') return join(out, n, '/', e->xdg_data, "frodhes", 0);   /* (the
+        if (set(e->xdg_data) && e->xdg_data[0] == '/') return join(out, n, '/', e->xdg_data, "bark-ep", 0);   /* (the
                                           * spec: a relative XDG_DATA_HOME is ignored) */
-        if (set(e->home)) return join(out, n, '/', e->home, ".local/share", "frodhes");
+        if (set(e->home)) return join(out, n, '/', e->home, ".local/share", "bark-ep");
         return -1;
     }
     if (set(e->sandbox) && set(e->real_home)) {   /* the App Sandbox: the account's own folder if this host may use it */
         char real[1024];
-        if (!join(real, sizeof real, '/', e->real_home, "Library/Application Support", "Frodhes") && e->usable &&
+        if (!join(real, sizeof real, '/', e->real_home, "Library/Application Support", "Bark-EP") && e->usable &&
             e->usable(real)) {
             if (strlen(real) >= n) return -1;
             memcpy(out, real, strlen(real) + 1);
             return 0;
         }
     }
-    if (set(e->home)) return join(out, n, '/', e->home, "Library/Application Support", "Frodhes");   /* (in a sandbox:
+    if (set(e->home)) return join(out, n, '/', e->home, "Library/Application Support", "Bark-EP");   /* (in a sandbox:
                                           * HOME is the container's) */
     return -1;
 }
@@ -107,7 +107,7 @@ void frp_env_here(frp_env_t *e)
     memset(e, 0, sizeof *e);
     e->home = utf8_env(L"USERPROFILE");
     e->appdata = utf8_env(L"APPDATA");
-    e->preset_dir = utf8_env(L"FRODHES_PRESET_DIR");
+    e->preset_dir = utf8_env(L"BARK_EP_PRESET_DIR");
     e->usable = frp_dir_usable;
 }
 int frp_dir_usable(const char *dir)
@@ -170,7 +170,7 @@ void frp_env_here(frp_env_t *e)
     e->home = getenv("HOME");
     e->xdg_data = getenv("XDG_DATA_HOME");
     e->sandbox = getenv("APP_SANDBOX_CONTAINER_ID");
-    e->preset_dir = getenv("FRODHES_PRESET_DIR");
+    e->preset_dir = getenv("BARK_EP_PRESET_DIR");
     e->usable = frp_dir_usable;
     {
         struct passwd *pw = getpwuid(getuid());   /* (the account's home: outside a sandbox's container) */

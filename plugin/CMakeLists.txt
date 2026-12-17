@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Frodhes as a desktop plugin (milestone B-M0): CLAP, and VST3 + Audio Unit v2 through clap-wrapper (MIT).
+# Bark-EP as a desktop plugin (milestone B-M0): CLAP, and VST3 + Audio Unit v2 through clap-wrapper (MIT).
 #   tools/plugin_deps.sh                                       the pinned dependencies into .local/plugin-deps
 #   cmake -S plugin -B build/plugin -G Ninja && cmake --build build/plugin      (or: make plugin)
-# The bundles land in build/plugin/bundles: Frodhes.clap, Frodhes.vst3, Frodhes.component. Nothing is installed.
+# The bundles land in build/plugin/bundles: Bark-EP.clap, Bark-EP.vst3, Bark-EP.component. Nothing is installed.
 # Windows x64 (CLAP + VST3; clang-cl, not MSVC: the engine uses GNU C): on Windows, cmake -G Ninja with clang-cl;
 # from macOS, tools/plugin_win.sh (clang-cl + lld-link over the xwin SDK: plugin/cmake/win-x64-clangcl.cmake).
 # Linux x86_64 (CLAP + VST3): tools/plugin_linux.sh builds in Docker on Ubuntu 20.04 (glibc 2.31) with clang 12 + lld.
@@ -63,10 +63,10 @@ endif()
 
 include(cmake/deps.cmake)
 # No build-machine paths in the binaries (the SDKs' asserts keep __FILE__): the tree and the pinned checkouts are
-# written as "frodhes/..." and "deps/...", whatever folder (and account) they were built in
+# written as "bark-ep/..." and "deps/...", whatever folder (and account) they were built in
 get_filename_component(_frp_root_real "${FRP_ROOT}" REALPATH)
 get_filename_component(_frp_deps_real "${FRP_DEPS_DIR}" REALPATH)
-foreach(_m IN ITEMS "${FRP_ROOT}=frodhes" "${_frp_root_real}=frodhes" "${FRP_DEPS_DIR}=deps" "${_frp_deps_real}=deps")
+foreach(_m IN ITEMS "${FRP_ROOT}=bark-ep" "${_frp_root_real}=bark-ep" "${FRP_DEPS_DIR}=deps" "${_frp_deps_real}=deps")
     if(MSVC)
         add_compile_options("/clang:-ffile-prefix-map=${_m}")
     else()
@@ -127,17 +127,17 @@ set(FRP_BUNDLES "${CMAKE_BINARY_DIR}/bundles")
 make_clapfirst_plugins(
     TARGET_NAME frodhes
     IMPL_TARGET frodhes_clap_impl
-    OUTPUT_NAME "Frodhes"
+    OUTPUT_NAME "Bark-EP"
     ENTRY_SOURCE "${FRP_ROOT}/plugin/src/clap_entry.cpp"
-    BUNDLE_IDENTIFIER "io.github.leonardomirabal.frodhes"
+    BUNDLE_IDENTIFIER "io.github.areichow.bark-ep"
     BUNDLE_VERSION "${FRP_BUNDLE_VERSION}"
     COPY_AFTER_BUILD FALSE
     PLUGIN_FORMATS ${FRP_FORMATS}
-    WINDOWS_FOLDER_VST3 TRUE        # (Windows: the VST3 bundle folder, Frodhes.vst3/Contents/x86_64-win/Frodhes.vst3)
+    WINDOWS_FOLDER_VST3 TRUE        # (Windows: the VST3 bundle folder, Bark-EP.vst3/Contents/x86_64-win/Bark-EP.vst3)
     ASSET_OUTPUT_DIRECTORY "${FRP_BUNDLES}"
-    AUV2_MANUFACTURER_NAME "Frodhes"
-    AUV2_MANUFACTURER_CODE "Frdh"
-    AUV2_SUBTYPE_CODE "Frd1"
+    AUV2_MANUFACTURER_NAME "Bark-EP"
+    AUV2_MANUFACTURER_CODE "BkEP"
+    AUV2_SUBTYPE_CODE "BkE1"
     AUV2_INSTRUMENT_TYPE "aumu"
 )
 if(APPLE)   # (the Audio Unit's description: clap-wrapper's explicit mode writes "<name> CLAP to AU Wrapper"; the CLAP's own)

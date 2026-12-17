@@ -43,9 +43,9 @@ int frp_update_fetch(const char *url, char *buf, size_t cap, size_t *len, int ti
     uc.lpszHostName = host; uc.dwHostNameLength = 256;
     uc.lpszUrlPath = path; uc.dwUrlPathLength = 512;
     if (!WinHttpCrackUrl(wurl, 0, 0, &uc) || uc.nScheme != INTERNET_SCHEME_HTTPS) return -1;
-    s = WinHttpOpen(L"Frodhes", 4 /* WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY: Windows 8.1 and later */, WINHTTP_NO_PROXY_NAME,
+    s = WinHttpOpen(L"Bark-EP", 4 /* WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY: Windows 8.1 and later */, WINHTTP_NO_PROXY_NAME,
                     WINHTTP_NO_PROXY_BYPASS, 0);
-    if (!s) s = WinHttpOpen(L"Frodhes", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!s) s = WinHttpOpen(L"Bark-EP", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
     if (!s) return -1;
     WinHttpSetTimeouts(s, timeout_ms, timeout_ms, timeout_ms, timeout_ms);
     if (!(c = WinHttpConnect(s, host, uc.nPort, 0))) goto done;
@@ -169,7 +169,7 @@ int frp_update_fetch(const char *url, char *buf, size_t cap, size_t *len, int ti
     if (!C.ok || !(h = C.easy_init())) return -1;
     hd = C.slist_append(0, follow ? "Accept: application/octet-stream" : "Accept: application/vnd.github+json");
     C.setopt(h, O_URL, url);
-    C.setopt(h, O_USERAGENT, "Frodhes");
+    C.setopt(h, O_USERAGENT, "Bark-EP");
     if (hd) C.setopt(h, O_HTTPHEADER, hd);
     C.setopt(h, O_WRITEFUNCTION, on_data);
     C.setopt(h, O_WRITEDATA, &k);

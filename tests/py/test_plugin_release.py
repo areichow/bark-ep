@@ -12,10 +12,10 @@ import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WF = os.path.join(ROOT, ".github", "workflows")
-NAMES = {"macos": ["frodhes-plugin-macos.pkg", "frodhes-plugin-macos.zip"],
-         "windows": ["frodhes-plugin-windows.zip"],
-         "linux-x86_64": ["frodhes-plugin-linux-x86_64.zip"],
-         "linux-aarch64": ["frodhes-plugin-linux-aarch64.zip"]}
+NAMES = {"macos": ["bark-ep-plugin-macos.pkg", "bark-ep-plugin-macos.zip"],
+         "windows": ["bark-ep-plugin-windows.zip"],
+         "linux-x86_64": ["bark-ep-plugin-linux-x86_64.zip"],
+         "linux-aarch64": ["bark-ep-plugin-linux-aarch64.zip"]}
 
 
 def git(d, *a):

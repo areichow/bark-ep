@@ -28,50 +28,50 @@ int main(int argc, char **argv)
     /* macOS */
     memset(&e, 0, sizeof e);
     e.home = "/Users/ana";
-    path_is(FRP_OS_MACOS, &e, 0, "/Users/ana/Library/Application Support/Frodhes");
-    path_is(FRP_OS_MACOS, &e, 1, "/Users/ana/Library/Application Support/Frodhes/Presets");
-    path_is(FRP_OS_MACOS, &e, 2, "/Users/ana/Library/Application Support/Frodhes/settings.json");
+    path_is(FRP_OS_MACOS, &e, 0, "/Users/ana/Library/Application Support/Bark-EP");
+    path_is(FRP_OS_MACOS, &e, 1, "/Users/ana/Library/Application Support/Bark-EP/Presets");
+    path_is(FRP_OS_MACOS, &e, 2, "/Users/ana/Library/Application Support/Bark-EP/settings.json");
     e.home = "/Users/ana/";                                 /* (no doubled separator) */
-    path_is(FRP_OS_MACOS, &e, 1, "/Users/ana/Library/Application Support/Frodhes/Presets");
+    path_is(FRP_OS_MACOS, &e, 1, "/Users/ana/Library/Application Support/Bark-EP/Presets");
     /* the App Sandbox: HOME is the container's; the account's folder when it is usable, else the container's */
     e.home = "/Users/ana/Library/Containers/com.example.host/Data";
     e.sandbox = "com.example.host"; e.real_home = "/Users/ana"; e.usable = yes;
-    path_is(FRP_OS_MACOS, &e, 1, "/Users/ana/Library/Application Support/Frodhes/Presets");
+    path_is(FRP_OS_MACOS, &e, 1, "/Users/ana/Library/Application Support/Bark-EP/Presets");
     e.usable = no;
-    path_is(FRP_OS_MACOS, &e, 1, "/Users/ana/Library/Containers/com.example.host/Data/Library/Application Support/Frodhes/Presets");
+    path_is(FRP_OS_MACOS, &e, 1, "/Users/ana/Library/Containers/com.example.host/Data/Library/Application Support/Bark-EP/Presets");
     e.usable = 0;
-    path_is(FRP_OS_MACOS, &e, 0, "/Users/ana/Library/Containers/com.example.host/Data/Library/Application Support/Frodhes");
+    path_is(FRP_OS_MACOS, &e, 0, "/Users/ana/Library/Containers/com.example.host/Data/Library/Application Support/Bark-EP");
     e.sandbox = 0; e.usable = yes;                          /* (no sandbox: HOME, even if real_home differs) */
-    path_is(FRP_OS_MACOS, &e, 0, "/Users/ana/Library/Containers/com.example.host/Data/Library/Application Support/Frodhes");
+    path_is(FRP_OS_MACOS, &e, 0, "/Users/ana/Library/Containers/com.example.host/Data/Library/Application Support/Bark-EP");
     memset(&e, 0, sizeof e);
     path_is(FRP_OS_MACOS, &e, 1, 0);                        /* no home at all */
     e.preset_dir = "/tmp/p";
-    path_is(FRP_OS_MACOS, &e, 1, "/tmp/p");                 /* FRODHES_PRESET_DIR wins */
+    path_is(FRP_OS_MACOS, &e, 1, "/tmp/p");                 /* BARK_EP_PRESET_DIR wins */
     path_is(FRP_OS_MACOS, &e, 2, 0);                        /* (and is not the settings' folder) */
     /* Linux */
     memset(&e, 0, sizeof e);
     e.home = "/home/ana";
-    path_is(FRP_OS_LINUX, &e, 0, "/home/ana/.local/share/frodhes");
-    path_is(FRP_OS_LINUX, &e, 1, "/home/ana/.local/share/frodhes/presets");
-    path_is(FRP_OS_LINUX, &e, 2, "/home/ana/.local/share/frodhes/settings.json");
+    path_is(FRP_OS_LINUX, &e, 0, "/home/ana/.local/share/bark-ep");
+    path_is(FRP_OS_LINUX, &e, 1, "/home/ana/.local/share/bark-ep/presets");
+    path_is(FRP_OS_LINUX, &e, 2, "/home/ana/.local/share/bark-ep/settings.json");
     e.xdg_data = "/data/ana";
-    path_is(FRP_OS_LINUX, &e, 1, "/data/ana/frodhes/presets");
+    path_is(FRP_OS_LINUX, &e, 1, "/data/ana/bark-ep/presets");
     e.xdg_data = "relative/dir";                            /* (the spec: ignored) */
-    path_is(FRP_OS_LINUX, &e, 1, "/home/ana/.local/share/frodhes/presets");
+    path_is(FRP_OS_LINUX, &e, 1, "/home/ana/.local/share/bark-ep/presets");
     e.xdg_data = "";
-    path_is(FRP_OS_LINUX, &e, 1, "/home/ana/.local/share/frodhes/presets");
+    path_is(FRP_OS_LINUX, &e, 1, "/home/ana/.local/share/bark-ep/presets");
     e.home = 0;
     path_is(FRP_OS_LINUX, &e, 1, 0);
     /* Windows */
     memset(&e, 0, sizeof e);
     e.appdata = "C:\\Users\\Ana\\AppData\\Roaming"; e.home = "C:\\Users\\Ana";
-    path_is(FRP_OS_WINDOWS, &e, 0, "C:\\Users\\Ana\\AppData\\Roaming\\Frodhes");
-    path_is(FRP_OS_WINDOWS, &e, 1, "C:\\Users\\Ana\\AppData\\Roaming\\Frodhes\\Presets");
-    path_is(FRP_OS_WINDOWS, &e, 2, "C:\\Users\\Ana\\AppData\\Roaming\\Frodhes\\settings.json");
+    path_is(FRP_OS_WINDOWS, &e, 0, "C:\\Users\\Ana\\AppData\\Roaming\\Bark-EP");
+    path_is(FRP_OS_WINDOWS, &e, 1, "C:\\Users\\Ana\\AppData\\Roaming\\Bark-EP\\Presets");
+    path_is(FRP_OS_WINDOWS, &e, 2, "C:\\Users\\Ana\\AppData\\Roaming\\Bark-EP\\settings.json");
     e.appdata = "C:\\Users\\J\xc3\xbcrgen\\AppData\\Roaming\\";   /* (UTF-8 kept; the trailing separator dropped) */
-    path_is(FRP_OS_WINDOWS, &e, 1, "C:\\Users\\J\xc3\xbcrgen\\AppData\\Roaming\\Frodhes\\Presets");
+    path_is(FRP_OS_WINDOWS, &e, 1, "C:\\Users\\J\xc3\xbcrgen\\AppData\\Roaming\\Bark-EP\\Presets");
     e.appdata = 0;
-    path_is(FRP_OS_WINDOWS, &e, 1, "C:\\Users\\Ana\\AppData\\Roaming\\Frodhes\\Presets");
+    path_is(FRP_OS_WINDOWS, &e, 1, "C:\\Users\\Ana\\AppData\\Roaming\\Bark-EP\\Presets");
     e.home = 0;
     path_is(FRP_OS_WINDOWS, &e, 1, 0);
     /* too long: none, never cut */

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The plugin window (B-M2b), macOS: the built Frodhes.clap opens its window in a real NSWindow through CLAP's gui
+"""The plugin window (B-M2b), macOS: the built Bark-EP.clap opens its window in a real NSWindow through CLAP's gui
 extension (plugin/tests/gui_shot.m), is driven as a user drives it (knob drags with one host gesture each, shift for
 fine, the wheel, the arrow keys, double click for the default, a menu, the tabs, the on-screen keyboard, the knob's
 right-click menu, the gear), follows host automation and the host's notes, resizes at 16:10 and closes / opens again.
@@ -45,7 +45,7 @@ def _png_pixels(path):
 @pytest.mark.skipif(sys.platform != "darwin", reason="the macOS window (Windows: B-M4)")
 def test_window_matches_the_renderer(tmp_path):
     shot = os.path.join(BUILD, "frp_gui_shot")
-    clap = os.path.join(BUILD, "bundles", "Frodhes.clap")
+    clap = os.path.join(BUILD, "bundles", "Bark-EP.clap")
     if not (os.path.exists(shot) and os.path.isdir(clap)):
         pytest.skip("the plugin is not built (make plugin)")
     cc = shutil.which("cc")

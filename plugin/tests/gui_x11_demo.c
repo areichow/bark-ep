@@ -139,7 +139,7 @@ int main(int argc, char **argv)
     view = frg_view_create(frp_gui_client(ctl), 1, 1);
     frg_view_default_size(view, &W, &H);
     top = XCreateSimpleWindow(dpy, DefaultRootWindow(dpy), 0, 0, (unsigned)W, (unsigned)H, 0, 0, 0);
-    XStoreName(dpy, top, "Frodhes (view demo)");
+    XStoreName(dpy, top, "Bark-EP (view demo)");
     XSelectInput(dpy, top, StructureNotifyMask);
     XMapWindow(dpy, top);
     XSync(dpy, False);

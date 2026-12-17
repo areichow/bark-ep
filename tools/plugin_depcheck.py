@@ -3,7 +3,7 @@
 """The desktop plugin is self-contained: each binary needs nothing but the operating system.
 
     tools/plugin_depcheck.py macos   PATH...    the .clap / .vst3 / .component bundles (or a folder holding them)
-    tools/plugin_depcheck.py windows PATH...    Frodhes.clap, Frodhes.vst3 (the bundle folder), or a folder
+    tools/plugin_depcheck.py windows PATH...    Bark-EP.clap, Bark-EP.vst3 (the bundle folder), or a folder
     tools/plugin_depcheck.py linux   PATH...    [--glibc 2.31]
 
 For every plugin binary found under PATH it checks, and fails (exit 1) on anything else:

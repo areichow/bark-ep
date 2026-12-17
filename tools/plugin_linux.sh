@@ -4,7 +4,7 @@
 # clang 12 + lld. FRP_LINUX_ARCH=x86_64 (the default; build/plugin-linux) or aarch64 (build/plugin-linux-aarch64;
 # native on Apple silicon and CI's arm runners, emulated elsewhere). CI runs this same script (.github/workflows/plugin.yml).
 #
-#   tools/plugin_linux.sh build   build/plugin-linux/bundles/Frodhes.clap and VST3/Frodhes.vst3/ + the tests
+#   tools/plugin_linux.sh build   build/plugin-linux/bundles/Bark-EP.clap and VST3/Bark-EP.vst3/ + the tests
 #   tools/plugin_linux.sh check   tools/plugin_depcheck.py linux (the libraries needed: libc, libm, libpthread, libdl,
 #                                 librt, ld-linux, libX11 / libxcb only; no glibc symbol newer than 2.31; the entry
 #                                 points) in the container, then readelf: the architecture, nothing exported but the
@@ -12,7 +12,7 @@
 #   tools/plugin_linux.sh test    in the same container: the coroutine, the window's controller, the X11 view's
 #                                 self-test under Xvfb, the CLAP host's --selftest and a Gate D subset (CLASSIC,
 #                                 44.1 kHz) against the host build's sha256
-#   tools/plugin_linux.sh pack    build/plugin-pkg/frodhes-plugin-linux-<arch>.zip (tools/plugin_pack.sh linux)
+#   tools/plugin_linux.sh pack    build/plugin-pkg/bark-ep-plugin-linux-<arch>.zip (tools/plugin_pack.sh linux)
 #   tools/plugin_linux.sh all     build, check, test, pack
 # The dependencies come from .local/plugin-deps (tools/plugin_deps.sh), mounted read-only. One Docker job at a time
 # (tools/lock.py DOCKER), under build/cpuq.py; the image is amd64 (on Apple silicon: emulated, slower).
@@ -26,7 +26,7 @@ case "$ARCH" in
     aarch64) PLAT=linux/arm64; B="$ROOT/build/plugin-linux-aarch64"; RE='AArch64' ;;
     *) echo "plugin_linux: FRP_LINUX_ARCH x86_64 or aarch64" >&2; exit 2 ;;
 esac
-IMG=frodhes-plugin-linux:focal-${PLAT#linux/}
+IMG=bark-ep-plugin-linux:focal-${PLAT#linux/}
 CPUQ=()
 [ -f "$MAIN/build/cpuq.py" ] && CPUQ=(python3 "$MAIN/build/cpuq.py" --why "plugin_linux $1" --)
 LOCKRUN=()
@@ -59,7 +59,7 @@ build() {
 check() {
     image
     in_docker "set -e; python3 tools/plugin_depcheck.py linux '$B/bundles' --glibc 2.31; fail=0
-    for f in '$B/bundles/Frodhes.clap' '$B/bundles/Frodhes.vst3/Contents/$ARCH-linux/Frodhes.so'; do
+    for f in '$B/bundles/Bark-EP.clap' '$B/bundles/Bark-EP.vst3/Contents/$ARCH-linux/Bark-EP.so'; do
         n=\$(basename \"\$f\")
         readelf -h \"\$f\" | grep -q '$RE' || { echo \"FAIL \$n not $ARCH\"; fail=1; }
         for s in \$(nm -D --defined-only \"\$f\" | awk '{print \$3}'); do case \$s in clap_entry|GetPluginFactory|ModuleEntry|ModuleExit) ;;
@@ -92,7 +92,7 @@ with open(t / "renders.sh", "w") as f, open(t / "want.txt", "w") as w:
     for n, script in sub:
         o = t / "out" / (n.replace("/", "__") + ".wav")
         # the plugin in its test mode ms: the host build's millisecond event grid (gate_d.test_env)
-        f.write(f'FRODHES_PLUGIN_TEST=ms "{b}/frp_clap_render" "{b}/bundles/Frodhes.clap" "{root / script}" "{o}" --engine hq --block 512 >/dev/null 2>&1 || echo "render failed: {n}"\n')
+        f.write(f'BARK_EP_PLUGIN_TEST=ms "{b}/frp_clap_render" "{b}/bundles/Bark-EP.clap" "{root / script}" "{o}" --engine hq --block 512 >/dev/null 2>&1 || echo "render failed: {n}"\n')
         f.write(f'(cd "{root}" && "{t}/host-hq" "{t}/out/host__{n.replace("/", "__")}" "{root / script}" >/dev/null 2>&1) || true\n')
         w.write(f"{n}\n")
 print(f"plugin_linux: {len(sub)} Gate D renders")
@@ -102,7 +102,7 @@ PY
     echo '== controller'; '$B/frp_test_gui_ctl' 2>&1 | grep -v '^PASS ' | tail -5
     echo '== update';     rm -rf '$T/update-home'; '$B/frp_test_update' '$T/update-home' 2>&1 | tail -5
     echo '== view';       xvfb-run -a -s '-screen 0 1920x1200x24' '$B/frp_gui_demo' --selftest 2>&1 | tail -12
-    echo '== clap host';  '$B/frp_clap_render' '$B/bundles/Frodhes.clap' --selftest 2>&1 | tail -4
+    echo '== clap host';  '$B/frp_clap_render' '$B/bundles/Bark-EP.clap' --selftest 2>&1 | tail -4
     echo '== gate d';     . '$T/renders.sh'" | tee "$T/log.txt"
     python3 - "$T" <<'PY'
 import hashlib, sys

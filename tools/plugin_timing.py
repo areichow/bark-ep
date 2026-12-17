@@ -23,7 +23,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "plugin_timing"
 PLUG_BUILD = Path(os.environ.get("FRP_BUILD", ROOT / "build" / "plugin"))
-PLUGIN = PLUG_BUILD / "bundles" / "Frodhes.clap"
+PLUGIN = PLUG_BUILD / "bundles" / "Bark-EP.clap"
 RENDER = PLUG_BUILD / "frp_clap_render"
 RATES = [44100, 48000, 88200, 96000, 176400, 192000]
 OFFSETS = [0, 1, 2, 3, 7, 50, 128, 200, 255, 256, 257, 301]
@@ -38,7 +38,7 @@ def script(ty, note=60, vel=100):
 
 def render(scr, rate, offset=0, block="512"):
     out = OUT / f"{scr.stem}-{rate}-{offset}-{block.replace(':', '')}.wav"
-    env = {k: v for k, v in os.environ.items() if k != "FRODHES_PLUGIN_TEST"}
+    env = {k: v for k, v in os.environ.items() if k != "BARK_EP_PLUGIN_TEST"}
     r = subprocess.run(["nice", "-n", "15", str(RENDER), str(PLUGIN), str(scr), str(out), "--rate", str(rate),
                         "--offset", str(offset), "--block", block], capture_output=True, text=True, env=env)
     if r.returncode:

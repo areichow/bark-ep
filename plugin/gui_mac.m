@@ -238,7 +238,7 @@ static Class view_class(void)
     char name[64];
     Class c;
     if (s_cls) return s_cls;
-    snprintf(name, sizeof name, "FrodhesView_%lx", (unsigned long)(uintptr_t)&s_cls);   /* this image's own */
+    snprintf(name, sizeof name, "BarkEPView_%lx", (unsigned long)(uintptr_t)&s_cls);   /* this image's own */
     c = objc_allocateClassPair([NSView class], name, 0);
     if (!c) { s_cls = objc_getClass(name); return s_cls; }
     class_addIvar(c, "frp", sizeof(void *), sizeof(void *) == 8 ? 3 : 2, "^v");

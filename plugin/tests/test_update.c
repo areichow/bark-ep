@@ -30,7 +30,7 @@ static int fails;
 
 /* ---- the stand-in fetch: the API's answer (fetch_body), else the package (pkg_body) */
 static volatile int n_fetch, fetch_status = 200, fetch_slow, cancelled, n_pkg, pkg_follow, n_reveal, n_open;
-static const char *fetch_body = "{\"url\":\"x\",\"tag_name\":\"v0.9.13\",\"name\":\"Frodhes 0.9.13\"}";
+static const char *fetch_body = "{\"url\":\"x\",\"tag_name\":\"v0.9.13\",\"name\":\"Bark-EP 0.9.13\"}";
 static const char *pkg_body = "PKG";
 static char fetch_url[256], pkg_url[512], revealed[1024], opened[256];
 int frp_update_fetch(const char *url, char *buf, size_t cap, size_t *len, int timeout_ms, int follow)
@@ -105,6 +105,8 @@ static void pure(void)
     EXPECT(frp_update_newer("0.9.11", "0.9.13", o) == 1 && !strcmp(o, "0.9.13"), "newer");
     EXPECT(frp_update_newer("0.9.9", "v0.9.10", o) == 1 && !strcmp(o, "0.9.10"), "numeric, not text: 0.9.10 > 0.9.9");
     EXPECT(frp_update_newer("0.9.13", "0.10.0", o) == 1 && !strcmp(o, "0.10.0"), "0.10.0 > 0.9.13");
+    EXPECT(frp_update_newer("20261206.9", "v20261206.10", o) == 1 && !strcmp(o, "20261206.10"), "date version iteration");
+    EXPECT(frp_update_newer("20261206.10", "v20261207.0", o) == 1 && !strcmp(o, "20261207.0"), "next release date");
     EXPECT(!frp_update_newer("0.9.13", "0.9.13", o) && !o[0], "the same: no notice");
     EXPECT(!frp_update_newer("0.9.13", "0.9.12", o) && !o[0], "older: no notice");
     EXPECT(!frp_update_newer("0.0.0-dev", "0.9.13", o) && !frp_update_newer("dev", "0.9.13", o) &&
@@ -118,7 +120,7 @@ static void pure(void)
     /* the response */
     {
         static const char body[] =
-            "{\n  \"url\": \"https://api.github.com/repos/o/r/releases/1\",\n  \"name\": \"Frodhes 0.9.12\",\n"
+            "{\n  \"url\": \"https://api.github.com/repos/o/r/releases/1\",\n  \"name\": \"Bark-EP 0.9.12\",\n"
             "  \"body\": \"notes with \\\"tag_name\\\": \\\"v9.9.9\\\" quoted\",\n"
             "  \"tag_name\" :  \"v0.9.12\",\n  \"draft\": false\n}";
         EXPECT(!frp_update_tag(body, sizeof body - 1, o) && !strcmp(o, "0.9.12"), "the tag (%s)", o);
@@ -156,26 +158,28 @@ static void pure(void)
     EXPECT(frp_update_state_write(0, &s, big, 20), "no room");
     /* the download per system: the release's fixed asset names (tools/release_assets.sh REQ) */
     EXPECT(!strcmp(frp_update_download_url(FRP_OS_MACOS, FRP_UPD_ARCH_AARCH64),
-                   "https://github.com/leonardoMirabal/frodhes/releases/latest/download/frodhes-plugin-macos.pkg") &&
+                   "https://github.com/areichow/bark-ep/releases/latest/download/bark-ep-plugin-macos.pkg") &&
            !strcmp(frp_update_download_url(FRP_OS_MACOS, FRP_UPD_ARCH_X86_64), frp_update_download_url(FRP_OS_MACOS, 1)),
            "macOS: the universal .pkg");
     EXPECT(!strcmp(frp_update_download_url(FRP_OS_WINDOWS, FRP_UPD_ARCH_X86_64),
-                   "https://github.com/leonardoMirabal/frodhes/releases/latest/download/frodhes-plugin-windows.zip"),
+                   "https://github.com/areichow/bark-ep/releases/latest/download/bark-ep-plugin-windows.zip"),
            "Windows: the zip");
     EXPECT(!strcmp(frp_update_download_url(FRP_OS_LINUX, FRP_UPD_ARCH_X86_64),
-                   "https://github.com/leonardoMirabal/frodhes/releases/latest/download/frodhes-plugin-linux-x86_64.zip") &&
+                   "https://github.com/areichow/bark-ep/releases/latest/download/bark-ep-plugin-linux-x86_64.zip") &&
            !strcmp(frp_update_download_url(FRP_OS_LINUX, FRP_UPD_ARCH_AARCH64),
-                   "https://github.com/leonardoMirabal/frodhes/releases/latest/download/frodhes-plugin-linux-aarch64.zip"),
+                   "https://github.com/areichow/bark-ep/releases/latest/download/bark-ep-plugin-linux-aarch64.zip"),
            "Linux: the zip of its architecture");
     /* the name in the Downloads folder */
     EXPECT(!frp_update_file_name(FRP_OS_MACOS, FRP_UPD_ARCH_AARCH64, "0.9.13", o2, sizeof o2) &&
-           !strcmp(o2, "frodhes-plugin-macos-0.9.13.pkg"), "macOS file: %s", o2);
+           !strcmp(o2, "bark-ep-plugin-macos-0.9.13.pkg"), "macOS file: %s", o2);
     EXPECT(!frp_update_file_name(FRP_OS_WINDOWS, FRP_UPD_ARCH_X86_64, "v0.10.0", o2, sizeof o2) &&
-           !strcmp(o2, "frodhes-plugin-windows-0.10.0.zip"), "Windows file: %s", o2);
+           !strcmp(o2, "bark-ep-plugin-windows-0.10.0.zip"), "Windows file: %s", o2);
+    EXPECT(!frp_update_file_name(FRP_OS_WINDOWS, FRP_UPD_ARCH_X86_64, "v20261217.0", o2, sizeof o2) &&
+           !strcmp(o2, "bark-ep-plugin-windows-20261217.0.zip"), "Windows dated file: %s", o2);
     EXPECT(!frp_update_file_name(FRP_OS_LINUX, FRP_UPD_ARCH_X86_64, "0.9.13", o2, sizeof o2) &&
-           !strcmp(o2, "frodhes-plugin-linux-x86_64-0.9.13.zip") &&
+           !strcmp(o2, "bark-ep-plugin-linux-x86_64-0.9.13.zip") &&
            !frp_update_file_name(FRP_OS_LINUX, FRP_UPD_ARCH_AARCH64, "0.9.13", o2, sizeof o2) &&
-           !strcmp(o2, "frodhes-plugin-linux-aarch64-0.9.13.zip"), "Linux files: %s", o2);
+           !strcmp(o2, "bark-ep-plugin-linux-aarch64-0.9.13.zip"), "Linux files: %s", o2);
     EXPECT(frp_update_file_name(FRP_OS_LINUX, 0, "../x", o2, sizeof o2) && frp_update_file_name(FRP_OS_MACOS, 0, "0.9.13", o2, 10),
            "a bad version or no room: none");
     /* sha256 (FIPS 180-2 vectors) */
@@ -194,31 +198,31 @@ static void pure(void)
     /* the answer's assets */
     {
         static const char body[] =
-            "{\"tag_name\":\"v0.9.13\",\"author\":{\"name\":\"frodhes-plugin-macos.pkg\"},\"assets\":["
-            "{\"name\":\"frodhes-plugin-windows.zip\",\"size\":10,\"digest\":\"sha256:" D1 "\","
-            "\"browser_download_url\":\"https://github.com/leonardoMirabal/frodhes/releases/download/v0.9.13/frodhes-plugin-windows.zip\"},"
-            "{\"uploader\":{\"name\":\"frodhes-plugin-linux-x86_64.zip\",\"id\":1},\"name\":\"frodhes-plugin-macos.pkg\","
+            "{\"tag_name\":\"v0.9.13\",\"author\":{\"name\":\"bark-ep-plugin-macos.pkg\"},\"assets\":["
+            "{\"name\":\"bark-ep-plugin-windows.zip\",\"size\":10,\"digest\":\"sha256:" D1 "\","
+            "\"browser_download_url\":\"https://github.com/areichow/bark-ep/releases/download/v0.9.13/bark-ep-plugin-windows.zip\"},"
+            "{\"uploader\":{\"name\":\"bark-ep-plugin-linux-x86_64.zip\",\"id\":1},\"name\":\"bark-ep-plugin-macos.pkg\","
             "\"label\":null,\"size\":34163587,\"digest\":\"sha256:" D2 "\","
-            "\"browser_download_url\":\"https:\\/\\/github.com\\/leonardoMirabal\\/frodhes\\/releases\\/download\\/v0.9.13\\/frodhes-plugin-macos.pkg\"},"
-            "{\"name\":\"frodhes-plugin-linux-aarch64.zip\",\"size\":5,\"digest\":null,"
-            "\"browser_download_url\":\"https://github.com/leonardoMirabal/frodhes/releases/download/v0.9.13/frodhes-plugin-linux-aarch64.zip\"},"
-            "{\"name\":\"frodhes-plugin-linux-x86_64.zip\",\"size\":5,\"digest\":\"sha256:" D1 "\","
-            "\"browser_download_url\":\"https://example.com/releases/download/v0.9.13/frodhes-plugin-linux-x86_64.zip\"}"
+            "\"browser_download_url\":\"https:\\/\\/github.com\\/areichow\\/bark-ep\\/releases\\/download\\/v0.9.13\\/bark-ep-plugin-macos.pkg\"},"
+            "{\"name\":\"bark-ep-plugin-linux-aarch64.zip\",\"size\":5,\"digest\":null,"
+            "\"browser_download_url\":\"https://github.com/areichow/bark-ep/releases/download/v0.9.13/bark-ep-plugin-linux-aarch64.zip\"},"
+            "{\"name\":\"bark-ep-plugin-linux-x86_64.zip\",\"size\":5,\"digest\":\"sha256:" D1 "\","
+            "\"browser_download_url\":\"https://example.com/releases/download/v0.9.13/bark-ep-plugin-linux-x86_64.zip\"}"
             "],\"body\":\"x\"}";
-        EXPECT(!frp_update_asset(body, sizeof body - 1, "frodhes-plugin-macos.pkg", u, &sz, h) && sz == 34163587 &&
+        EXPECT(!frp_update_asset(body, sizeof body - 1, "bark-ep-plugin-macos.pkg", u, &sz, h) && sz == 34163587 &&
                !strcmp(h, D2) &&
-               !strcmp(u, "https://github.com/leonardoMirabal/frodhes/releases/download/v0.9.13/frodhes-plugin-macos.pkg"),
+               !strcmp(u, "https://github.com/areichow/bark-ep/releases/download/v0.9.13/bark-ep-plugin-macos.pkg"),
                "the macOS asset (a nested name ignored): %s %lld %s", u, sz, h);
-        EXPECT(!frp_update_asset(body, sizeof body - 1, "frodhes-plugin-windows.zip", u, &sz, h) && sz == 10 && !strcmp(h, D1),
+        EXPECT(!frp_update_asset(body, sizeof body - 1, "bark-ep-plugin-windows.zip", u, &sz, h) && sz == 10 && !strcmp(h, D1),
                "the Windows asset");
-        EXPECT(frp_update_asset(body, sizeof body - 1, "frodhes-plugin-linux-aarch64.zip", u, &sz, h) && !u[0] && !h[0],
+        EXPECT(frp_update_asset(body, sizeof body - 1, "bark-ep-plugin-linux-aarch64.zip", u, &sz, h) && !u[0] && !h[0],
                "no digest: none");
-        EXPECT(frp_update_asset(body, sizeof body - 1, "frodhes-plugin-linux-x86_64.zip", u, &sz, h),
+        EXPECT(frp_update_asset(body, sizeof body - 1, "bark-ep-plugin-linux-x86_64.zip", u, &sz, h),
                "a URL elsewhere: none");
-        EXPECT(frp_update_asset(body, sizeof body - 1, "frodhes-plugin-nothing.zip", u, &sz, h), "no such asset");
-        EXPECT(frp_update_asset(body, 200, "frodhes-plugin-macos.pkg", u, &sz, h), "a cut answer: none");
+        EXPECT(frp_update_asset(body, sizeof body - 1, "bark-ep-plugin-nothing.zip", u, &sz, h), "no such asset");
+        EXPECT(frp_update_asset(body, 200, "bark-ep-plugin-macos.pkg", u, &sz, h), "a cut answer: none");
         EXPECT(frp_update_asset("{\"assets\":[{\"name\":\"a\",\"size\":1,\"digest\":\"sha256:" D3 "\","
-                                "\"browser_download_url\":\"https://github.com/leonardoMirabal/frodhes/releases/download/v1/a\"}]}",
+                                "\"browser_download_url\":\"https://github.com/areichow/bark-ep/releases/download/v1/a\"}]}",
                                 250, "a", u, &sz, h), "an upper-case digest: none");
     }
     /* the plan */
@@ -297,14 +301,14 @@ static void runtime(const char *scratch)
     EXPECT(n_fetch == 5 && frp_update_available(ver) && !strcmp(ver, "0.9.15"), "403: the last result kept");
     fetch_status = 200;
 
-    /* FRODHES_UPDATE_CHECK=0: never checks, never shows */
+    /* BARK_EP_UPDATE_CHECK=0: never checks, never shows */
     snprintf(buf, sizeof buf, "{\"update_checked\": %lld, \"update_latest\": \"0.9.15\"}", now - 90000);
     put(buf);
-    set_env("FRODHES_UPDATE_CHECK", "0");
+    set_env("BARK_EP_UPDATE_CHECK", "0");
     frp_update_init("0.9.11");
     frp_update_poke(); wait_idle();
-    EXPECT(n_fetch == 5 && !frp_update_available(ver) && !ver[0], "FRODHES_UPDATE_CHECK=0: no check, no notice");
-    set_env("FRODHES_UPDATE_CHECK", "1");
+    EXPECT(n_fetch == 5 && !frp_update_available(ver) && !ver[0], "BARK_EP_UPDATE_CHECK=0: no check, no notice");
+    set_env("BARK_EP_UPDATE_CHECK", "1");
     frp_update_init("0.9.11");
     EXPECT(frp_update_available(ver) && !strcmp(ver, "0.9.15"), "the environment's switch read at init");
 
@@ -353,7 +357,7 @@ static void runtime(const char *scratch)
     }
 }
 
-/* the package: downloaded into FRODHES_DOWNLOAD_DIR when its sha256 matches the answer's digest */
+/* the package: downloaded into BARK_EP_DOWNLOAD_DIR when its sha256 matches the answer's digest */
 static void downloads(const char *scratch)
 {
     static char body[2048];
@@ -364,8 +368,8 @@ static void downloads(const char *scratch)
     FILE *f;
     snprintf(dir, sizeof dir, "%s%cdl", scratch, frp_path_sep(FRP_OS_HERE));
     frp_mkdirs(dir);
-    set_env("FRODHES_DOWNLOAD_DIR", dir);
-    EXPECT(!frp_update_downloads_dir(d, sizeof d) && !strcmp(d, dir), "the folder: FRODHES_DOWNLOAD_DIR (%s)", d);
+    set_env("BARK_EP_DOWNLOAD_DIR", dir);
+    EXPECT(!frp_update_downloads_dir(d, sizeof d) && !strcmp(d, dir), "the folder: BARK_EP_DOWNLOAD_DIR (%s)", d);
     {
         char name[96];
         frp_update_file_name(FRP_OS_HERE, FRP_UPD_ARCH_HERE, "0.9.20", name, sizeof name);
@@ -465,7 +469,7 @@ static void downloads(const char *scratch)
     frp_update_set_enabled(1);
     wait_idle();
     frp_update_shutdown();
-    set_env("FRODHES_DOWNLOAD_DIR", "");
+    set_env("BARK_EP_DOWNLOAD_DIR", "");
 }
 
 int main(int argc, char **argv)

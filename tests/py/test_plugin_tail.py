@@ -15,7 +15,7 @@ import pytest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 BUILD = os.environ.get("FRP_BUILD", os.path.join(ROOT, "build", "plugin"))
 RENDER = os.path.join(BUILD, "frp_clap_render")
-CLAP = os.path.join(BUILD, "bundles", "Frodhes.clap")
+CLAP = os.path.join(BUILD, "bundles", "Bark-EP.clap")
 pytestmark = pytest.mark.skipif(not os.path.exists(RENDER) or not os.path.exists(CLAP),
                                 reason="the plugin is not built (make plugin)")
 

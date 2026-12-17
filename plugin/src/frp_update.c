@@ -15,12 +15,24 @@ int frp_ver_parse(const char *s, int v[3])
     for (i = 0; i < 3; i++) {
         long x = 0;
         int nd = 0;
-        while (digit(*s)) { if (++nd > 5) return -1; x = x * 10 + (*s++ - '0'); }
+        while (digit(*s)) {
+            if (++nd > (i == 0 ? 8 : 5)) return -1;
+            x = x * 10 + (*s++ - '0');
+        }
         if (!nd) return -1;
         v[i] = (int)x;
+        if (i == 1 && !*s && v[0] >= 10000000) {
+            v[2] = -1;   /* YYYYMMDD.N */
+            return 0;
+        }
         if (i < 2) { if (*s != '.') return -1; s++; }
     }
-    return *s ? -1 : 0;
+    return *s || v[0] > 99999 ? -1 : 0;
+}
+static void ver_format(char out[16], const int v[3])
+{
+    if (v[2] < 0) snprintf(out, 16, "%d.%d", v[0], v[1]);
+    else snprintf(out, 16, "%d.%d.%d", v[0], v[1], v[2]);
 }
 int frp_ver_cmp(const int a[3], const int b[3])
 {
@@ -40,7 +52,7 @@ int frp_update_newer(const char *own, const char *latest, char out[16])
     out[0] = 0;
     if (!frp_ver_is_release(own) || frp_ver_parse(own, a) || frp_ver_parse(latest, b)) return 0;
     if (frp_ver_cmp(b, a) <= 0) return 0;
-    snprintf(out, 16, "%d.%d.%d", b[0], b[1], b[2]);
+    ver_format(out, b);
     return 1;
 }
 int frp_update_due(long long now, long long checked)
@@ -89,7 +101,7 @@ int frp_update_tag(const char *body, size_t n, char out[16])
         memcpy(t, v + 1, (size_t)(ve - v - 2));
         t[ve - v - 2] = 0;
         if (frp_ver_parse(t, ver)) return -1;
-        snprintf(out, 16, "%d.%d.%d", ver[0], ver[1], ver[2]);
+        ver_format(out, ver);
         return 0;
     }
     return -1;
@@ -189,7 +201,7 @@ int frp_update_state_write(const char *old, const frp_update_state *s, char *out
     char latest[16] = "", fver[16] = "", file[2100];
     const char *p;
     if (old && old[0] && parse_flat(old, kv, &nkv)) return -1;
-    if (!frp_ver_parse(s->latest, lv)) snprintf(latest, sizeof latest, "%d.%d.%d", lv[0], lv[1], lv[2]);
+    if (!frp_ver_parse(s->latest, lv)) ver_format(latest, lv);
     for (p = s->file; *p && q + 3 < sizeof file; p++) {            /* (a path: \ and " escaped) */
         if ((unsigned char)*p < 0x20) { q = 0; break; }
         if (*p == '\\' || *p == '"') file[q++] = '\\';
@@ -197,7 +209,7 @@ int frp_update_state_write(const char *old, const frp_update_state *s, char *out
     }
     if (*p) q = 0;
     file[q] = 0;
-    if (q && !frp_ver_parse(s->file_ver, fv)) snprintf(fver, sizeof fver, "%d.%d.%d", fv[0], fv[1], fv[2]);
+    if (q && !frp_ver_parse(s->file_ver, fv)) ver_format(fver, fv);
     else file[0] = 0;
 #define PUT(...) do { k = snprintf(out + o, n - o, __VA_ARGS__); if (k < 0 || (size_t)k >= n - o) return -1; o += (size_t)k; } while (0)
     if (!n) return -1;
@@ -218,9 +230,9 @@ int frp_update_state_write(const char *old, const frp_update_state *s, char *out
 const char *frp_update_asset_name(int os, int arch)
 {
     switch (os) {
-    case 0: return "frodhes-plugin-macos.pkg";            /* (FRP_OS_MACOS) */
-    case 2: return "frodhes-plugin-windows.zip";          /* (FRP_OS_WINDOWS) */
-    default: return arch == FRP_UPD_ARCH_AARCH64 ? "frodhes-plugin-linux-aarch64.zip" : "frodhes-plugin-linux-x86_64.zip";
+    case 0: return "bark-ep-plugin-macos.pkg";            /* (FRP_OS_MACOS) */
+    case 2: return "bark-ep-plugin-windows.zip";          /* (FRP_OS_WINDOWS) */
+    default: return arch == FRP_UPD_ARCH_AARCH64 ? "bark-ep-plugin-linux-aarch64.zip" : "bark-ep-plugin-linux-x86_64.zip";
     }
 }
 const char *frp_update_download_url(int os, int arch)
@@ -234,8 +246,10 @@ int frp_update_file_name(int os, int arch, const char *ver, char *out, size_t n)
 {
     const char *a = frp_update_asset_name(os, arch), *dot = strrchr(a, '.');
     int v[3], k;
+    char version[16];
     if (frp_ver_parse(ver, v)) return -1;
-    k = snprintf(out, n, "%.*s-%d.%d.%d%s", (int)(dot - a), a, v[0], v[1], v[2], dot);
+    ver_format(version, v);
+    k = snprintf(out, n, "%.*s-%s%s", (int)(dot - a), a, version, dot);
     return k < 0 || (size_t)k >= n ? -1 : 0;
 }
 

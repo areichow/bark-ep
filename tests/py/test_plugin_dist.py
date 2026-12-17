@@ -15,8 +15,8 @@ import dry_dist  # noqa: E402
 
 BUILD = os.path.join(ROOT, os.environ.get("FRP_BUILD", "build/plugin"))
 HAVE = sys.platform == "darwin" and all(os.path.exists(os.path.join(BUILD, p)) for p in
-                                        ("frp_clap_render", "bundles/Frodhes.clap", "bundles/Frodhes.vst3",
-                                         "bundles/Frodhes.component"))
+                                        ("frp_clap_render", "bundles/Bark-EP.clap", "bundles/Bark-EP.vst3",
+                                         "bundles/Bark-EP.component"))
 
 
 @pytest.mark.skipif(not HAVE, reason="macOS with a built plugin (make plugin)")

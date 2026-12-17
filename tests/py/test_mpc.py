@@ -25,7 +25,7 @@ HOST_SIM = os.path.join(MPC, "native", "host_sim")
 FOLDER = os.path.join(MPC, "Bark EP - VST - Bark EP")
 SDK = os.environ.get("MPC_SDK") or os.path.join(ROOT, ".local", "mpc-sdk")
 CLAP_RENDER = os.path.join(ROOT, "build", "plugin", "frp_clap_render")
-CLAP = os.path.join(ROOT, "build", "plugin", "bundles", "Frodhes.clap")
+CLAP = os.path.join(ROOT, "build", "plugin", "bundles", "Bark-EP.clap")
 
 built = pytest.mark.skipif(not (os.path.exists(LIB) and os.path.exists(RENDER)),
                            reason="the MPC port is not built (make mpc: zig and the MPC Plugin SDK)")
@@ -34,10 +34,10 @@ desktop = pytest.mark.skipif(not (os.path.exists(CLAP_RENDER) and os.path.exists
 
 
 def env(tmp_path, test=None):
-    e = {k: v for k, v in os.environ.items() if k != "FRODHES_PLUGIN_TEST"}
-    e["FRODHES_PRESET_DIR"] = str(tmp_path / "presets")      # (never the machine's own user presets)
+    e = {k: v for k, v in os.environ.items() if k != "BARK_EP_PLUGIN_TEST"}
+    e["BARK_EP_PRESET_DIR"] = str(tmp_path / "presets")      # (never the machine's own user presets)
     if test:
-        e["FRODHES_PLUGIN_TEST"] = test
+        e["BARK_EP_PLUGIN_TEST"] = test
     return e
 
 

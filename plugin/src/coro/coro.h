@@ -4,6 +4,7 @@
  * pass up to its next platform_poll() and switches back. Registers only, no syscall, no allocation:
  *   arm64 (macOS, Linux)    coro_arm64.S: x19-x30, sp, d8-d15
  *   x86_64 (macOS, Linux)   coro_x86_64.S: rbx, rbp, r12-r15, rsp, the resume address
+ *   x86 (Linux)            coro_x86.S: ebx, ebp, esi, edi, esp, the resume address
  *   arm32 (Linux)           coro_arm32.S: r4-r11, sp, lr, d8-d15 (the Akai MPC port's 32-bit build only)
  *   Windows x64             Fibers (below): a hand-made stack switch breaks the thread block's stack limits there.
  *                           The fiber has its own stack (the caller's buffer is not used); a thread that resumes the
@@ -72,12 +73,15 @@ typedef struct { uint64_t r[21]; } coro_regs_t;   /* x19..x30, sp, d8..d15 (coro
 #elif defined(__x86_64__)
 typedef struct { uint64_t r[8]; } coro_regs_t;    /* rbx, rbp, r12..r15, rsp, the resume address (coro_x86_64.S) */
 #define CORO_X86_64 1
+#elif defined(__i386__)
+typedef struct { uint32_t r[6]; } coro_regs_t;    /* ebx, ebp, esi, edi, esp, the resume address (coro_x86.S) */
+#define CORO_X86 1
 #elif defined(__arm__)
 typedef struct { uint32_t r[10]; uint64_t d[8]; } coro_regs_t;   /* r4..r11, sp, lr; d8..d15 (coro_arm32.S: the
                                                   * Akai MPC port's 32-bit build, docs/MPC.md) */
 #define CORO_ARM32 1
 #else
-#error "the plugin's coroutine: arm64, x86_64 or arm32 (Windows: Fibers)"
+#error "the plugin's coroutine requires ARM or x86 (Windows: Fibers)"
 #endif
 void frp_coro_switch(coro_regs_t *from, const coro_regs_t *to);
 void frp_coro_boot(void);
@@ -108,6 +112,11 @@ static void coro_init(coro_t *c, void *stack, size_t size, coro_fn fn, void *arg
     c->self.r[1] = (uint64_t)(uintptr_t)arg;         /* x20 */
     c->self.r[11] = (uint64_t)(uintptr_t)frp_coro_boot;   /* x30: where the first switch "returns" */
     c->self.r[12] = top;                             /* sp */
+#elif defined(CORO_X86)
+    c->self.r[0] = (uint32_t)(uintptr_t)fn;          /* ebx */
+    c->self.r[2] = (uint32_t)(uintptr_t)arg;         /* esi */
+    c->self.r[4] = (uint32_t)top;                    /* esp: 16-aligned */
+    c->self.r[5] = (uint32_t)(uintptr_t)frp_coro_boot;
 #else
     c->self.r[0] = (uint64_t)(uintptr_t)fn;          /* rbx */
     c->self.r[2] = (uint64_t)(uintptr_t)arg;         /* r12 */

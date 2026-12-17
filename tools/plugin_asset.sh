@@ -5,8 +5,8 @@
 # line "Plugin tested: macos windows linux-x86_64 linux-aarch64" (any of them). INDIR holds the packages the release
 # workflow built from the tag (.github/workflows/plugin.yml). Then:
 #   each platform listed: its packages are copied to OUTDIR under their fixed names (the version only in the GitHub
-#     release): macos frodhes-plugin-macos.pkg + frodhes-plugin-macos.zip, windows frodhes-plugin-windows.zip,
-#     linux-x86_64 frodhes-plugin-linux-x86_64.zip, linux-aarch64 frodhes-plugin-linux-aarch64.zip; a listed
+#     release): macos bark-ep-plugin-macos.pkg + bark-ep-plugin-macos.zip, windows bark-ep-plugin-windows.zip,
+#     linux-x86_64 bark-ep-plugin-linux-x86_64.zip, linux-aarch64 bark-ep-plugin-linux-aarch64.zip; a listed
 #     package missing from INDIR, or an unknown name: exit 1 (no plugin asset is attached)
 #   no such line: OUTDIR stays empty, exit 0 (the plugin was not tested for this release: no plugin asset)
 # Needs the history (actions/checkout fetch-depth: 0).
@@ -26,9 +26,9 @@ fi
 FILES=""
 for p in $LIST; do
     case $p in
-    macos) FILES="$FILES frodhes-plugin-macos.pkg frodhes-plugin-macos.zip" ;;
-    windows) FILES="$FILES frodhes-plugin-windows.zip" ;;
-    linux-x86_64|linux-aarch64) FILES="$FILES frodhes-plugin-$p.zip" ;;
+    macos) FILES="$FILES bark-ep-plugin-macos.pkg bark-ep-plugin-macos.zip" ;;
+    windows) FILES="$FILES bark-ep-plugin-windows.zip" ;;
+    linux-x86_64|linux-aarch64) FILES="$FILES bark-ep-plugin-$p.zip" ;;
     *) echo "plugin_asset: unknown platform '$p' in the release commit's 'Plugin tested:' line" >&2; exit 1 ;;
     esac
 done

@@ -124,9 +124,9 @@ def main():
     tags = [t for t in dry_dist.tags() if not a.tags or t[0] in a.tags.split(",")]
     base = json.load(open(a.base))
     au_exe, vst_exe = build_tools()
-    clap_b = os.path.join(a.bundles, "Frodhes.clap")
-    vst_b = os.path.join(a.bundles, "Frodhes.vst3")
-    au_b = os.path.join(a.bundles, "Frodhes.component")
+    clap_b = os.path.join(a.bundles, "Bark-EP.clap")
+    vst_b = os.path.join(a.bundles, "Bark-EP.vst3")
+    au_b = os.path.join(a.bundles, "Bark-EP.component")
     lat = 258                                               # the plugin's latency at 44.1 kHz: an app block + 2 frames
     env = dict(os.environ)
     env.pop("FRP_TEST_EXT", None)

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Frodhes as a CLAP instrument (milestone B-M0): the entry, the factory and the plugin. clap-wrapper builds the VST3
+/* Bark-EP as a CLAP instrument (milestone B-M0): the entry, the factory and the plugin. clap-wrapper builds the VST3
  * and the Audio Unit (v2) from the same code (plugin/CMakeLists.txt, make_clapfirst_plugins).
  *
  *   audio-ports   one stereo output, no input
@@ -47,7 +47,7 @@
 #ifndef FRP_VERSION
 #define FRP_VERSION "0.0.0-dev"
 #endif
-#define FRP_PLUGIN_ID "io.github.leonardomirabal.frodhes"
+#define FRP_PLUGIN_ID "io.github.areichow.bark-ep"
 
 static const char *const FEATURES[] = { CLAP_PLUGIN_FEATURE_INSTRUMENT, CLAP_PLUGIN_FEATURE_SYNTHESIZER,
                                         CLAP_PLUGIN_FEATURE_STEREO, 0 };
@@ -55,11 +55,11 @@ static int test_ext;                     /* FRP_TEST_EXT=1 at load (frp_entry_in
 static const clap_plugin_descriptor_t DESC = {
     .clap_version = CLAP_VERSION_INIT,
     .id = FRP_PLUGIN_ID,
-    .name = "Frodhes",
-    .vendor = "Frodhes",
-    .url = "https://github.com/leonardoMirabal/frodhes",
-    .manual_url = "https://github.com/leonardoMirabal/frodhes/blob/main/docs/MANUAL.md",
-    .support_url = "https://github.com/leonardoMirabal/frodhes/issues",
+    .name = "Bark-EP",
+    .vendor = "Bark-EP",
+    .url = "https://github.com/areichow/bark-ep",
+    .manual_url = "https://github.com/areichow/bark-ep/blob/main/docs/MANUAL.md",
+    .support_url = "https://github.com/areichow/bark-ep/issues",
     .version = FRP_VERSION,
     .description = "Physical-model electric piano, vibraphone and marimba",
     .features = FEATURES,
@@ -343,7 +343,7 @@ static bool st_load(const clap_plugin_t *plugin, const clap_istream_t *s)
     int64_t got = 0, r;
     while (got < (int64_t)sizeof buf - 1 && (r = s->read(s, buf + got, (uint64_t)(sizeof buf - 1 - (size_t)got))) > 0) got += r;
     buf[got] = 0;
-    if (frp_inst_state_set(p->in, buf)) { say(p, CLAP_LOG_WARNING, "Frodhes: the saved state could not be read"); return false; }
+    if (frp_inst_state_set(p->in, buf)) { say(p, CLAP_LOG_WARNING, "Bark-EP: the saved state could not be read"); return false; }
     pend_clear(p);
     {   /* the window's size: a state without it (older, or never resized) keeps the size the window has */
         const char *w = strstr(buf, "\"win\":\"");
@@ -374,7 +374,7 @@ static bool pl_init(const clap_plugin_t *plugin)
     p->in = frp_inst_new();
     if (!p->in) return false;
     if (frp_inst_slot(p->in) < 0)
-        say(p, CLAP_LOG_WARNING, "Frodhes: 16 instances already play in this process: this one stays silent");
+        say(p, CLAP_LOG_WARNING, "Bark-EP: 16 instances already play in this process: this one stays silent");
     for (uint32_t i = 0; i < FRP_NPARAM; i++) {
         double v = FRP_PARAMS[i].def;
         (void)frp_inst_get(p->in, FRP_PARAMS[i].id, &v);
@@ -398,7 +398,7 @@ static bool pl_activate(const clap_plugin_t *plugin, double rate, uint32_t min_f
     (void)min_frames; (void)max_frames;
     if (frp_inst_activate(p->in, rate)) {
         char m[160];
-        snprintf(m, sizeof m, "Frodhes: plays at 1 to 1536 kHz, not at %.0f Hz", rate);
+        snprintf(m, sizeof m, "Bark-EP: plays at 1 to 1536 kHz, not at %.0f Hz", rate);
         say(p, CLAP_LOG_ERROR, m);
         return false;
     }
@@ -421,7 +421,7 @@ static void pl_deactivate(const clap_plugin_t *plugin)
     frp_inst_stats(p->in, &st, &late);
     if (late || st.q_full) {             /* (never expected: bridge.c's schedule keeps every event ahead) */
         char m[160];
-        snprintf(m, sizeof m, "Frodhes: %u events were late, %u did not fit the queue", late, st.q_full);
+        snprintf(m, sizeof m, "Bark-EP: %u events were late, %u did not fit the queue", late, st.q_full);
         say(p, CLAP_LOG_WARNING, m);
     }
 }
@@ -754,7 +754,7 @@ int frp_ui_preset_current(const frp_core *c, frp_preset_info *out, int *edited)
     else if (sn.pname[0] && (k = frp_user_find(sn.pname)) >= 0) idx = (int)FRP_NFACTORY + k;
     if (idx >= 0) return frp_ui_preset_info(c, idx, out) ? -1 : idx;
     memset(out, 0, sizeof *out);
-    snprintf(out->name, sizeof out->name, "%s", sn.pname[0] ? sn.pname : "FRODHES");
+    snprintf(out->name, sizeof out->name, "%s", sn.pname[0] ? sn.pname : "BARK-EP");
     return -1;
 }
 /* a whole new sound asked (a preset, UNDO): the UI's own writes are no longer what it shows (they come after) */

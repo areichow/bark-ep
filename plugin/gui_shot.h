@@ -9,7 +9,7 @@
 
 #include "gui_platform.h"
 
-#define FRP_EXT_GUI_SHOT "io.github.leonardomirabal.frodhes.gui-shot/2"
+#define FRP_EXT_GUI_SHOT "io.github.areichow.bark-ep.gui-shot/2"
 typedef struct {
     /* paints what changed now (as the view's timer does; the native view too, when there is one) */
     bool (*tick)(const clap_plugin_t *plugin);

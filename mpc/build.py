@@ -271,8 +271,7 @@ INSTALL = """Bark EP {ver} for Akai MPC (standalone)
 =====================================================================
 
 Bark EP is a physical-model electric piano (Rhodes + Wurlitzer 140B/200A), vibraphone and marimba with its own
-effects: forked from Frodhes by Leonardo Mirabal, here as an instrument plugin for MPC standalone hardware. No
-samples: every note is computed. HQ engine and effects, 16 voices on every instrument.
+effects. Every note is computed in real time on the MPC. HQ engine and effects, 16 voices on every instrument.
 
 Bark EP runs on Akai MPC standalone hardware; it is also tested on a computer, in the MPC Plugin SDK's host
 simulator. Reports are welcome: see "What to report back" below.
@@ -314,12 +313,12 @@ WHAT TO REPORT BACK (thank you!)
    preset, the number of keys, the audio buffer size in Preferences > Audio if you know it).
 5. Does a saved project bring the sound back exactly (save, reload)?
 
-Bark EP is free software under the GNU General Public License version 3 (LICENSE.txt), forked from Frodhes
-(https://github.com/leonardoMirabal/frodhes). The source code: https://github.com/areichow/bark-ep (SOURCE.txt).
+Bark EP is free software under the GNU General Public License version 3 (LICENSE.txt). It builds on
+Leonardo Mirabal's original work. The source code: https://github.com/areichow/bark-ep (SOURCE.txt).
 """
 
 SOURCE = """Bark EP {ver} for Akai MPC.
-The complete source code of this plugin (forked from Frodhes by Leonardo Mirabal; the engine, the MPC wrapper in mpc/,
+The complete source code of this plugin (the engine, the MPC wrapper in mpc/,
 and the build script mpc/build.py) is at https://github.com/areichow/bark-ep . Build it with  make mpc  (docs/MPC.md).
 """
 

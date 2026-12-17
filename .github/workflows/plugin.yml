@@ -100,41 +100,41 @@ jobs:
           rm -f "$RUNNER_TEMP/devid.p12"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KP" "$K" >/dev/null
           security list-keychains -d user -s "$K" $(security list-keychains -d user | tr -d '"')
-          xcrun notarytool store-credentials frodhes --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" \
+          xcrun notarytool store-credentials bark-ep --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" \
             --password "$NOTARY_PASSWORD" --keychain "$K"
-          { echo "FRP_SIGN_ID=$SIGN_ID"; echo "FRP_INSTALLER_ID=$INSTALLER_ID"; echo "FRP_NOTARY_PROFILE=frodhes"; } >> "$GITHUB_ENV"
-      - name: packages (frodhes-plugin-macos.pkg, frodhes-plugin-macos.zip)
+          { echo "FRP_SIGN_ID=$SIGN_ID"; echo "FRP_INSTALLER_ID=$INSTALLER_ID"; echo "FRP_NOTARY_PROFILE=bark-ep"; } >> "$GITHUB_ENV"
+      - name: packages (bark-ep-plugin-macos.pkg, bark-ep-plugin-macos.zip)
         run: sh tools/plugin_pack.sh macos
       - name: the .pkg installed as a user installs it (installer(8), the runner's home, no administrator)
         run: |
-          installer -pkg build/plugin-pkg/frodhes-plugin-macos.pkg -target CurrentUserHomeDirectory
+          installer -pkg build/plugin-pkg/bark-ep-plugin-macos.pkg -target CurrentUserHomeDirectory
           P=~/Library/Audio/Plug-Ins
-          ls -d "$P/CLAP/Frodhes.clap" "$P/VST3/Frodhes.vst3" "$P/Components/Frodhes.component"
-          pkgutil --check-signature build/plugin-pkg/frodhes-plugin-macos.pkg || true
+          ls -d "$P/CLAP/Bark-EP.clap" "$P/VST3/Bark-EP.vst3" "$P/Components/Bark-EP.component"
+          pkgutil --check-signature build/plugin-pkg/bark-ep-plugin-macos.pkg || true
       - name: self-contained (universal, macOS 11, system libraries only)
         run: python3 tools/plugin_depcheck.py macos ~/Library/Audio/Plug-Ins
       - name: clap-validator (CLAP)
-        run: .local/plugin-deps/clap-validator/binaries/clap-validator validate ~/Library/Audio/Plug-Ins/CLAP/Frodhes.clap
+        run: .local/plugin-deps/clap-validator/binaries/clap-validator validate ~/Library/Audio/Plug-Ins/CLAP/Bark-EP.clap
       - name: pluginval (VST3, strictness 10, with the editor tests)
         run: |
           .local/plugin-deps/pluginval/pluginval.app/Contents/MacOS/pluginval --strictness-level 10 \
-            --validate-in-process --validate ~/Library/Audio/Plug-Ins/VST3/Frodhes.vst3
+            --validate-in-process --validate ~/Library/Audio/Plug-Ins/VST3/Bark-EP.vst3
       - name: auval (Audio Unit, strict)
         run: |
           killall -9 AudioComponentRegistrar || true
-          auval -strict -v aumu Frd1 Frdh
+          auval -strict -v aumu BkE1 BkEP
       - name: the zip holds the same bundles as the .pkg
         run: |
-          ditto -x -k build/plugin-pkg/frodhes-plugin-macos.zip "$RUNNER_TEMP/zip"
-          for x in CLAP/Frodhes.clap VST3/Frodhes.vst3 Components/Frodhes.component; do
-            diff -r "$RUNNER_TEMP/zip/Frodhes/$x" ~/Library/Audio/Plug-Ins/$x
+          ditto -x -k build/plugin-pkg/bark-ep-plugin-macos.zip "$RUNNER_TEMP/zip"
+          for x in CLAP/Bark-EP.clap VST3/Bark-EP.vst3 Components/Bark-EP.component; do
+            diff -r "$RUNNER_TEMP/zip/Bark-EP/$x" ~/Library/Audio/Plug-Ins/$x
           done
       - uses: actions/upload-artifact@v4
         with:
           name: plugin-macos
           path: |
-            build/plugin-pkg/frodhes-plugin-macos.pkg
-            build/plugin-pkg/frodhes-plugin-macos.zip
+            build/plugin-pkg/bark-ep-plugin-macos.pkg
+            build/plugin-pkg/bark-ep-plugin-macos.zip
           if-no-files-found: error
 
   windows:
@@ -165,12 +165,12 @@ jobs:
           call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
           cmake -S plugin -B build/plugin-win -G Ninja -DCMAKE_TOOLCHAIN_FILE=%CD%/plugin/cmake/win-x64-clangcl.cmake -DFRP_VERSION=%FRP_VER% || exit /b 1
           cmake --build build/plugin-win -j3 || exit /b 1
-      - name: package (frodhes-plugin-windows.zip)
+      - name: package (bark-ep-plugin-windows.zip)
         run: sh tools/plugin_pack.sh windows
       - name: unpack the zip (what a user copies)
-        run: cmake -E make_directory "$RUNNER_TEMP/w" && cd "$RUNNER_TEMP/w" && cmake -E tar xf "$GITHUB_WORKSPACE/build/plugin-pkg/frodhes-plugin-windows.zip"
+        run: cmake -E make_directory "$RUNNER_TEMP/w" && cd "$RUNNER_TEMP/w" && cmake -E tar xf "$GITHUB_WORKSPACE/build/plugin-pkg/bark-ep-plugin-windows.zip"
       - name: self-contained (Windows' own DLLs only, the static CRT)
-        run: FRP_OBJDUMP="$(cygpath -u "$PROGRAMFILES")/LLVM/bin/llvm-objdump.exe" python tools/plugin_depcheck.py windows "$RUNNER_TEMP/w/Frodhes"
+        run: FRP_OBJDUMP="$(cygpath -u "$PROGRAMFILES")/LLVM/bin/llvm-objdump.exe" python tools/plugin_depcheck.py windows "$RUNNER_TEMP/w/Bark-EP"
       - name: the coroutine (fibers), the window's controller and view, the update check, the headless host's selftest
         # cmd with the build step's environment (vcvars64 + LLVM on PATH): Git bash ran the first exe with exit 127 and
         # no message (a loader failure); cmd reports the NTSTATUS. Each test's DLL imports are listed first.
@@ -196,18 +196,18 @@ jobs:
           if %errorlevel% neq 0 (echo frp_test_update.exe: exit %errorlevel% & exit /b 1)
           frp_gui_demo.exe --selftest
           if %errorlevel% neq 0 (echo frp_gui_demo.exe: exit %errorlevel% & exit /b 1)
-          frp_clap_render.exe "%RUNNER_TEMP%\w\Frodhes\CLAP\Frodhes.clap" --selftest
+          frp_clap_render.exe "%RUNNER_TEMP%\w\Bark-EP\CLAP\Bark-EP.clap" --selftest
           if %errorlevel% neq 0 (echo frp_clap_render.exe: exit %errorlevel% & exit /b 1)
       - name: clap-validator (CLAP)
-        run: .local/plugin-deps/clap-validator/clap-validator.exe validate "$RUNNER_TEMP/w/Frodhes/CLAP/Frodhes.clap"
+        run: .local/plugin-deps/clap-validator/clap-validator.exe validate "$RUNNER_TEMP/w/Bark-EP/CLAP/Bark-EP.clap"
       - name: pluginval (VST3, strictness 10, with the editor tests)
         run: |
           .local/plugin-deps/pluginval/pluginval.exe --strictness-level 10 --skip-gui-tests --validate-in-process \
-            --validate "$RUNNER_TEMP/w/Frodhes/VST3/Frodhes.vst3"
+            --validate "$RUNNER_TEMP/w/Bark-EP/VST3/Bark-EP.vst3"
       - uses: actions/upload-artifact@v4
         with:
           name: plugin-windows
-          path: build/plugin-pkg/frodhes-plugin-windows.zip
+          path: build/plugin-pkg/bark-ep-plugin-windows.zip
           if-no-files-found: error
 
   linux:
@@ -241,12 +241,12 @@ jobs:
         run: bash tools/plugin_linux.sh check
       - name: the coroutine, the window's controller, the X11 view (Xvfb), the selftest, a Gate D subset
         run: bash tools/plugin_linux.sh test
-      - name: package (frodhes-plugin-linux-${{ matrix.arch }}.zip)
+      - name: package (bark-ep-plugin-linux-${{ matrix.arch }}.zip)
         run: bash tools/plugin_linux.sh pack
       - uses: actions/upload-artifact@v4
         with:
           name: plugin-linux-${{ matrix.arch }}
-          path: build/plugin-pkg/frodhes-plugin-linux-${{ matrix.arch }}.zip
+          path: build/plugin-pkg/bark-ep-plugin-linux-${{ matrix.arch }}.zip
           if-no-files-found: error
 
   linux-validate:
@@ -263,11 +263,11 @@ jobs:
           name: plugin-linux-x86_64
           path: build/plugin-pkg
       - name: unpack the zip
-        run: mkdir -p "$RUNNER_TEMP/l" && unzip -q build/plugin-pkg/frodhes-plugin-linux-x86_64.zip -d "$RUNNER_TEMP/l"
+        run: mkdir -p "$RUNNER_TEMP/l" && unzip -q build/plugin-pkg/bark-ep-plugin-linux-x86_64.zip -d "$RUNNER_TEMP/l"
       - name: clap-validator (CLAP, a current Ubuntu)
         run: |
           V=$(find .local/plugin-deps/clap-validator -name clap-validator -type f | head -n 1)
-          chmod +x "$V" && "$V" validate "$RUNNER_TEMP/l/Frodhes/Frodhes.clap"
+          chmod +x "$V" && "$V" validate "$RUNNER_TEMP/l/Bark-EP/Bark-EP.clap"
       - name: pluginval (VST3, strictness 10; non-blocking)
         continue-on-error: true
         run: |
@@ -276,4 +276,4 @@ jobs:
           P=$(find .local/plugin-deps/pluginval -name pluginval -type f | head -n 1)
           chmod +x "$P"
           xvfb-run -a "$P" --strictness-level 10 --skip-gui-tests --validate-in-process \
-            --validate "$RUNNER_TEMP/l/Frodhes/Frodhes.vst3"
+            --validate "$RUNNER_TEMP/l/Bark-EP/Bark-EP.vst3"

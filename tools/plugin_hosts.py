@@ -14,7 +14,7 @@
   python3 tools/plugin_hosts.py [--bundles DIR] [--render EXE] [--script tests/scripts/demo.txt] [--out DIR]
                                 [--rates 44100,48000] [--no-au] [--au PATH]
 
-DIR holds Frodhes.clap / .vst3 / .component (default build/plugin/bundles; an installed ~/Library/Audio/Plug-Ins
+DIR holds Bark-EP.clap / .vst3 / .component (default build/plugin/bundles; an installed ~/Library/Audio/Plug-Ins
 layout works too). The Audio Unit must be installed and registered (~/Library/Audio/Plug-Ins/Components) for both AU
 hosts; --no-au skips them. Needs pedalboard + numpy (pip install pedalboard numpy) and swiftc (Xcode's command line
 tools). Writes DIR/report.md. Exit 0 pass, 1 fail.
@@ -70,17 +70,17 @@ def main():
     ap.add_argument("--out", default=os.path.join(ROOT, "build/plugin-hosts"))
     ap.add_argument("--rates", default="44100,48000")
     ap.add_argument("--no-au", action="store_true")
-    ap.add_argument("--au", help="the registered Frodhes.component (default: DIR's)")
+    ap.add_argument("--au", help="the registered Bark-EP.component (default: DIR's)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 
     def bundle(name):
-        if name == "Frodhes.component" and a.au:
+        if name == "Bark-EP.component" and a.au:
             return a.au
         p = os.path.join(a.bundles, name)
         if os.path.exists(p):
             return p
-        sub = {"Frodhes.clap": "CLAP", "Frodhes.vst3": "VST3", "Frodhes.component": "Components"}[name]
+        sub = {"Bark-EP.clap": "CLAP", "Bark-EP.vst3": "VST3", "Bark-EP.component": "Components"}[name]
         return os.path.join(a.bundles, sub, name)
 
     ev, end = midi_events(a.script)
@@ -110,7 +110,7 @@ def main():
 
     for rate in [int(x) for x in a.rates.split(",")]:
         wav = os.path.join(a.out, f"clap_{rate}.wav")
-        r = subprocess.run([a.render, bundle("Frodhes.clap"), a.script, wav, "--rate", str(rate)], capture_output=True, text=True)
+        r = subprocess.run([a.render, bundle("Bark-EP.clap"), a.script, wav, "--rate", str(rate)], capture_output=True, text=True)
         if r.returncode:
             rows.append(f"| clap_render | CLAP | {rate} | - | - | - | - | FAIL: exit {r.returncode} |")
             ok = False
@@ -145,7 +145,7 @@ def main():
         # the JUCE host: level and envelope
         if pedalboard:
             msgs = [(bytes(b), t / 1000.0) for t, b in ev]
-            for fmt, path in [("VST3", bundle("Frodhes.vst3"))] + ([] if a.no_au else [("AU", bundle("Frodhes.component"))]):
+            for fmt, path in [("VST3", bundle("Bark-EP.vst3"))] + ([] if a.no_au else [("AU", bundle("Bark-EP.component"))]):
                 p = pedalboard.load_plugin(path)
                 lat = int(p.reported_latency_samples)
                 x = np.asarray(p(msgs, duration=end / 1000.0 + lat / rate, sample_rate=float(rate), num_channels=2,

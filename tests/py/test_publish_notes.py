@@ -73,6 +73,8 @@ def test_structured_release_notes_and_trailers():
     assert "`bark-ep-lv2_20261206.0_arm64.deb`" in notes
     assert "`bark-ep-lv2_20261206.0_armhf.deb`" in notes
     assert "`bark-ep-lv2_20261206.0_amd64.deb`" in notes
+    assert "`bark-ep-lv2_20261206.0_i386.deb`" in notes
+    assert "`bark-ep-plugin-windows.zip`" in notes
     assert "Full commit log: `v20261201.1...v20261206.0`" in notes
 
 
@@ -108,6 +110,17 @@ def test_fallback_plain_commit_subjects_and_shorthand():
     assert "### Bug Fixes" in notes
 
 
+def test_release_notes_use_current_plugin_name():
+    commits = [
+        ("Convert Frodhes to Bark-EP", ""),
+        ("Refresh the MPC skin", "Release Notes:\n- Updated the Frodhes-Bark backgrounds."),
+    ]
+    notes = publish.build_release_notes("20261206.0", commits=commits)
+    assert "- Use the Bark-EP name." in notes
+    assert "- Updated the Bark-EP backgrounds." in notes
+    assert "frodhes" not in notes.lower()
+
+
 def test_cli_print_notes_and_dry_run():
     p_notes = subprocess.run(
         [sys.executable, os.path.join(ROOT, "tools", "publish.py"), "--print-notes"],
@@ -130,6 +143,9 @@ def test_cli_print_notes_and_dry_run():
     )
     assert "[dry-run] gh release create v" in p_dry.stdout
     assert "bark-ep-lv2_" in p_dry.stdout and "_arm64.deb" in p_dry.stdout
+    release_cmd = next(ln for ln in p_dry.stdout.splitlines() if ln.startswith("[dry-run] gh release "))
+    assert "_i386.deb" in release_cmd and "_amd64.deb" in release_cmd
+    assert "build/bark-ep-plugin-windows.zip" in release_cmd
     assert "--notes <generated>" in p_dry.stdout
     assert "--generate-notes" not in p_dry.stdout
     assert "--- Generated Release Notes Preview ---" in p_dry.stdout

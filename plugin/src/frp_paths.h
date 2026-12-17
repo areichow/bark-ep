@@ -1,13 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Where the plugin keeps the user's files, per OS, and the few file calls that differ on Windows (plugin/src/frp_paths.c).
  *
- *   macOS    ~/Library/Application Support/Frodhes/            Presets/  settings.json
+ *   macOS    ~/Library/Application Support/Bark-EP/            Presets/  settings.json
  *            in the App Sandbox (a sandboxed Audio Unit host: APP_SANDBOX_CONTAINER_ID is set, HOME is the
  *            container's ~/Library/Containers/<id>/Data): the account's own folder above when it exists and can be
  *            written (the same presets as every other host), else the container's (the host's own presets only)
- *   Linux    $XDG_DATA_HOME/frodhes/ (an absolute path), else ~/.local/share/frodhes/     presets/  settings.json
- *   Windows  %APPDATA%\Frodhes\ (else %USERPROFILE%\AppData\Roaming\Frodhes\)          Presets\  settings.json
- *   FRODHES_PRESET_DIR, when set, is the preset folder on every OS (the tests).
+ *   Linux    $XDG_DATA_HOME/bark-ep/ (an absolute path), else ~/.local/share/bark-ep/     presets/  settings.json
+ *   Windows  %APPDATA%\Bark-EP\ (else %USERPROFILE%\AppData\Roaming\Bark-EP\)          Presets\  settings.json
+ *   BARK_EP_PRESET_DIR, when set, is the preset folder on every OS (the tests).
  *
  * The path logic is pure (frp_path_* take the OS and an frp_env_t): every OS's rules are tested on any OS
  * (plugin/tests/test_paths.c). Paths are UTF-8 everywhere; on Windows the file calls convert to UTF-16 (the "W"
@@ -32,7 +32,7 @@ typedef struct {
     const char *xdg_data;                /* XDG_DATA_HOME (Linux) */
     const char *sandbox;                 /* APP_SANDBOX_CONTAINER_ID (macOS: set inside the App Sandbox) */
     const char *real_home;               /* the account's home from the user database (macOS: outside a container) */
-    const char *preset_dir;              /* FRODHES_PRESET_DIR */
+    const char *preset_dir;              /* BARK_EP_PRESET_DIR */
     int (*usable)(const char *dir);      /* the folder exists and can be written (the sandbox's choice); 0: never */
 } frp_env_t;
 

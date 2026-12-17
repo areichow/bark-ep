@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The plugin window's test host (B-M2b), macOS: loads the built Frodhes.clap, opens its window in a real NSWindow
+/* The plugin window's test host (B-M2b), macOS: loads the built Bark-EP.clap, opens its window in a real NSWindow
  * through CLAP's gui extension, drives it as a user does (the plugin's private gui-shot extension injects the same
  * input the NSView passes on), plays notes and automates parameters as a host does, and saves what the window shows.
  *
- *   gui_shot <Frodhes.clap> <out dir> [--headless]
+ *   gui_shot <Bark-EP.clap> <out dir> [--headless]
  *
  * Each scene writes <out>/<scene>.png, read back from the window's own surface (the CGImage its layer shows), and
  * <scene>.model (the frui_model it drew); tests/py/test_plugin_gui.py redraws every model with the reference renderer
@@ -52,7 +52,7 @@ static const void *h_ext(const clap_host_t *h, const char *id)
 }
 static void h_req(const clap_host_t *h) { (void)h; }
 static void h_cb(const clap_host_t *h) { (void)h; cb_req = 1; }
-static const clap_host_t HOST = { CLAP_VERSION_INIT, 0, "frodhes gui_shot", "Frodhes", "", "1", h_ext, h_req, h_req, h_cb };
+static const clap_host_t HOST = { CLAP_VERSION_INIT, 0, "frodhes gui_shot", "Bark-EP", "", "1", h_ext, h_req, h_req, h_cb };
 
 /* the events into the next block, and what the plugin sends back */
 static union { clap_event_header_t h; clap_event_note_t n; clap_event_param_value_t p; } in_ev[64];
@@ -265,16 +265,16 @@ int main(int argc, char **argv)
     const frui_model *m;
     float x, y, r[4];
     double v0;
-    if (argc < 3) { fprintf(stderr, "usage: gui_shot <Frodhes.clap> <out dir> [--headless]\n"); return 2; }
+    if (argc < 3) { fprintf(stderr, "usage: gui_shot <Bark-EP.clap> <out dir> [--headless]\n"); return 2; }
     outdir = argv[2];
     headless = argc > 3 && !strcmp(argv[3], "--headless");
-    if (!getenv("FRODHES_PRESET_DIR")) {             /* (SAVE writes a user preset: never into the user's own folder) */
+    if (!getenv("BARK_EP_PRESET_DIR")) {             /* (SAVE writes a user preset: never into the user's own folder) */
         char pd[1100];
         snprintf(pd, sizeof pd, "%s/user-presets", outdir);
-        setenv("FRODHES_PRESET_DIR", pd, 1);
+        setenv("BARK_EP_PRESET_DIR", pd, 1);
     }
-    setenv("FRODHES_UPDATE_CHECK", "0", 0);          /* (no update check from the tests, unless asked: =1) */
-    snprintf(exe, sizeof exe, "%s/Contents/MacOS/Frodhes", argv[1]);
+    setenv("BARK_EP_UPDATE_CHECK", "0", 0);          /* (no update check from the tests, unless asked: =1) */
+    snprintf(exe, sizeof exe, "%s/Contents/MacOS/Bark-EP", argv[1]);
     if (!(lib = dlopen(exe, RTLD_LOCAL | RTLD_NOW))) { fprintf(stderr, "%s\n", dlerror()); return 1; }
     entry = dlsym(lib, "clap_entry");
     /* the gui-shot extension is the tests' only: absent unless FRP_TEST_EXT=1 at load (a release load) */
@@ -314,7 +314,7 @@ int main(int argc, char **argv)
                                               styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskResizable
                                                 backing:NSBackingStoreBuffered
                                                   defer:NO];
-            [win setTitle:@"Frodhes (gui_shot)"];
+            [win setTitle:@"Bark-EP (gui_shot)"];
             clap_window_t cw = {CLAP_WINDOW_API_COCOA, {.cocoa = [win contentView]}};
             CHECK(gui->set_parent(pl, &cw), "gui set_parent");
             CHECK(gui->show(pl), "gui show");

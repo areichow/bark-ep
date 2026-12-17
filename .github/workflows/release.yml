@@ -22,8 +22,8 @@ name: release
 # release.json to main for Schwung Manager (see that job: it needs a key that may push to main).
 # The desktop plugin: the job plugin runs .github/workflows/plugin.yml on the tag (macOS, Windows, Linux x86_64 and
 # aarch64: built with the tag's version, packaged, checked self-contained, validated); the job release attaches its
-# packages to the draft under fixed names (frodhes-plugin-macos.pkg, frodhes-plugin-macos.zip,
-# frodhes-plugin-windows.zip, frodhes-plugin-linux-x86_64.zip, frodhes-plugin-linux-aarch64.zip), only those of the
+# packages to the draft under fixed names (bark-ep-plugin-macos.pkg, bark-ep-plugin-macos.zip,
+# bark-ep-plugin-windows.zip, bark-ep-plugin-linux-x86_64.zip, bark-ep-plugin-linux-aarch64.zip), only those of the
 # platforms the release commit records as tested ("Plugin tested: macos windows linux-x86_64 ...", tools/plugin_asset.sh:
 # no record, no plugin asset). The release waits for the plugin: nothing goes public until every asset is attached
 # (v0.9.11, 2026-11-12: the release went public while GitHub left the plugin's macOS job without a runner, and the
@@ -141,16 +141,16 @@ jobs:
       - name: build the MPC plugin (the SDK at its pinned commit)
         run: |
           python3 mpc/build.py --target all --version "${GITHUB_REF_NAME#v}" -j4
-          shasum -a 256 build/mpc/frodhes-mpc.zip
+          shasum -a 256 build/mpc/bark-ep-mpc.zip
       - name: the open-mpc catalogue's per-build zips (armv7, aarch64) from the same folder
         run: python3 tools/mpc_catalog_zip.py --version "${GITHUB_REF_NAME#v}" --fetch
       - uses: actions/upload-artifact@v4
         with:
           name: mpc-package
           path: |
-            build/mpc/frodhes-mpc.zip
-            build/mpc/Frodhes-*-mpc-armv7.zip
-            build/mpc/Frodhes-*-mpc-aarch64.zip
+            build/mpc/bark-ep-mpc.zip
+            build/mpc/Bark-EP-*-mpc-armv7.zip
+            build/mpc/Bark-EP-*-mpc-aarch64.zip
           if-no-files-found: error
   release:
     needs: [ci-gate, generators-macos, host, web, move, plugin, mpc]
@@ -212,7 +212,7 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           NOTES="docs/releases/${GITHUB_REF_NAME}.md"
-          [ -f "$NOTES" ] || { echo "Frodhes $V" > /tmp/notes.md; NOTES=/tmp/notes.md; }
+          [ -f "$NOTES" ] || { echo "Bark-EP $V" > /tmp/notes.md; NOTES=/tmp/notes.md; }
           # the same file twice: frodhes-X.Y.Z.fwsc, and frodhes.fwsc, the stable name README / MANUAL link as
           # releases/latest/download/frodhes.fwsc (the docs never name a version)
           mkdir -p build/publish
@@ -237,9 +237,9 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             # a rerun: the release exists already (a draft left by a failed run, or published): its assets replaced
             gh release upload "$GITHUB_REF_NAME" "$@" --clobber
-            gh release edit "$GITHUB_REF_NAME" --title "Frodhes $V" --notes-file "$NOTES"
+            gh release edit "$GITHUB_REF_NAME" --title "Bark-EP $V" --notes-file "$NOTES"
           else
-            gh release create "$GITHUB_REF_NAME" "$@" --title "Frodhes $V" --notes-file "$NOTES" --draft
+            gh release create "$GITHUB_REF_NAME" "$@" --title "Bark-EP $V" --notes-file "$NOTES" --draft
           fi
       - uses: actions/download-artifact@v4
         with:
@@ -277,11 +277,11 @@ jobs:
         run: |
           V="${GITHUB_REF_NAME#v}"
           mkdir -p build/publish/mpc
-          cp build/mpc-ci/frodhes-mpc.zip build/publish/mpc/frodhes-mpc.zip
-          cp build/mpc-ci/frodhes-mpc.zip "build/publish/mpc/frodhes-$V-mpc.zip"
-          cp "build/mpc-ci/Frodhes-$V-mpc-armv7.zip" "build/mpc-ci/Frodhes-$V-mpc-aarch64.zip" build/publish/mpc/
-          gh release upload "$GITHUB_REF_NAME" build/publish/mpc/frodhes-mpc.zip "build/publish/mpc/frodhes-$V-mpc.zip" \
-            "build/publish/mpc/Frodhes-$V-mpc-armv7.zip" "build/publish/mpc/Frodhes-$V-mpc-aarch64.zip" --clobber
+          cp build/mpc-ci/bark-ep-mpc.zip build/publish/mpc/bark-ep-mpc.zip
+          cp build/mpc-ci/bark-ep-mpc.zip "build/publish/mpc/bark-ep-$V-mpc.zip"
+          cp "build/mpc-ci/Bark-EP-$V-mpc-armv7.zip" "build/mpc-ci/Bark-EP-$V-mpc-aarch64.zip" build/publish/mpc/
+          gh release upload "$GITHUB_REF_NAME" build/publish/mpc/bark-ep-mpc.zip "build/publish/mpc/bark-ep-$V-mpc.zip" \
+            "build/publish/mpc/Bark-EP-$V-mpc-armv7.zip" "build/publish/mpc/Bark-EP-$V-mpc-aarch64.zip" --clobber
       - name: the plugin packages built by the job plugin
         uses: actions/download-artifact@v4
         with:
@@ -360,7 +360,7 @@ jobs:
             curl -fsIL -o /dev/null "$URL" || { echo "release.json: $URL does not download: not committed" >&2; exit 1; }
             git add release.json
             if git diff --cached --quiet; then echo "release.json: unchanged on main"; exit 0; fi
-            git commit -q -m "release.json: Frodhes $V on the Move (Schwung Manager's update check)"
+            git commit -q -m "release.json: Bark-EP $V on the Move (Schwung Manager's update check)"
             if git push origin HEAD:main; then exit 0; fi
             echo "release.json: push refused (try $try of 3)"; sleep 10
           done

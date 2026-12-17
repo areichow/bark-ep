@@ -65,7 +65,7 @@ def write_script(path, ev, end):
 
 
 def bench_clap(render, bundles, script, out, rate):
-    r = subprocess.run([render, os.path.join(bundles, "Frodhes.clap"), script, out, "--rate", str(rate),
+    r = subprocess.run([render, os.path.join(bundles, "Bark-EP.clap"), script, out, "--rate", str(rate),
                         "--engine", "hq", "--bench", "1"], capture_output=True, text=True)
     m = re.search(r"process ([\d.]+) s for ([\d.]+) s .*?the worst call (\d+) us for (\d+) frames", r.stdout)
     if r.returncode or not m:
@@ -91,7 +91,7 @@ def main():
     ap.add_argument("--secs", type=int, default=20)
     ap.add_argument("--rates", default="44100,48000")
     ap.add_argument("--formats", default="clap,vst3,au")
-    ap.add_argument("--au", default=os.path.expanduser("~/Library/Audio/Plug-Ins/Components/Frodhes.component"))
+    ap.add_argument("--au", default=os.path.expanduser("~/Library/Audio/Plug-Ins/Components/Bark-EP.component"))
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "plugin_cpu"))
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -115,7 +115,7 @@ def main():
                     b = bench_clap(a.render, a.bundles, scr, os.path.join(a.out, "x.wav"), rate)
                     row["clap"], row["clap_worst"] = (b[0], b[1] / (b[2] * 1e6 / rate)) if b else (None, None)
                 if "vst3" in fmts:
-                    row["vst3"] = bench_pedalboard(os.path.join(a.bundles, "Frodhes.vst3"), ev, end, rate)
+                    row["vst3"] = bench_pedalboard(os.path.join(a.bundles, "Bark-EP.vst3"), ev, end, rate)
                 if "au" in fmts and os.path.exists(a.au):
                     row["au"] = bench_pedalboard(a.au, ev, end, rate)
                 rows.append(row)

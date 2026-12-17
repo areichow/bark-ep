@@ -1,14 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
 # The VST3 SDK's own conformance test (its "validator" hosting sample), built from the pinned SDK checkout with the
-# command line tools only (the SDK's CMake wants Xcode on macOS), then run on a Frodhes.vst3:
-#   tools/plugin_vst3_validator.sh [Frodhes.vst3]     (default build/plugin/bundles/Frodhes.vst3)
+# command line tools only (the SDK's CMake wants Xcode on macOS), then run on a Bark-EP.vst3:
+#   tools/plugin_vst3_validator.sh [Bark-EP.vst3]     (default build/plugin/bundles/Bark-EP.vst3)
 # The binary lands in build/vst3-validator/validator (built once). macOS only. Exit: the validator's (0 = pass).
 set -eu
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${FRP_DEPS_DIR:-$ROOT/.local/plugin-deps}/vst3sdk"
 O="$ROOT/build/vst3-validator"
-V="${1:-$ROOT/build/plugin/bundles/Frodhes.vst3}"
+V="${1:-$ROOT/build/plugin/bundles/Bark-EP.vst3}"
 [ -d "$SDK/public.sdk" ] || { echo "no VST3 SDK in $SDK (make plugin-deps)" >&2; exit 2; }
 if [ ! -x "$O/validator" ]; then
     mkdir -p "$O"

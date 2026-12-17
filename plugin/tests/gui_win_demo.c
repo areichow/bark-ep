@@ -152,12 +152,12 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     view = frg_view_create(frp_gui_client(ctl), 1, 1);
     frg_view_default_size(view, &w, &hh);
     memset(&wc, 0, sizeof wc);
-    wc.lpfnWndProc = top_proc; wc.hInstance = inst; wc.lpszClassName = L"FrodhesDemo";
+    wc.lpfnWndProc = top_proc; wc.hInstance = inst; wc.lpszClassName = L"Bark-EPDemo";
     wc.hCursor = LoadCursorW(0, (LPCWSTR)IDC_ARROW);
     RegisterClassW(&wc);
     r.left = 0; r.top = 0; r.right = w; r.bottom = hh;
     AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
-    top = CreateWindowW(L"FrodhesDemo", L"Frodhes (view demo)", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
+    top = CreateWindowW(L"Bark-EPDemo", L"Bark-EP (view demo)", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
                         test ? 0 : CW_USEDEFAULT, test ? 0 : CW_USEDEFAULT, r.right - r.left, r.bottom - r.top,
                         0, 0, inst, 0);
     frg_view_resize(view, w, hh);

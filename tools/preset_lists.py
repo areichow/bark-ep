@@ -11,7 +11,7 @@ the plugin's, by name and by every parameter's value after the load.
 
 The Move's list: build/move/t/test_bridge presets build/move/frodhes/dsp.so (in the Move image on macOS; the module's
 16 voices and HQ path are its own and not compared: only the preset list). The plugin's:
-build/plugin/frp_clap_render <the CLAP> --presets N (an empty FRODHES_PRESET_DIR: the factory list only).
+build/plugin/frp_clap_render <the CLAP> --presets N (an empty BARK_EP_PRESET_DIR: the factory list only).
 
   tools/preset_lists.py [--plugin CLAP] [--no-move] [--no-plugin]     exit 1 on any difference
 """
@@ -93,7 +93,7 @@ def plugin_list(clap, n):
     exe = os.path.join(ROOT, "build", "plugin", "frp_clap_render")
     with tempfile.TemporaryDirectory() as d:
         r = subprocess.run([exe, clap, "--presets", str(n)], capture_output=True, text=True,
-                           env=dict(os.environ, FRODHES_PRESET_DIR=d))
+                           env=dict(os.environ, BARK_EP_PRESET_DIR=d))
     if r.returncode:
         raise SystemExit("plugin: %s --presets failed: %s" % (exe, (r.stdout + r.stderr)[-800:]))
     names, vals = parse(r.stdout)
@@ -119,7 +119,7 @@ def move_list(n):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--plugin", default=os.path.join(ROOT, "build", "plugin", "bundles", "Frodhes.clap"))
+    ap.add_argument("--plugin", default=os.path.join(ROOT, "build", "plugin", "bundles", "Bark-EP.clap"))
     ap.add_argument("--no-plugin", action="store_true")
     ap.add_argument("--no-move", action="store_true")
     a = ap.parse_args()

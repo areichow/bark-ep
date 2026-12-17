@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* A long stress run in a headless CLAP host that behaves like a DAW (macOS): N instances of the built Frodhes.clap in
+/* A long stress run in a headless CLAP host that behaves like a DAW (macOS): N instances of the built Bark-EP.clap in
  * one process, an audio thread that processes them at real time while the main thread plays, automates and edits:
  *
- *   clap_stress <Frodhes.clap> [--minutes M (30)] [--instances N (3)] [--seed S] [--fast] [--no-gui | --gui-only]
+ *   clap_stress <Bark-EP.clap> [--minutes M (30)] [--instances N (3)] [--seed S] [--fast] [--no-gui | --gui-only]
  *
  *   - notes and chords on every instance (CLAP note events and raw MIDI), always released
  *   - full chords: 20 to 28 keys at once (every one of the 24 voices, and steals past them), PRESET changes through
@@ -293,7 +293,7 @@ static void gui_open(inst_t *in, double scale)
                                             backing:NSBackingStoreBuffered
                                               defer:NO];
     [in->win setReleasedWhenClosed:NO];
-    [in->win setTitle:[NSString stringWithFormat:@"Frodhes stress %ld", (long)(in - I)]];
+    [in->win setTitle:[NSString stringWithFormat:@"Bark-EP stress %ld", (long)(in - I)]];
     clap_window_t cw = {CLAP_WINDOW_API_COCOA, {.cocoa = (__bridge void *)[in->win contentView]}};
     if (!in->gui->set_parent(in->pl, &cw)) fail("gui set_parent");
     if (!in->gui->show(in->pl)) fail("gui show");
@@ -324,7 +324,7 @@ int main(int argc, char **argv)
     double rss0 = -1, foot0 = -1, rss_max = 0, foot_max = 0, t_start, t_end, t_next_log, t_warm;
     int held[MAXI][32] = {{0}}, nheld[MAXI] = {0};
     static mstream sa, sb;
-    if (argc < 2) { fprintf(stderr, "usage: clap_stress <Frodhes.clap> [--minutes M] [--instances N] [--seed S] [--fast] [--no-gui | --gui-only]\n"); return 2; }
+    if (argc < 2) { fprintf(stderr, "usage: clap_stress <Bark-EP.clap> [--minutes M] [--instances N] [--seed S] [--fast] [--no-gui | --gui-only]\n"); return 2; }
     for (int i = 2; i < argc; i++) {
         if (!strcmp(argv[i], "--minutes") && i + 1 < argc) minutes = atof(argv[++i]);
         else if (!strcmp(argv[i], "--instances") && i + 1 < argc) NI = atoi(argv[++i]);
@@ -336,8 +336,8 @@ int main(int argc, char **argv)
     if (NI < 1 || NI > MAXI) NI = 3;
     srandom(seed);
     main_tid = pthread_self();
-    snprintf(exe, sizeof exe, "%s/Contents/MacOS/Frodhes", argv[1]);
-    setenv("FRODHES_UPDATE_CHECK", "0", 0);          /* (no update check from the tests) */
+    snprintf(exe, sizeof exe, "%s/Contents/MacOS/Bark-EP", argv[1]);
+    setenv("BARK_EP_UPDATE_CHECK", "0", 0);          /* (no update check from the tests) */
     if (!(lib = dlopen(exe, RTLD_LOCAL | RTLD_NOW))) { fprintf(stderr, "%s\n", dlerror()); return 1; }
     entry = dlsym(lib, "clap_entry");
     if (!entry || !entry->init(argv[1])) return 1;
@@ -350,7 +350,7 @@ int main(int argc, char **argv)
 
     for (int k = 0; k < NI; k++) {
         inst_t *in = &I[k];
-        clap_host_t h = { CLAP_VERSION_INIT, in, "frodhes clap_stress", "Frodhes", "", "1", h_ext, h_req, h_req, h_cb };
+        clap_host_t h = { CLAP_VERSION_INIT, in, "frodhes clap_stress", "Bark-EP", "", "1", h_ext, h_req, h_req, h_cb };
         in->host = h;
         pthread_mutex_init(&in->mu, 0);
         in->pl = fac->create_plugin(fac, &in->host, pid);

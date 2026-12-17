@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The Frodhes Audio Unit in Apple's own AU host (AVAudioEngine, offline manual rendering), for tools/plugin_hosts.py:
+// The Bark-EP Audio Unit in Apple's own AU host (AVAudioEngine, offline manual rendering), for tools/plugin_hosts.py:
 //   plugin_au_render RATE FRAMES EVENTS.txt OUT.f32 [ENGINE [BUNDLE.component]]
 // EVENTS.txt: one MIDI event a line, "FRAME STATUS DATA1 DATA2" (decimal, frames from the start, sorted). The render
 // is cut at every event's frame, so each event reaches the unit at exactly its frame (an AU instrument's MIDI applies
 // from the next render call). OUT.f32: the left and right channels, interleaved float32, FRAMES frames.
-// The unit is found by its component description (aumu Frd1 Frdh): it must be installed and registered, or given as
+// The unit is found by its component description (aumu BkE1 BkEP): it must be installed and registered, or given as
 // BUNDLE.component, which is then registered for this process only (AudioComponentRegister on the bundle's factory
 // function: nothing is installed; tools/plugin_dist.py). ENGINE (0 CLASSIC, 1 HQ, -1 the plugin's own) is set as the
 // ENGINE parameter (id 0x10000) before the render starts.
@@ -21,8 +21,8 @@ for line in try! String(contentsOfFile: a[3], encoding: .utf8).split(separator: 
     let f = line.split(separator: " ").compactMap { Int($0) }
     if f.count == 4 { events.append((f[0], UInt8(f[1]), UInt8(f[2]), UInt8(f[3]))) }
 }
-let desc = AudioComponentDescription(componentType: kAudioUnitType_MusicDevice, componentSubType: 0x46726431,
-                                     componentManufacturer: 0x46726468, componentFlags: 0, componentFlagsMask: 0)
+let desc = AudioComponentDescription(componentType: kAudioUnitType_MusicDevice, componentSubType: 0x426b4531,
+                                     componentManufacturer: 0x426b4550, componentFlags: 0, componentFlagsMask: 0)
 if a.count > 6 {
     // the bundle's own factory function, registered in this process only
     let plist = NSDictionary(contentsOfFile: a[6] + "/Contents/Info.plist")!
@@ -34,7 +34,7 @@ if a.count > 6 {
     }
     var d = desc
     let fn = unsafeBitCast(sym, to: AudioComponentFactoryFunction.self)
-    _ = AudioComponentRegister(&d, "Frodhes: Frodhes (test)" as CFString, 0x7fff0000, fn)
+    _ = AudioComponentRegister(&d, "Bark-EP: Bark-EP (test)" as CFString, 0x7fff0000, fn)
 }
 let engine = AVAudioEngine()
 let inst = AVAudioUnitMIDIInstrument(audioComponentDescription: desc)

@@ -346,7 +346,7 @@ static int class_acquire(void)
     if (InterlockedIncrement(&g_class_refs) == 1 || !g_class) {
         WNDCLASSEXW wc;
         HINSTANCE inst = module_handle();
-        swprintf(g_class_name, sizeof g_class_name / sizeof g_class_name[0], L"FrodhesView%p", (void *)inst);
+        swprintf(g_class_name, sizeof g_class_name / sizeof g_class_name[0], L"BarkEPView%p", (void *)inst);
         memset(&wc, 0, sizeof wc);
         wc.cbSize = sizeof wc;
         wc.style = CS_DBLCLKS;
@@ -391,7 +391,7 @@ int frg_view_set_parent(frg_view *v, void *native_parent)
     HWND parent = (HWND)native_parent;
     if (!parent) return -1;
     if (v->hwnd) { SetParent(v->hwnd, parent); return 0; }
-    v->hwnd = CreateWindowExW(0, g_class_name, L"Frodhes", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_TABSTOP,
+    v->hwnd = CreateWindowExW(0, g_class_name, L"Bark-EP", WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_TABSTOP,
                               0, 0, v->w, v->h, parent, 0, module_handle(), v);
     if (!v->hwnd) return -1;
     SetTimer(v->hwnd, FRG_TIMER_ID, FRG_TIMER_MS, 0);

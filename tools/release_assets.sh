@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# release_assets.sh X.Y.Z [NAMES]: release.yml's last check before the draft goes public. Every asset a Frodhes
+# release_assets.sh X.Y.Z [NAMES]: release.yml's last check before the draft goes public. Every asset a Bark-EP
 # release must carry is on it, or exit 1 and the release stays a draft (v0.9.11, 2026-11-12, went public without
 # its plugin packages). NAMES is a file with one asset name per line; without it, the assets of the draft vX.Y.Z
 # (gh release view). Required: the firmware packages (versioned and fixed names), the Move package, the 5 plugin
@@ -16,9 +16,9 @@ fi
 REQ="frodhes-$V.fwsc frodhes.fwsc
 frodhes-$V-smk37-pro.fwsc frodhes-smk37-pro.fwsc frodhes-$V-smk37-elite.fwsc frodhes-smk37-elite.fwsc
 frodhes-$V-mke-p37.fwsc frodhes-mke-p37.fwsc frodhes-$V-move.tar.gz frodhes-module.tar.gz
-frodhes-plugin-macos.pkg frodhes-plugin-macos.zip frodhes-plugin-windows.zip
-frodhes-plugin-linux-x86_64.zip frodhes-plugin-linux-aarch64.zip frodhes-$V-mpc.zip frodhes-mpc.zip
-Frodhes-$V-mpc-armv7.zip Frodhes-$V-mpc-aarch64.zip
+bark-ep-plugin-macos.pkg bark-ep-plugin-macos.zip bark-ep-plugin-windows.zip
+bark-ep-plugin-linux-x86_64.zip bark-ep-plugin-linux-aarch64.zip bark-ep-$V-mpc.zip bark-ep-mpc.zip
+Bark-EP-$V-mpc-armv7.zip Bark-EP-$V-mpc-aarch64.zip
 Apache-2.0.txt"
 LINKED=$(cat README.md docs/*.md web/*.html web/*.js 2>/dev/null \
     | grep -oE 'releases/latest/download/[A-Za-z0-9._-]+' | sed 's|.*/||' | sort -u)

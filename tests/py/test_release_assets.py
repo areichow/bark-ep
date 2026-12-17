@@ -8,13 +8,13 @@ import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 V = "9.9.9"
-FULL = ["frodhes-%s.fwsc" % V, "frodhes.fwsc",
+FULL = ["bark-ep.fwsc", "frodhes-%s.fwsc" % V, "frodhes.fwsc",
         "frodhes-%s-smk37-pro.fwsc" % V, "frodhes-smk37-pro.fwsc", "frodhes-%s-smk37-elite.fwsc" % V,
         "frodhes-smk37-elite.fwsc", "frodhes-%s-mke-p37.fwsc" % V, "frodhes-mke-p37.fwsc",
-        "frodhes-%s-move.tar.gz" % V, "frodhes-module.tar.gz", "frodhes-plugin-macos.pkg",
-        "frodhes-plugin-macos.zip", "frodhes-plugin-windows.zip", "frodhes-plugin-linux-x86_64.zip",
-        "frodhes-plugin-linux-aarch64.zip", "frodhes-%s-mpc.zip" % V, "frodhes-mpc.zip",
-        "Frodhes-%s-mpc-armv7.zip" % V, "Frodhes-%s-mpc-aarch64.zip" % V,
+        "frodhes-%s-move.tar.gz" % V, "frodhes-module.tar.gz", "bark-ep-plugin-macos.pkg",
+        "bark-ep-plugin-macos.zip", "bark-ep-plugin-windows.zip", "bark-ep-plugin-linux-x86_64.zip",
+        "bark-ep-plugin-linux-aarch64.zip", "bark-ep-%s-mpc.zip" % V, "bark-ep-mpc.zip",
+        "Bark-EP-%s-mpc-armv7.zip" % V, "Bark-EP-%s-mpc-aarch64.zip" % V,
         "Apache-2.0.txt"]
 
 

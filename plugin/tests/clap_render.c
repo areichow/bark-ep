@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* A headless CLAP host for the plugin's tests (Gate D, make test-plugin). Only the CLAP ABI: no Frodhes code here.
+/* A headless CLAP host for the plugin's tests (Gate D, make test-plugin). Only the CLAP ABI: no Bark-EP code here.
  *
  *   clap_render PLUGIN SCRIPT OUT.wav [options]
  *       a host script's MIDI (tests/host.c format: "T midi ST D1 D2", "T end"; expect / shot / dump lines skipped)
@@ -7,9 +7,9 @@
  *       events go in at the host frame whose millisecond is the script's (44.1 kHz: frame ceil(T x 44.1); 48 kHz:
  *       48 T; another rate: frame ceil(T x rate / 1000)), as "due" in move/tests/move_replay.c: an event listed after
  *       a later one plays at the later time. The output's first frames (the latency the plugin reports) are not
- *       written. With FRODHES_PLUGIN_TEST=ms in the environment (plugin/src/bridge.c: the host build's time) the rest
+ *       written. With BARK_EP_PLUGIN_TEST=ms in the environment (plugin/src/bridge.c: the host build's time) the rest
  *       is the host build's render of the script at 44.1 kHz (Gate D compares the sha256), at other rates through
- *       the plugin's oversampler; with FRODHES_PLUGIN_TEST=fm1 at 48 kHz the FM-1's USB resampler over it (the
+ *       the plugin's oversampler; with BARK_EP_PLUGIN_TEST=fm1 at 48 kHz the FM-1's USB resampler over it (the
  *       480-frame pre-roll skipped: the resampler's own delay is in the reference too).
  *     --rate R                (44100; another rate from 1000 to 1536000)
  *     --offset N              every event N host frames later (tools/plugin_timing.py)
@@ -34,7 +34,7 @@
  *   clap_render PLUGIN --coretest
  *       the plugin core through its UI extension (plugin/frp_ui_iface.h FRP_UI_EXT_ID): 24 voices on every engine
  *       (24 keys held all sound, the 25th steals one), the state (every setting, MIDI learn, the preset, robust to older and broken
- *       states), presets (factory, user files in $FRODHES_PRESET_DIR, browse, UNDO, program changes), automation
+ *       states), presets (factory, user files in $BARK_EP_PRESET_DIR, browse, UNDO, program changes), automation
  *       (host writes not echoed, the app's and the UI's reported, gestures), MIDI learn, the tempo sources and SYNC
  *       ALL, SUSTAIN and FX BYPASS, the velocity curves, MIDI CHANNEL, the on-screen keyboard, the meters.
  *   clap_render PLUGIN --presets N
@@ -93,7 +93,7 @@ static const void *h_ext(const clap_host_t *h, const char *id)
 }
 static void h_req(const clap_host_t *h) { (void)h; }
 static void h_cb(const clap_host_t *h) { (void)h; callbacks++; }
-static clap_host_t HOST = { CLAP_VERSION_INIT, 0, "frodhes clap_render", "Frodhes tests", "", "1",
+static clap_host_t HOST = { CLAP_VERSION_INIT, 0, "frodhes clap_render", "Bark-EP tests", "", "1",
                                   h_ext, h_req, h_req, h_cb };
 
 /* the input events of one process call */
@@ -360,7 +360,7 @@ static int tail_check(const clap_plugin_t *p, double rate, int block, int clap_n
 int main(int argc, char **argv)
 {
     double rate = 44100.0;
-    const char *tmode = getenv("FRODHES_PLUGIN_TEST");
+    const char *tmode = getenv("BARK_EP_PLUGIN_TEST");
     int block = 512, clap_notes = 0, rc, i, tailck = -1;
     uint64_t offset = 0;
     unsigned end;
@@ -460,7 +460,7 @@ static int selftest(void)
     static float l[512], r[512];
     double v;
     int k, nonzero_last = 0, nonzero_first = 0;
-    CHECK(d && d->id && d->name && !strcmp(d->name, "Frodhes"), "descriptor");
+    CHECK(d && d->id && d->name && !strcmp(d->name, "Bark-EP"), "descriptor");
     CHECK(factory->get_plugin_count(factory) == 1, "one plugin in the factory");
     CHECK((a = create()) != 0, "create");
     CHECK(a->get_extension(a, CLAP_EXT_GUI) != 0, "the GUI extension (the plugin's window: tests/py/test_plugin_gui.py)");
@@ -745,8 +745,8 @@ static int coretest(void)
     int ed, idx, n0, k, l;
     float pk;
     char val[64], unit[16];
-    const char *dir = getenv("FRODHES_PRESET_DIR");
-    CHECK(dir && *dir, "FRODHES_PRESET_DIR names the test's user preset folder");
+    const char *dir = getenv("BARK_EP_PRESET_DIR");
+    CHECK(dir && *dir, "BARK_EP_PRESET_DIR names the test's user preset folder");
     CHECK((a = create()) != 0, "create");
     CHECK((VT = a->get_extension(a, FRP_UI_EXT_ID)) != 0 && VT->version >= 2u, "the UI extension %s", FRP_UI_EXT_ID);
     ca = VT->core_of(a);

@@ -14,7 +14,7 @@ BUILD = os.environ.get("FRP_BUILD", os.path.join(ROOT, "build", "plugin"))
 
 
 @pytest.mark.skipif(not os.path.exists(os.path.join(BUILD, "frp_clap_render")) or
-                    not os.path.exists(os.path.join(BUILD, "bundles", "Frodhes.clap")),
+                    not os.path.exists(os.path.join(BUILD, "bundles", "Bark-EP.clap")),
                     reason="the plugin is not built (make plugin)")
 def test_plugin_core():
     r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "gate_d.py"), "--only", "core"], cwd=ROOT,

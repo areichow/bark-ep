@@ -15,11 +15,12 @@ import pytest
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 LV2_OUT = os.path.join(ROOT, "build", "lv2")
-ARCHS = ("arm64", "armhf", "amd64")
+ARCHS = ("arm64", "armhf", "amd64", "i386")
 ELF_SPECS = {
     "arm64": (2, 183),   # ELFCLASS64, EM_AARCH64
     "armhf": (1, 40),    # ELFCLASS32, EM_ARM
     "amd64": (2, 62),    # ELFCLASS64, EM_X86_64
+    "i386": (1, 3),      # ELFCLASS32, EM_386
 }
 ALLOWED_NEEDED = {
     "libc.so.6",
@@ -30,6 +31,7 @@ ALLOWED_NEEDED = {
     "ld-linux-aarch64.so.1",
     "ld-linux-armhf.so.3",
     "ld-linux-x86-64.so.2",
+    "ld-linux.so.2",
 }
 
 
@@ -41,6 +43,8 @@ def native_arch():
     m = platform.machine().lower()
     if m in ("x86_64", "amd64"):
         return "amd64"
+    if re.fullmatch(r"i[3-6]86|x86", m):
+        return "i386"
     if m in ("aarch64", "arm64"):
         return "arm64"
     if m.startswith("arm"):
@@ -79,8 +83,8 @@ def _parse_ar(raw):
 @built
 def test_c_host_harness():
     arch = native_arch()
-    if not arch:
-        pytest.skip("unsupported host architecture")
+    if platform.system() != "Linux" or not arch:
+        pytest.skip("requires a Linux host that can load the LV2 ELF bundle")
     so_path = os.path.join(LV2_OUT, arch, "bark-ep.lv2", "bark-ep.so")
     tool = os.path.join(LV2_OUT, "lv2_host_test")
     if not os.path.isfile(tool):
@@ -102,6 +106,7 @@ def test_ttl_metadata():
     man = open(os.path.join(b0, "manifest.ttl"), encoding="utf-8").read()
     ttl = open(os.path.join(b0, "bark-ep.ttl"), encoding="utf-8").read()
     pre = open(os.path.join(b0, "presets.ttl"), encoding="utf-8").read()
+    assert 'doap:name "Bark-EP"' in ttl
 
     # Check Turtle syntax with serdi when available
     serdi = shutil.which("serdi")

@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Gate D (desktop plugin): the CLAP plugin renders what the host build renders, bit for bit, and its core works.
 
-The plugin (build/plugin/bundles/Frodhes.clap, make plugin) is driven by plugin/tests/clap_render.c, a headless CLAP
+The plugin (build/plugin/bundles/Bark-EP.clap, make plugin) is driven by plugin/tests/clap_render.c, a headless CLAP
 host that plays a host script's MIDI and writes the WAV the host build writes (the latency skipped). The comparisons
-with the host build run the plugin in its test mode FRODHES_PLUGIN_TEST=ms (plugin/src/bridge.c: the host build's
+with the host build run the plugin in its test mode BARK_EP_PLUGIN_TEST=ms (plugin/src/bridge.c: the host build's
 time, events on the millisecond grid acting from the next 256-frame block), rate48 in fm1 (that, and the FM-1's own
 48 kHz resampler); core runs the plugin as it ships (exact time: tools/plugin_timing.py tests that time itself).
 
@@ -51,7 +51,7 @@ import gate_m  # noqa: E402
 
 OUT = ROOT / "build" / "gate_d"
 PLUG_BUILD = Path(os.environ.get("FRP_BUILD", ROOT / "build" / "plugin"))
-PLUGIN = PLUG_BUILD / "bundles" / "Frodhes.clap"
+PLUGIN = PLUG_BUILD / "bundles" / "Bark-EP.clap"
 RENDER = PLUG_BUILD / "frp_clap_render"
 # the plugin's engine switches (plugin/cmake/slots.cmake FRP_ENGINE_DEFS: the Move's HQ switches, 24 voices)
 DEFS = ["-DFR_VOICES=24u", "-DFR_HQ=1", "-DFR_BYP_KEEP_CMP=1", "-DFR_REV_HQ=1"]
@@ -65,10 +65,10 @@ def run(cmd, **kw):
 
 
 def test_env(test):
-    """the environment for clap_render: the plugin's test mode (bridge.c FRODHES_PLUGIN_TEST), None as it ships"""
-    env = {k: v for k, v in os.environ.items() if k != "FRODHES_PLUGIN_TEST"}
+    """the environment for clap_render: the plugin's test mode (bridge.c BARK_EP_PLUGIN_TEST), None as it ships"""
+    env = {k: v for k, v in os.environ.items() if k != "BARK_EP_PLUGIN_TEST"}
     if test:
-        env["FRODHES_PLUGIN_TEST"] = test
+        env["BARK_EP_PLUGIN_TEST"] = test
     return env
 
 
@@ -255,7 +255,7 @@ def mode_core(g):
     shutil.rmtree(pdir, ignore_errors=True)
     pdir.mkdir(parents=True)
     r = subprocess.run(NICE + [str(RENDER), str(PLUGIN), "--coretest"], cwd=ROOT, capture_output=True, text=True,
-                       env={**test_env(None), "FRODHES_PRESET_DIR": str(pdir)})
+                       env={**test_env(None), "BARK_EP_PRESET_DIR": str(pdir)})
     for ln in r.stdout.splitlines():
         if ln.startswith("ok"):
             print(ln, flush=True)
@@ -344,7 +344,7 @@ def main():
     empty.mkdir(parents=True, exist_ok=True)
     for f in empty.iterdir():
         f.unlink()
-    os.environ["FRODHES_PRESET_DIR"] = str(empty)
+    os.environ["BARK_EP_PRESET_DIR"] = str(empty)
     midi, host = gate_m.entries()
     g = Gate(a.jobs)
     sub = subset(midi, 12)
@@ -377,7 +377,7 @@ def main():
             mode_rates(g, [(e, hq_bin, "hq", r) for e in two for r in RATES] +
                        [(hq_list[3], hq_bin, "hq", r) for r in (22050, 96000)])
     if "x86_64" in modes and platform.system() == "Darwin":
-        lipo = subprocess.run(["lipo", "-archs", str(PLUGIN / "Contents" / "MacOS" / "Frodhes")],
+        lipo = subprocess.run(["lipo", "-archs", str(PLUGIN / "Contents" / "MacOS" / "Bark-EP")],
                               capture_output=True, text=True).stdout.split()
         rlipo = subprocess.run(["lipo", "-archs", str(RENDER)], capture_output=True, text=True).stdout.split()
         if "x86_64" in lipo and "x86_64" in rlipo and platform.machine() == "arm64":

@@ -15,9 +15,9 @@ cd "$(dirname "$0")/.."
 B=${1:-build/plugin}
 T=build/plugin-doc-shots
 OUT=docs/manual/img/plugin
-[ -x "$B/frp_gui_shot" ] && [ -d "$B/bundles/Frodhes.clap" ] || { echo "no $B/frp_gui_shot or Frodhes.clap: make plugin first" >&2; exit 1; }
+[ -x "$B/frp_gui_shot" ] && [ -d "$B/bundles/Bark-EP.clap" ] || { echo "no $B/frp_gui_shot or Bark-EP.clap: make plugin first" >&2; exit 1; }
 rm -rf "$T" && mkdir -p "$T/presets" "$OUT"
-FRODHES_PRESET_DIR="$T/presets" FRP_TEST_EXT=1 "$B/frp_gui_shot" "$B/bundles/Frodhes.clap" "$T" --headless >"$T/gui_shot.log"
+BARK_EP_PRESET_DIR="$T/presets" FRP_TEST_EXT=1 "$B/frp_gui_shot" "$B/bundles/Bark-EP.clap" "$T" --headless >"$T/gui_shot.log"
 make -s -C plugin/ui renders OUT="$PWD/$T/ui" >"$T/ui.log"
 cp "$T/open.png" "$OUT/plugin-main.png"
 cp "$T/presets.png" "$OUT/plugin-presets.png"

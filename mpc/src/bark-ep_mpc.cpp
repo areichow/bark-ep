@@ -84,7 +84,7 @@ public:
     {
         in_ = frp_inst_new();
         if (in_ && frp_inst_slot(in_) < 0)
-            mpc::log("Frodhes: %u instances already play: this one stays silent", (unsigned)FRP_SLOTS);
+            mpc::log("Bark-EP: %u instances already play: this one stays silent", (unsigned)FRP_SLOTS);
         if (in_) {
             frp_inst_activate(in_, 44100.0);         /* (the MPC's rate: the latency the host reads at the load) */
             setLatency((int)frp_inst_latency(in_));
@@ -120,7 +120,7 @@ public:
         if (!in_) return;
         frp_inst_deactivate(in_);
         if (frp_inst_activate(in_, sampleRate)) {
-            mpc::log("Frodhes: plays at 1 to 1536 kHz, not at %.0f Hz", sampleRate);
+            mpc::log("Bark-EP: plays at 1 to 1536 kHz, not at %.0f Hz", sampleRate);
             return;
         }
         if ((int)frp_inst_latency(in_) != info().latencySamples) setLatency((int)frp_inst_latency(in_));
@@ -230,7 +230,7 @@ public:
             waitBlocks_.store(kWaitBlocks);
             stateLoaded_.store(true);
         }
-        else mpc::log("Frodhes: the saved state could not be read");
+        else mpc::log("Bark-EP: the saved state could not be read");
     }
 
 private:

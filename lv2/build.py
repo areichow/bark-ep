@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Build Bark EP headless LV2 bundles (bark-ep.lv2) and Debian .deb packages (docs/LV2.md).
 
-    python3 lv2/build.py [--target all|arm64|armhf|amd64|native] [--version VER] [--slots 4] [--voices 16] [-j N]
+    python3 lv2/build.py [--target all|arm64|armhf|amd64|i386|native] [--version VER] [--slots 4] [--voices 16] [-j N]
 
 Outputs (under build/lv2/ unless --out, plus versioned .deb files copied to build/):
     <out>/<arch>/bark-ep.lv2/{bark-ep.so,manifest.ttl,bark-ep.ttl,presets.ttl}
@@ -38,6 +38,7 @@ ARCH = {
     "arm64": ("aarch64-linux-gnu.2.31", "cortex_a53", "plugin/src/coro/coro_arm64.S"),
     "armhf": ("arm-linux-gnueabihf.2.31", "cortex_a53", "plugin/src/coro/coro_arm32.S"),
     "amd64": ("x86_64-linux-gnu.2.31", "x86_64", "plugin/src/coro/coro_x86_64.S"),
+    "i386": ("x86-linux-gnu.2.31", "pentiumpro", "plugin/src/coro/coro_x86.S"),
 }
 
 ENGINE_FLAGS = [
@@ -169,6 +170,8 @@ def host_deb_arch():
     m = platform.machine().lower()
     if m in ("x86_64", "amd64"):
         return "amd64"
+    if re.fullmatch(r"i[3-6]86|x86", m):
+        return "i386"
     if m in ("aarch64", "arm64"):
         return "arm64"
     if m.startswith("arm"):
@@ -356,7 +359,7 @@ def generate_ttls(bundle_dir, meta, version):
         "",
         f"<{PROJECT_URI}>",
         "    a doap:Project ;",
-        '    doap:name "Bark EP" ;',
+        '    doap:name "Bark-EP" ;',
         f"    doap:homepage <{HOMEPAGE}> ;",
         "    doap:maintainer [",
         "        a foaf:Agent ;",
@@ -390,7 +393,7 @@ def generate_ttls(bundle_dir, meta, version):
         "    a lv2:Plugin , lv2:InstrumentPlugin ;",
         f"    lv2:project <{PROJECT_URI}> ;",
         "    lv2:binary <bark-ep.so> ;",
-        '    doap:name "Bark EP" ;',
+        '    doap:name "Bark-EP" ;',
         "    doap:license <http://opensource.org/licenses/GPL-3.0> ;",
         f"    lv2:minorVersion {minor_v} ;",
         f"    lv2:microVersion {micro_v} ;",
@@ -755,7 +758,7 @@ def build_host_tool(out_dir, zig, zig_env):
 
 def main():
     ap = argparse.ArgumentParser(description="Build Bark EP headless LV2 bundles and .deb installers (docs/LV2.md)")
-    ap.add_argument("--target", default="all", choices=["all", "arm64", "armhf", "amd64", "native"])
+    ap.add_argument("--target", default="all", choices=["all", *ARCH, "native"])
     ap.add_argument("--version", default=read_default_version(), help="Debian/LV2 version (default: VERSION)")
     ap.add_argument("--slots", type=int, default=4, help="engine instance slots 1..16 (default: 4 for CM0)")
     ap.add_argument("--voices", type=int, default=16, help="polyphony voices per engine (default: 16)")
@@ -776,7 +779,7 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     zig, zver, zig_env = find_zig(out_dir)
 
-    archs = ["arm64", "armhf", "amd64"] if args.target == "all" else [
+    archs = list(ARCH) if args.target == "all" else [
         host_deb_arch() if args.target == "native" else args.target
     ]
     log("Bark EP LV2 %s: zig %s, targets=%s, slots=%d, voices=%d" % (

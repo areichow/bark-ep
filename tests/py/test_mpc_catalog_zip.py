@@ -16,9 +16,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import mpc_catalog_zip as M  # noqa: E402
 
-PJ = {"name": "Frodhes", "manufacturer": "Frodhes", "version": "1.2.3", "format": "vst2", "kind": "instrument",
-      "uid": "Frd1", "numInputs": 0, "numOutputs": 2, "category": "Synth", "file32": "frodhes-arm32.so",
-      "file64": "frodhes-arm64.so", "description": "An electric piano.", "license": "GPL-3.0-only"}
+PJ = {"name": "Bark EP", "manufacturer": "Bark EP", "version": "1.2.3", "format": "vst2", "kind": "instrument",
+      "uid": "Frd1", "numInputs": 0, "numOutputs": 2, "category": "Synth", "file32": "bark-ep-arm32.so",
+      "file64": "bark-ep-arm64.so", "description": "An electric piano.", "license": "GPL-3.0-only"}
 
 
 def fake_elf(bits64, machine):
@@ -31,14 +31,14 @@ def fake_elf(bits64, machine):
 
 @pytest.fixture
 def folder(tmp_path, monkeypatch):
-    f = tmp_path / "Frodhes - VST - Frodhes"
+    f = tmp_path / "Bark EP - VST - Bark EP"
     (f / "Plugin Skins").mkdir(parents=True)
     (f / "plugin.json").write_text(json.dumps(PJ, indent=2) + "\n")
     (f / "version.xml").write_text("<plugincontent/>\n")
     (f / "Plugin Skins" / "TUI.json").write_text("{}\n")
     (f / "Plugin Skins" / "knob.png").write_bytes(b"png")
-    (f / "frodhes-arm32.so").write_bytes(fake_elf(False, 40))   # (the folder's root: Plugin Manager <= 1.2.0 names
-    (f / "frodhes-arm64.so").write_bytes(fake_elf(True, 183))    # file32 / file64 bare, open-mpc/plugin-manager#12)
+    (f / "bark-ep-arm32.so").write_bytes(fake_elf(False, 40))   # (the folder's root: Plugin Manager <= 1.2.0 names
+    (f / "bark-ep-arm64.so").write_bytes(fake_elf(True, 183))    # file32 / file64 bare, open-mpc/plugin-manager#12)
     t = tmp_path / "tpl"
     t.mkdir()
     texts = {"install.sh": "#!/bin/sh\n# @NAME@ @VERSION@\nSO='@SO_NAME@'; SKIN='@SKIN@'; UID_HEX='@UID@'; LEGACY_SO='@LEGACY_SO@'; ID='@ID@'\n",
@@ -52,13 +52,13 @@ def folder(tmp_path, monkeypatch):
 def test_layout_manifest_and_sums(folder, tmp_path):
     f, t = folder
     made = M.build(str(f), "1.2.3", str(tmp_path / "out"), M.templates(str(t)))
-    assert sorted(os.path.basename(z) for z in made.values()) == ["Frodhes-1.2.3-mpc-aarch64.zip",
-                                                                  "Frodhes-1.2.3-mpc-armv7.zip"]
-    for arch, so, key, other in (("armv7", "frodhes-arm32.so", "file32", "frodhes-arm64.so"),
-                                 ("aarch64", "frodhes-arm64.so", "file64", "frodhes-arm32.so")):
+    assert sorted(os.path.basename(z) for z in made.values()) == ["Bark-EP-1.2.3-mpc-aarch64.zip",
+                                                                  "Bark-EP-1.2.3-mpc-armv7.zip"]
+    for arch, so, key, other in (("armv7", "bark-ep-arm32.so", "file32", "bark-ep-arm64.so"),
+                                 ("aarch64", "bark-ep-arm64.so", "file64", "bark-ep-arm32.so")):
         z = zipfile.ZipFile(made[arch])
         names = z.namelist()
-        top, pdir = "Frodhes-1.2.3/", "Frodhes-1.2.3/portable/Frodhes - VST - Frodhes/"
+        top, pdir = "Bark-EP-1.2.3/", "Bark-EP-1.2.3/portable/Bark EP - VST - Bark EP/"
         for n in ("INSTALL.md", "MODES", "SHA256SUMS", "install.sh", "mpc-plugin.json", "plugin_list.awk", "uninstall.sh"):
             assert top + n in names, n
         for n in ("mpc-plugin.json", "plugin-meta.xml", "plugin.json", "version.xml", "Plugin Skins/TUI.json", so):
@@ -69,14 +69,14 @@ def test_layout_manifest_and_sums(folder, tmp_path):
         m = json.loads(z.read(top + "mpc-plugin.json"))
         assert m == json.loads(z.read(pdir + "mpc-plugin.json"))
         assert (m["id"], m["arch"], m["so"], m["uid"], m["layout"], m["os_compat"], m["param_compat"], m["vst2"],
-                m["source_repo"], m["license"]) == ("frodhes", arch, so, "46726431", "portable", ["3.x"], 1, True,
-                                                    "leonardoMirabal/frodhes", "GPL-3.0-only")
+                m["source_repo"], m["license"]) == ("bark-ep", arch, so, "46726431", "portable", ["3.x"], 1, True,
+                                                    "areichow/bark-ep", "GPL-3.0-only")
         pj = json.loads(z.read(pdir + "plugin.json"))
         assert pj[key] == so and ("file64" if key == "file32" else "file32") not in pj and pj["uid"] == "0x46726431"
         meta = z.read(pdir + "plugin-meta.xml").decode()
-        assert 'file="%%payload-path%%/Frodhes - VST - Frodhes/%s"' % so in meta and 'uid="46726431"' in meta
+        assert 'file="%%payload-path%%/Bark EP - VST - Bark EP/%s"' % so in meta and 'uid="46726431"' in meta
         inst = z.read(top + "install.sh").decode()
-        assert "@" not in inst and "SO='%s'" % so in inst and "Frodhes 1.2.3" in inst
+        assert "@" not in inst and "SO='%s'" % so in inst and "Bark EP 1.2.3" in inst
         sums = dict(reversed(line.split("  ", 1)) for line in z.read(top + "SHA256SUMS").decode().splitlines())
         files = [n[len(top):] for n in names if not n.endswith("SHA256SUMS")]
         assert sorted(sums) == sorted(files)
@@ -103,7 +103,7 @@ def test_a_changed_template_is_refused(folder, tmp_path):
 
 def test_wrong_binary_refused(folder, tmp_path):
     f, t = folder
-    (f / "frodhes-arm64.so").write_bytes(fake_elf(False, 40))       # a 32-bit binary named as file64
+    (f / "bark-ep-arm64.so").write_bytes(fake_elf(False, 40))       # a 32-bit binary named as file64
     with pytest.raises(SystemExit):
         M.build(str(f), "1.2.3", str(tmp_path / "out"), M.templates(str(t)))
 
@@ -116,7 +116,7 @@ def main_repo():
         return ROOT
 
 
-def test_matches_the_reference_zips(tmp_path):
+def test_matches_the_reference_zips(tmp_path, monkeypatch):
     """the 0.9.12 release folder through this tool = open-mpc's tools/sdk_release.py zips of it, but INSTALL.md (our
     text) and SHA256SUMS (that file's line); local only (the inputs are not in git)"""
     akai = os.path.join(main_repo(), "build", "akai")
@@ -127,6 +127,8 @@ def test_matches_the_reference_zips(tmp_path):
     refs = {a: os.path.join(akai, "catzip", "Frodhes-0.9.12-mpc-%s.zip" % a) for a in ("armv7", "aarch64")}
     if not (os.path.isdir(src) and tpl and all(map(os.path.isfile, refs.values()))):
         pytest.skip("no 0.9.12 release folder, reference zips or templates on disk (build/akai, build/mpc-catalog)")
+    monkeypatch.setattr(M, "ID", "frodhes")
+    monkeypatch.setattr(M, "REPO", "leonardoMirabal/frodhes")
     made = M.build(src, "0.9.12", str(tmp_path), M.templates(tpl))
     for a, ref in refs.items():
         assert M.compare(made[a], ref) == ["content differs: Frodhes-0.9.12/INSTALL.md",

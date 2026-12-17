@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Validate fmhub.json and publish a Frodhes-Bark rolling release to GitHub.
+"""Validate fmhub.json and publish a Bark-EP rolling release to GitHub.
 
 The FM-1 Firmware Hub (https://thefirmwarehub.com) polls GitHub releases and fmhub.json
 every ~3 hours automatically — so publishing a tagged GitHub release with the versioned
@@ -22,6 +22,7 @@ import struct
 import subprocess
 import sys
 import tarfile
+import zipfile
 import zlib
 from pathlib import Path
 
@@ -29,6 +30,13 @@ ROOT = Path(__file__).resolve().parents[1]
 FMHUB = ROOT / "fmhub.json"
 VERSION_FILE = ROOT / "VERSION"
 BUILD = ROOT / "build"
+LV2_ELF = {
+    "arm64": (2, 183),  # ELFCLASS64, EM_AARCH64
+    "armhf": (1, 40),   # ELFCLASS32, EM_ARM
+    "amd64": (2, 62),   # ELFCLASS64, EM_X86_64
+    "i386": (1, 3),     # ELFCLASS32, EM_386
+}
+WINDOWS_ZIP = "bark-ep-plugin-windows.zip"
 
 ALLOWED_TOP = {"what", "author", "kinds", "play", "editor", "cheat", "image", "color", "sounds", "smk37", "verify"}
 ALLOWED_SMK = {"what", "image", "install", "guide"}
@@ -319,12 +327,7 @@ def _parse_ar(raw, fn):
 
 
 def verify_lv2_debs(ver):
-    specs = (
-        ("arm64", 2, 183),  # ELFCLASS64, EM_AARCH64
-        ("armhf", 1, 40),   # ELFCLASS32, EM_ARM
-        ("amd64", 2, 62),   # ELFCLASS64, EM_X86_64
-    )
-    for arch, want_class, want_machine in specs:
+    for arch, (want_class, want_machine) in LV2_ELF.items():
         fn = f"bark-ep-lv2_{ver}_{arch}.deb"
         p = BUILD / fn
         if not p.is_file():
@@ -372,6 +375,29 @@ def verify_lv2_debs(ver):
             if ei_data != 1 or ei_class != want_class or e_machine != want_machine:
                 die(f"{fn}: ELF mismatch (class={ei_class}, data={ei_data}, machine={e_machine})")
         print(f"  OK  {fn}  ({arch}, ELF class={want_class} machine={want_machine}, so {len(so_bytes)} B)")
+
+
+def verify_windows_zip():
+    path = BUILD / WINDOWS_ZIP
+    required = (
+        "Bark-EP/CLAP/Bark-EP.clap",
+        "Bark-EP/VST3/Bark-EP.vst3/Contents/x86_64-win/Bark-EP.vst3",
+        "Bark-EP/INSTALL.txt",
+        "Bark-EP/LICENSE.txt",
+        "Bark-EP/SOURCE.txt",
+        "Bark-EP/THIRD-PARTY-NOTICES.txt",
+    )
+    try:
+        with zipfile.ZipFile(path) as bundle:
+            missing = set(required) - set(bundle.namelist())
+            if missing:
+                die(f"{path.name}: missing {', '.join(sorted(missing))}")
+            damaged = bundle.testzip()
+            if damaged:
+                die(f"{path.name}: corrupt ZIP entry {damaged}")
+    except (OSError, zipfile.BadZipFile) as exc:
+        die(f"{path.name}: {exc}")
+    print(f"  OK  {path.name}  (CLAP and VST3)")
 
 
 def find_prev_tag(current_tag, rev="HEAD", repo=ROOT):
@@ -446,6 +472,8 @@ def _expand_shorthand(text):
 def _format_sentence(text, expand=False):
     """Normalize whitespace, optionally expand shorthand, capitalize lead, and end with punctuation."""
     s = re.sub(r"\s+", " ", text).strip()
+    s = re.sub(r"\b(?:convert|rename) frodhes(?:-bark)? to bark-ep\b", "Use the Bark-EP name", s, flags=re.I)
+    s = re.sub(r"\bfrodhes-bark\b", "Bark-EP", s, flags=re.I)
     if expand:
         s = _expand_shorthand(s)
     if not s:
@@ -747,7 +775,9 @@ def build_release_notes(ver, prev_tag=None, commits=None):
         f"`bark-ep-{ver}-smk37-elite.fwsc`, `bark-ep-{ver}-smk37-mke.fwsc`",
         f"- **Akai MPC**: `bark-ep-{ver}-mpc.zip` (`arm32` + `arm64` VST plugin)",
         f"- **Linux / Raspberry Pi OS (LV2)**: `bark-ep-lv2_{ver}_arm64.deb` (CM0 / RPi 64-bit), "
-        f"`bark-ep-lv2_{ver}_armhf.deb` (CM0 / RPi 32-bit), `bark-ep-lv2_{ver}_amd64.deb` (x64 Linux)",
+        f"`bark-ep-lv2_{ver}_armhf.deb` (CM0 / RPi 32-bit), `bark-ep-lv2_{ver}_amd64.deb` (64-bit x86 Linux), "
+        f"`bark-ep-lv2_{ver}_i386.deb` (32-bit x86 Linux)",
+        f"- **Windows x64 (CLAP and VST3)**: `{WINDOWS_ZIP}`",
         "- **Checksums**: `SHA256SUMS.txt` (SHA-256 verification for all artifacts)",
     ]
     if prev_tag:
@@ -756,7 +786,7 @@ def build_release_notes(ver, prev_tag=None, commits=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Validate fmhub.json and publish Frodhes-Bark to GitHub / Firmware Hub")
+    ap = argparse.ArgumentParser(description="Validate fmhub.json and publish Bark-EP to GitHub / Firmware Hub")
     ap.add_argument("--version", help="override version (default: read from VERSION)")
     ap.add_argument("--check-only", action="store_true", help="only validate fmhub.json and repo readiness")
     ap.add_argument("--print-notes", action="store_true", help="print generated release notes and exit")
@@ -801,9 +831,8 @@ def main():
         f"build/bark-ep-{ver}-smk37-mke.fwsc",
         f"build/bark-ep-{ver}-mpc.zip",
         f"build/bark-ep-{ver}.dock",
-        f"build/bark-ep-lv2_{ver}_arm64.deb",
-        f"build/bark-ep-lv2_{ver}_armhf.deb",
-        f"build/bark-ep-lv2_{ver}_amd64.deb",
+        *(f"build/bark-ep-lv2_{ver}_{arch}.deb" for arch in LV2_ELF),
+        f"build/{WINDOWS_ZIP}",
         "build/SHA256SUMS.txt",
     ]
 
@@ -830,6 +859,7 @@ def main():
     verify_fwsc_identities(ver)
     verify_dock_module(ver)
     verify_lv2_debs(ver)
+    verify_windows_zip()
     for rel in assets:
         if not (ROOT / rel).is_file():
             die(f"missing release asset: {rel}")
