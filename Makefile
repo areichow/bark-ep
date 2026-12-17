@@ -91,13 +91,13 @@ test-c1:                   ## the two-core build on the host (FR_C1: 14 voices, 
 	  else echo "FAIL  $$n (build/host-c1/$$n.log)"; fail=1; fi; done; exit $$fail
 
 test-c1-lat:               ## the two-core package's build on the host (FR_C1_LAT: 128-frame interrupts, note starts per
-                           ## interrupt, the 64-frame tail): every script with FRODHES_LAT_SYNC=1 (a block's interrupts
+                           ## interrupt, the 64-frame tail): every script with BARK_EP_LAT_SYNC=1 (a block's interrupts
                            ## back to back: the panel as test-c1 sees it), then in real time (tests/lat/known.txt: run
                            ## to the end, their millisecond panel expects not judged)
 	@$(MAKE) -s build/host-c1lat/bark-ep HOSTBIN=build/host-c1lat/bark-ep HOST_DEFS="-DFR_C1=1 -DFR_C1_LAT=1"
 	@fail=0; for s in tests/scripts/*.txt tests/scripts14/*.txt; do n=$$(basename $$s .txt); \
 	  case $$s in tests/scripts/*_steal_release.txt) continue;; esac; \
-	  if FRODHES_LAT_SYNC=1 build/host-c1lat/bark-ep build/host-c1lat/s_$$n $$s > build/host-c1lat/s_$$n.log 2>&1; then echo "ok    sync $$n"; \
+	  if BARK_EP_LAT_SYNC=1 build/host-c1lat/bark-ep build/host-c1lat/s_$$n $$s > build/host-c1lat/s_$$n.log 2>&1; then echo "ok    sync $$n"; \
 	  else echo "FAIL  sync $$n (build/host-c1lat/s_$$n.log)"; fail=1; fi; \
 	  build/host-c1lat/bark-ep build/host-c1lat/$$n $$s > build/host-c1lat/$$n.log 2>&1; rc=$$?; \
 	  if [ $$rc = 0 ]; then echo "ok    real $$n"; \
@@ -148,7 +148,7 @@ clean:
 # ---- the Move (a Schwung sound generator, aarch64 Linux): move/, private plan 05 ----
 # On macOS everything runs in the arm64 bookworm image (move/docker; light: 2 CPUs); on Linux arm64 (CI) natively:
 # make move MOVE_RUN=
-MOVE_IMG  ?= frodhes-move:bookworm
+MOVE_IMG  ?= bark-ep-move:bookworm
 MOVE_RUN  ?= $(if $(filter Darwin,$(shell uname -s)),docker run --rm --cpus=2 --platform linux/arm64 -v "$(CURDIR)":/src -w /src $(MOVE_IMG),)
 MOVE_CC   ?= gcc
 MOVE_VER  ?= 0.0.0-dev
@@ -158,14 +158,14 @@ MOVE_DEFS ?= -DFR_VOICES=16u -DFR_HQ=1 -DFR_BYP_KEEP_CMP=1 -DFR_REV_HQ=1
 MOVE_CFLAGS := -O2 -fPIC -ffp-contract=off -std=gnu11 -Wall -Wno-unused-function -Wno-unused-variable \
   -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=. -DAPP_VER='"$(MOVE_VER)"' -DAPP_GIT='"$(MOVE_GIT)"' $(MOVE_DEFS) \
   -Imove/compat -Ifirmware/src -Ifirmware/gen
-MOVE_OUT  := build/move/frodhes
+MOVE_OUT  := build/move/bark-ep
 MOVE_LOADER_CFLAGS := -O2 -fPIC -std=gnu11 -Wall -Wextra -fvisibility=hidden -ffile-prefix-map=$(CURDIR)=. -Imove
 
 .PHONY: move-image move move-native move-tools-native test-move test-move-native gate-p gate-p-native gate-m gate-h move-probe test-move-probe
 move-image:                ## the Move build image (Debian bookworm arm64, about 250 MB)
 	docker build --platform linux/arm64 -t $(MOVE_IMG) move/docker
 
-move:                      ## build/move/frodhes/{dsp.so,engine.so,module.json} + build/move/frodhes-module.tar.gz
+move:                      ## build/move/bark-ep/{dsp.so,engine.so,module.json} + build/move/bark-ep-module.tar.gz
 	$(MOVE_RUN) make -s move-native MOVE_VER=$(MOVE_VER) MOVE_GIT=$(MOVE_GIT)
 
 move-native:
@@ -175,7 +175,7 @@ move-native:
 	$(MOVE_CC) $(MOVE_LOADER_CFLAGS) -shared -Wl,-z,defs -o $(MOVE_OUT)/dsp.so move/move_loader.c -ldl -lpthread
 	@# (module.json's version: MOVE_VER, the release's X.Y.Z; the committed file says 0.0.0-dev, the default)
 	@if [ -f move/module/module.json ]; then sed 's/"version": "0.0.0-dev"/"version": "$(MOVE_VER)"/' move/module/module.json > $(MOVE_OUT)/module.json; else \
-	  printf '{"id":"frodhes","name":"Frodhes","version":"%s","dsp":"dsp.so","api_version":2,"capabilities":{"audio_out":true,"midi_in":true,"component_type":"sound_generator"}}\n' "$(MOVE_VER)" > $(MOVE_OUT)/module.json; fi
+	  printf '{"id":"bark-ep","name":"Bark-EP","version":"%s","dsp":"dsp.so","api_version":2,"capabilities":{"audio_out":true,"midi_in":true,"component_type":"sound_generator"}}\n' "$(MOVE_VER)" > $(MOVE_OUT)/module.json; fi
 	@if [ -f move/module/help.json ]; then cp move/module/help.json $(MOVE_OUT)/; fi
 	@if [ -f move/module/screen.js ]; then cp move/module/screen.js $(MOVE_OUT)/; fi
 	@if [ -f move/module/canvas.js ]; then cp move/module/canvas.js $(MOVE_OUT)/; fi
@@ -184,9 +184,9 @@ move-native:
 	@# reproducible (M7-02: the release compares the tarball's sha256 with the one tested on the Move): sorted
 	@# names, no times, owners or umask in it, gzip without its name and time
 	tar -C build/move --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode=u+rwX,go+rX,go-w -cf - \
-	  $$(cd build/move && ls frodhes/dsp.so frodhes/engine.so frodhes/module.json frodhes/help.json frodhes/screen.js frodhes/canvas.js frodhes/ui_chain.js frodhes/LICENSE 2>/dev/null) \
-	  | gzip -9n > build/move/frodhes-module.tar.gz
-	@ls -l $(MOVE_OUT)/dsp.so $(MOVE_OUT)/engine.so build/move/frodhes-module.tar.gz
+	  $$(cd build/move && ls bark-ep/dsp.so bark-ep/engine.so bark-ep/module.json bark-ep/help.json bark-ep/screen.js bark-ep/canvas.js bark-ep/ui_chain.js bark-ep/LICENSE 2>/dev/null) \
+	  | gzip -9n > build/move/bark-ep-module.tar.gz
+	@ls -l $(MOVE_OUT)/dsp.so $(MOVE_OUT)/engine.so build/move/bark-ep-module.tar.gz
 
 test-move:                 ## the Move checks: exports/imports, the coroutine, the bridge (api, Gate P, eq), persistence (M1-08)
 	$(MOVE_RUN) make -s test-move-native
@@ -277,7 +277,7 @@ PLUGIN_NICE  ?= nice -n 15
 plugin-deps:               ## the pinned plugin dependencies (plugin/deps.lock) into .local/plugin-deps
 	sh tools/plugin_deps.sh
 
-plugin:                    ## build/plugin/bundles/Frodhes.{clap,vst3,component} (macOS: universal arm64 + x86_64)
+plugin:                    ## build/plugin/bundles/Bark-EP.{clap,vst3,component} (macOS: universal arm64 + x86_64)
 	@test -d .local/plugin-deps/clap || sh tools/plugin_deps.sh --libs
 	@test -f $(PLUGIN_BUILD)/CMakeCache.txt || $(PLUGIN_NICE) cmake -S plugin -B $(PLUGIN_BUILD) \
 	  $(if $(shell command -v ninja),-G Ninja,) -DFRP_VERSION=$(or $(PLUGIN_VER),0.0.0-dev)
@@ -286,7 +286,7 @@ plugin:                    ## build/plugin/bundles/Frodhes.{clap,vst3,component}
 test-plugin: plugin        ## the coroutine, the headless host's selftest (params, state, rates, 16 slots), the
                            ## parameter table up to date, a quick Gate D with the core (presets, learn, tempo ...)
 	$(PLUGIN_BUILD)/frp_test_coro
-	$(PLUGIN_BUILD)/frp_clap_render $(PLUGIN_BUILD)/bundles/Frodhes.clap --selftest
+	$(PLUGIN_BUILD)/frp_clap_render $(PLUGIN_BUILD)/bundles/Barp-EP.clap --selftest
 	$(PY) tools/gen_plugin_params.py --check
 	FRP_BUILD=$(PLUGIN_BUILD) $(PY) tools/gate_d.py --quick --only hq,rate48,core
 	FRP_BUILD=$(PLUGIN_BUILD) $(PY) -m pytest -q tests/py/test_plugin_gui.py tests/py/test_plugin_tail.py
@@ -299,7 +299,7 @@ plugin-dist: plugin        ## the dry-distortion gate (tools/dry_dist.py, agains
                            ## (macOS; the plugin's HQ sound; tools/plugin_dist.py)
 	FRP_BUILD=$(PLUGIN_BUILD) $(PY) tools/plugin_dist.py --engines $(DIST_ENGINES)
 
-plugin-pack: plugin        ## build/plugin-pkg/frodhes-plugin-macos.pkg + .zip (ad-hoc signed; docs/PLUGIN.md Signing)
+plugin-pack: plugin        ## build/plugin-pkg/bark-ep-plugin-macos.pkg + .zip (ad-hoc signed; docs/PLUGIN.md Signing)
 	sh tools/plugin_pack.sh macos $(PLUGIN_BUILD)
 	$(PY) tools/plugin_depcheck.py macos $(PLUGIN_BUILD)/bundles
 
@@ -314,13 +314,13 @@ plugin-linux:              ## Linux in Docker (Ubuntu 20.04): build, depcheck, t
 STRESS_MIN ?= 30
 plugin-stress: plugin      ## macOS: STRESS_MIN (30) minutes in a DAW-like host: 3 instances, engines, presets, automation
                            ## floods, the window opened and closed, state round trips, memory (plugin/tests/clap_stress.m)
-	FRODHES_PRESET_DIR=$(PLUGIN_BUILD)/stress-presets $(PLUGIN_BUILD)/frp_clap_stress $(PLUGIN_BUILD)/bundles/Frodhes.clap \
+	BARK_EP_PRESET_DIR=$(PLUGIN_BUILD)/stress-presets $(PLUGIN_BUILD)/frp_clap_stress $(PLUGIN_BUILD)/bundles/Bark-EP.clap \
 	  --minutes $(STRESS_MIN) --instances 3
 
 plugin-hosts: plugin       ## macOS: the VST3 / AU in Apple's AU host and a JUCE host against the CLAP render
                            ## (tools/plugin_hosts.py; the AU must be installed; pip install pedalboard numpy)
 	$(PY) tools/plugin_hosts.py --bundles $(PLUGIN_BUILD)/bundles --render $(PLUGIN_BUILD)/frp_clap_render \
-	  --au ~/Library/Audio/Plug-Ins/Components/Frodhes.component
+	  --au ~/Library/Audio/Plug-Ins/Components/Bark-EP.component
 
 # ---- the Akai MPC port (docs/MPC.md): the desktop plugin's engine as an MPC plugin (VST 2.4, arm32 + arm64), built
 # with the MPC Plugin SDK's toolchain (zig; the SDK fetched into .local/mpc-sdk on first use). Nothing is installed.
@@ -382,7 +382,7 @@ dist:                      ## build all 9 release artifacts for VERSION + build/
 publish:                   ## validate fmhub.json, build all 9 release artifacts, push main, and publish GitHub release (Hub auto-updates)
 	$(PY) tools/publish.py
 
-mpc-catalog: mpc           ## build/mpc/Frodhes-<MPC_VER>-mpc-{armv7,aarch64}.zip: the open-mpc catalogue's per-build zips from the
+mpc-catalog: mpc           ## build/mpc/Bark-EP-<MPC_VER>-mpc-{armv7,aarch64}.zip: the open-mpc catalogue's per-build zips from the
                            ## plugin folder (tools/mpc_catalog_zip.py; its installer templates fetched once, pinned by sha256)
 	$(PY) tools/mpc_catalog_zip.py --version $(or $(MPC_VER),0.0.0) --fetch
 
