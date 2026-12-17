@@ -41,7 +41,7 @@ foreach(n RANGE 0 ${_last})
 endforeach()
 
 if(WIN32)
-    set(_frp_coro_src "")          # (Fibers: plugin/src/coro/coro.h)
+    set(_frp_coro_src "")          # (a single firmware pass on the host stack)
 else()
     set(_frp_coro_src "${FRP_ROOT}/plugin/src/coro/coro_arm64.S" "${FRP_ROOT}/plugin/src/coro/coro_x86_64.S")
 endif()

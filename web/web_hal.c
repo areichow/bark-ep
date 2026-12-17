@@ -148,7 +148,11 @@ static int midi_get(uint8_t *st, uint8_t *d1, uint8_t *d2)
 static void midi_send(uint32_t st, uint32_t d1, uint32_t d2) { (void)st; (void)d1; (void)d2; }
 
 static void app_audio(int32_t *out, uint32_t n);
+#if defined(FRP_STACKLESS)
+static void app_init(void);
+#else
 static void app_main(void);
+#endif
 
 static void platform_poll(void)
 {
@@ -220,6 +224,10 @@ EMSCRIPTEN_KEEPALIVE int web_store_take_dirty(void) { int d = web_store_dirty; w
 int main(void)
 {
     memset(host_mem, 0xFF, sizeof host_mem);     /* (the flash, erased) */
+#ifdef FRP_STACKLESS
+    app_init();
+#else
     app_main();
+#endif
     return 0;
 }

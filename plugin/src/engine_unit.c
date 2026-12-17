@@ -15,6 +15,9 @@
 #define DINGHY_HOST 1
 #define DINGHY_WEB 1
 #define DINGHY_PLUGIN 1
+#ifdef _WIN32
+#define FRP_STACKLESS 1
+#endif
 #define main(...) static __attribute__((unused)) frp_web_main(__VA_ARGS__)   /* web_hal.c main(): never called */
 #include <math.h>                       /* (the HQ paths call sqrtf etc.: gcc declares them itself) */
 #include <stdio.h>

@@ -32,7 +32,9 @@
  * CLAP state); the user presets are bridge.c's files. */
 #include <fenv.h>
 #include <stdatomic.h>
+#ifndef FRP_STACKLESS
 #include "coro/coro.h"
+#endif
 #include "../../move/move_presets.h"     /* F20..F57 (read only: the Move's generated table) */
 
 #define SB_STACK (256u * 1024u)          /* the coroutine's stack (app_main and what it calls; ui_draw is the deepest) */
@@ -58,8 +60,10 @@ typedef struct {                         /* the plugin's settings that are not i
 #define SB_CFG_DEFAULT { 1, FRP_TEMPO_HOST, 0, 9, 1200 }
 
 static struct {
+#ifndef FRP_STACKLESS
     coro_t co;
     void *stack;
+#endif
     int booted, first_now;
     uint32_t ms, owed;
     int exact;                           /* the step's order (bridge.h: Time): 1 exact, 0 ms */
@@ -109,7 +113,12 @@ static double move_now_ms(void)          /* (plugin/compat/emscripten.h: the nam
     if (sb.first_now) { sb.first_now = 0; return 0.25; }
     return (double)sb.ms + 1.5;
 }
+#ifdef FRP_STACKLESS
+static void move_yield(void) {}
+static void sb_poll_pass(void) { app_step(); }
+#else
 static void move_yield(void) { coro_yield(&sb.co); }
+static void sb_poll_pass(void) { coro_resume(&sb.co); }
 static void sb_entry(void *arg)
 {
     (void)arg;
@@ -117,6 +126,7 @@ static void sb_entry(void *arg)
     app_main();                          /* (not web_hal.c's main(): no erase after the boot's setup) */
     for (;;) coro_yield(&sb.co);
 }
+#endif
 
 /* ---- the presets: the plugin's index 0..56 = F01..F57; the app's: 0..18 F01..F19, 35..72 F20..F57 */
 static uint32_t sb_app_idx(uint32_t i) { return i < PR_NF ? i : SB_PX_BASE + (i - PR_NF); }
@@ -803,7 +813,7 @@ static void sb_step(void)
     sb_events(1);
     sb_state_apply();
     sb_user_apply();
-    if (sb.exact) coro_resume(&sb.co);   /* (exact: the events just handed over go into this step's block) */
+    if (sb.exact) sb_poll_pass();   /* (exact: the events just handed over go into this step's block) */
     sb.owed += FRP_FS;
     while (sb.owed >= 1000u * HALF_FRAMES) {
         static int32_t blk[2u * HALF_FRAMES];
@@ -819,7 +829,7 @@ static void sb_step(void)
         sb.fw += HALF_FRAMES;
         sb.st.blocks++;
     }
-    if (!sb.exact) coro_resume(&sb.co);
+    if (!sb.exact) sb_poll_pass();
     sb_preset_watch();
     sb_inert();
     sb_publish();
@@ -832,14 +842,21 @@ static void sb_step(void)
 static int sb_boot(void)
 {
     if (sb.booted) return 0;
+#ifndef FRP_STACKLESS
     sb.stack = aligned_alloc(16, SB_STACK);
     if (!sb.stack) return -1;
     memset(sb.stack, 0, SB_STACK);       /* (every page touched now, not on the audio thread) */
+#endif
     memset(host_mem, 0xFF, sizeof host_mem);   /* (the flash, erased: nothing saved, the defaults load) */
     memset(web_store_buf, 0, sizeof web_store_buf);
     hq_mode = 1;                         /* (every note HQ, every engine: hq/rhodes_hq.h) */
+#ifdef FRP_STACKLESS
+    /* Match the coroutine's boot and poll boundaries on the host's own stack. */
+    app_init();
+#else
     coro_init(&sb.co, sb.stack, SB_STACK, sb_entry, 0);
     coro_resume(&sb.co);                 /* app_main up to its first poll */
+#endif
     arp_defaults();
     sb_name_of_app(set.preset, &sb.pidx, sb.pname);
     sb.last_fact = sb.pidx >= 0 ? sb.pidx : 0;

@@ -131,8 +131,16 @@ int main(int argc, char **argv)
             }
         }
         pd.numSamples = n;
+        pd.outputs[0].silenceFlags = 3; /* Reused stereo buffer that the host considers silent. */
         if (proc->process(pd) != kResultOk) { fprintf(stderr, "process failed at %ld\n", pos); return 1; }
         float *l = pd.outputs[0].channelBuffers32[0], *r = pd.outputs[0].channelBuffers32[1];
+        if (pd.outputs[0].silenceFlags) {
+            for (int32 i = 0; i < n; ++i)
+                if (l[i] != 0.f || r[i] != 0.f) {
+                    fprintf(stderr, "VST3 marked audible output silent at %ld\n", pos);
+                    return 1;
+                }
+        }
         for (int32 i = 0; i < n; i++) { out[2 * (pos + i)] = l[i]; out[2 * (pos + i) + 1] = r[i]; }
         pos += n;
     }

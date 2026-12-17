@@ -28,7 +28,7 @@ set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES OFF CACHE BOOL "" FORCE)
 # (bark-ep_clap.c pl_activate: host latency.changed(), which the wrapper turns into kLatencyChanged). So a VST3 host
 # that asks before setActive(true) gets the latency, not 0.
 set(_frp_cw "${CMAKE_BINARY_DIR}/clap-wrapper-frp")
-set(_frp_cw_mark "${_frp_cw}/.frp-806bba0a-latency-1")
+set(_frp_cw_mark "${_frp_cw}/.frp-806bba0a-latency-silence-2")
 if(NOT EXISTS "${_frp_cw_mark}")
     file(REMOVE_RECURSE "${_frp_cw}")
     file(COPY "${FRP_DEPS_DIR}/clap-wrapper/" DESTINATION "${_frp_cw}" PATTERN ".git" EXCLUDE)
@@ -40,6 +40,24 @@ if(NOT EXISTS "${_frp_cw_mark}")
         message(FATAL_ERROR "plugin: clap-wrapper's getLatencySamples() is not as plugin/cmake/deps.cmake expects")
     endif()
     file(WRITE "${_frp_cw}/src/wrapasvst3.cpp" "${_frp_t}")
+    # The host can reuse a buffer marked silent. CLAP renders both channels on every
+    # successful call, so publish their new status to the VST3 host.
+    set(_frp_process "${_frp_cw}/src/detail/vst3/process.cpp")
+    file(READ "${_frp_process}" _frp_s)
+    set(_frp_old "    if (doProcess)
+      _plugin->process(_plugin, &_processData);")
+    set(_frp_new "    if (doProcess)
+    {
+      const auto status = _plugin->process(_plugin, &_processData);
+      if (status != CLAP_PROCESS_ERROR)
+        for (auto i = 0U; i < outbusses; ++i)
+          _vstdata->outputs[i].silenceFlags = 0;
+    }")
+    string(REPLACE "${_frp_old}" "${_frp_new}" _frp_t "${_frp_s}")
+    if(_frp_t STREQUAL _frp_s)
+        message(FATAL_ERROR "plugin: clap-wrapper's VST3 process adapter does not match the silence flag patch")
+    endif()
+    file(WRITE "${_frp_process}" "${_frp_t}")
     file(WRITE "${_frp_cw_mark}" "")
 endif()
 set(CLAP_WRAPPER_ROOT "${_frp_cw}")

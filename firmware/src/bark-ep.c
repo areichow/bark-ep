@@ -1709,14 +1709,14 @@ static void app_idle(void)
     idle_in = 0;
 }
 #endif
-#ifdef HB_MODULE
+#if defined(HB_MODULE) || defined(FRP_STACKLESS)
 static int app_link;
 FR_COLD static void app_init(void)
 #else
 FR_COLD static void app_main(void)
 #endif
 {
-#ifndef HB_MODULE
+#if !defined(HB_MODULE) && !defined(FRP_STACKLESS)
     uint32_t k;
     int link = 0, fresh;
 #else
@@ -1797,8 +1797,13 @@ FR_COLD static void app_main(void)
 #if BOARD_SMK37
     smk_init();
 #endif
+#if defined(HB_MODULE) || defined(FRP_STACKLESS)
 #ifdef HB_MODULE
     ui_draw_page_change();
+#else
+    ui_splash();
+    platform_poll();
+#endif
 }
 static void app_step(void)
 {
@@ -1823,7 +1828,9 @@ static void app_step(void)
             set_saving = 0;
         }
 #endif
+#ifndef FRP_STACKLESS
         platform_poll();
+#endif
 
         keys_pass();
 #if BOARD_SMK37
@@ -1911,7 +1918,10 @@ static void app_step(void)
         seq_save_poll();
 
         settings_poll();
-#ifdef HB_MODULE
+#ifdef FRP_STACKLESS
+        platform_poll();
+#endif
+#if defined(HB_MODULE) || defined(FRP_STACKLESS)
 #undef link
 }
 #else

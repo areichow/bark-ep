@@ -448,7 +448,7 @@ static clap_process_status pl_process(const clap_plugin_t *plugin, const clap_pr
         tempo10 = (uint32_t)lround(pr->transport->tempo * 10.0);
     for (k = 0; k < n; k++) {
         const clap_event_header_t *h = ev->get(ev, k);
-        if (h->space_id != CLAP_CORE_EVENT_SPACE_ID) continue;
+        if (!h || h->space_id != CLAP_CORE_EVENT_SPACE_ID) continue;
         switch (h->type) {
         case CLAP_EVENT_NOTE_ON: case CLAP_EVENT_NOTE_OFF: case CLAP_EVENT_NOTE_CHOKE: {
             const clap_event_note_t *e = (const clap_event_note_t *)h;
@@ -481,12 +481,13 @@ static clap_process_status pl_process(const clap_plugin_t *plugin, const clap_pr
         return CLAP_PROCESS_ERROR;
     l = pr->audio_outputs[0].data32[0];
     r = pr->audio_outputs[0].channel_count > 1 ? pr->audio_outputs[0].data32[1] : 0;
+    if (!l) return CLAP_PROCESS_ERROR;
     if (r) frp_inst_render(p->in, l, r, pr->frames_count, tempo10);
     else {                                                 /* (a mono bus: L only) */
-        static float scratch[4096];
+        float scratch[256];
         uint32_t done = 0;
         while (done < pr->frames_count) {
-            uint32_t c = pr->frames_count - done < 4096u ? pr->frames_count - done : 4096u;
+            uint32_t c = pr->frames_count - done < 256u ? pr->frames_count - done : 256u;
             frp_inst_render(p->in, l + done, scratch, c, tempo10);
             done += c;
         }
@@ -938,6 +939,7 @@ void frp_ui_note(frp_core *c, int key, int vel)
     if (key < 0 || key > 127) return;
     vel = clampi(vel, 0, 127);
     frp_inst_put_now(c->in, FRP_EV_UINOTE, (uint32_t)(vel ? 0x90u : 0x80u) | (uint32_t)key << 8 | (uint32_t)vel << 16, 0);
+    if (vel && c->host->request_process) c->host->request_process(c->host);
 }
 void frp_ui_meters(const frp_core *c, float out_db[2], float peak_db[2], float *gr_db)
 {
