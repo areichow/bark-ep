@@ -67,7 +67,7 @@ Download all builds from the [releases page](https://github.com/areichow/bark-ep
 | **SMK-37 Elite** | `bark-ep-<version>-smk37-elite.fwsc` | 10 voices (`SMK-37 Elite_1968`) — see [docs/SMK37.md](docs/SMK37.md) |
 | **MKE-P37** | `bark-ep-<version>-smk37-mke.fwsc` | 10 voices (`MKE-P37_1968`) — see [docs/SMK37.md](docs/SMK37.md) |
 | **Akai MPC Standalone** | `bark-ep-<version>-mpc.zip` | `arm32` + `arm64`, 16 voices, 70 presets, MPC OS 3.10.1+ — see [docs/MPC.md](docs/MPC.md) |
-| **Linux / Raspberry Pi OS (LV2)** | `bark-ep-lv2_<version>_{arm64,armhf,amd64,i386}.deb` | Headless LV2 (`bark-ep.lv2`), 16 voices, 70 presets, Cortex-A53 and 32-bit or 64-bit x86 — see [docs/LV2.md](docs/LV2.md) |
+| **Linux / Raspberry Pi OS (LV2)** | `bark-ep-lv2_<version>_{arm64,armhf,amd64,i386}.deb` | Headless LV2 (`bark-ep.lv2`), 16 voices and 70 presets. Choose `arm64` or `armhf` for 64-bit or 32-bit Raspberry Pi OS, `amd64` for 64-bit x86 Linux, or `i386` for 32-bit x86 Linux — see [docs/LV2.md](docs/LV2.md) |
 | **Windows x64** | `bark-ep-plugin-windows.zip` | CLAP and VST3 with the Bark-EP window. See [desktop plugin installation](docs/PLUGIN.md#packages) |
 | **Ableton Move** | — | 16 voices on every instrument (upstream Schwung module target; Bark EP Move build planned) — see [docs/MOVE.md](docs/MOVE.md) |
 
@@ -95,7 +95,11 @@ Vestal's [fm1-velocity](https://github.com/charlesvestal/fm1-velocity).
 ## For developers
 
 How to build, test, and contribute: [docs/BUILD.md](docs/BUILD.md) and [CONTRIBUTING.md](CONTRIBUTING.md).
-Run `make dist` to build all 11 release packages for the current `VERSION`. For the Linux installers alone, run `make lv2`, or choose one architecture with `make lv2 LV2_TARGET=i386` or `LV2_TARGET=amd64`. For the Windows x64 archive, run `tools/plugin_win.sh setup` once and then `make plugin-win`. See the [Windows toolchain instructions](docs/PLUGIN.md#windows-and-linux-builds). To build the WebAssembly emulator + web installer (`web/dist/`), run `make web`. To validate `fmhub.json`, build, push, and create a GitHub release, run `make publish`.
+Run `make lv2` to build the four LV2 bundles and Debian packages. Set `LV2_TARGET` to `arm64`, `armhf`, `amd64`, or `i386` to build one architecture, for example `make lv2 LV2_TARGET=amd64`. Run `make test-lv2` to build and check all four.
+
+For the Windows x64 CLAP and VST3 archive, run `tools/plugin_win.sh setup` once, then `make plugin-win`. The build uses clang-cl, lld-link, and the Windows SDK from xwin. See the [Windows toolchain instructions](docs/PLUGIN.md#windows-and-linux-builds).
+
+Run `make dist` to build all 11 release packages for the current `VERSION` and generate `build/SHA256SUMS.txt`. Run `make web` to build the WebAssembly emulator and web installer in `web/dist/`. Run `make publish` to validate `fmhub.json`, build the packages, push, and attach them to a GitHub release.
 
 ## Support
 
