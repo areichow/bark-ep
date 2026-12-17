@@ -68,7 +68,7 @@ Download all builds from the [releases page](https://github.com/areichow/bark-ep
 | **MKE-P37** | `bark-ep-<version>-smk37-mke.fwsc` | 10 voices (`MKE-P37_1968`) — see [docs/SMK37.md](docs/SMK37.md) |
 | **Akai MPC Standalone** | `bark-ep-<version>-mpc.zip` | `arm32` + `arm64`, 16 voices, 70 presets, MPC OS 3.10.1+ — see [docs/MPC.md](docs/MPC.md) |
 | **Linux / Raspberry Pi OS (LV2)** | `bark-ep-lv2_<version>_{arm64,armhf,amd64,i386}.deb` | Headless LV2 (`bark-ep.lv2`), 16 voices and 70 presets. Choose `arm64` or `armhf` for 64-bit or 32-bit Raspberry Pi OS, `amd64` for 64-bit x86 Linux, or `i386` for 32-bit x86 Linux — see [docs/LV2.md](docs/LV2.md) |
-| **Windows x64** | `bark-ep-plugin-windows.zip` | CLAP and VST3 with the Bark-EP window. See [desktop plugin installation](docs/PLUGIN.md#packages) |
+| **Windows x64** | `bark-ep-plugin-windows.zip` | CLAP and VST3 with the Stage Red and Smoked Obsidian Bark-EP editor, eight instrument models, and six-point velocity editing. See [desktop plugin installation](docs/PLUGIN.md#packages) |
 | **Ableton Move** | — | 16 voices on every instrument (upstream Schwung module target; Bark EP Move build planned) — see [docs/MOVE.md](docs/MOVE.md) |
 
 ## Manual & documentation

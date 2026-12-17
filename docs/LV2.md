@@ -1,8 +1,8 @@
-# Bark EP LV2 Plugin (`bark-ep.lv2`)
+# Bark-EP LV2 Plugin (`bark-ep.lv2`)
 
-Bark EP builds as a **pure-C, strictly headless LV2 instrument plugin** (`bark-ep.lv2`) for **Raspberry Pi OS (`arm64` and `armhf`, tuned for Raspberry Pi CM0 / Cortex-A53)** and **32-bit and 64-bit x86 Linux (`i386` and `amd64`)**, packaged in versioned Debian `.deb` installers (`bark-ep-lv2_<VER>_{arm64,armhf,amd64,i386}.deb`).
+Bark-EP builds as a **pure-C, strictly headless LV2 instrument plugin** (`bark-ep.lv2`) for **Raspberry Pi OS (`arm64` and `armhf`, tuned for Raspberry Pi CM0 / Cortex-A53)** and **32-bit and 64-bit x86 Linux (`i386` and `amd64`)**, packaged in versioned Debian `.deb` installers (`bark-ep-lv2_<VER>_{arm64,armhf,amd64,i386}.deb`).
 
-It reuses the exact same physically modeled synth engine (`plugin/src/engine_unit.c`, `plugin/src/bridge.c`, `plugin/src/frp_paths.c`, and assembly coroutines) as the desktop and MPC plugins, with **zero X11, Wayland, OpenGL, or C++ runtime dependencies** — linking only against standard glibc (`libc.so.6`, `libm.so.6`, `libpthread.so.0`). Every control, preset, and persistence feature is exposed through standard LV2 ports, Atom MIDI/time events, Turtle metadata, and `state:interface` for embedded LVGL hosts (such as `lilv`-based appliances) and standard Linux LV2 hosts.
+It reuses the exact same physically modeled synth engine (`plugin/src/engine_unit.c`, `plugin/src/bridge.c`, `plugin/src/frp_paths.c`, and assembly coroutines) as the desktop and MPC plugins, with **zero X11, Wayland, OpenGL, or C++ runtime dependencies** — linking only against standard glibc (`libc.so.6`, `libm.so.6`, `libpthread.so.0`). Every control, preset, and persistence feature is exposed through standard LV2 ports, Atom MIDI/time events, Turtle metadata, and `state:interface` for embedded LVGL hosts (such as `lilv`-based appliances) and standard Linux LV2 hosts. The host draws the controls for this headless build, so their appearance follows the host.
 
 ---
 
@@ -95,10 +95,10 @@ Release builds (`make dist`) and firmware builds (`./build.sh`) automatically bu
 
 The bundle metadata (`manifest.ttl`, `bark-ep.ttl`, `presets.ttl`) is generated directly from `plugin/gen/params_map.h` and the firmware's factory preset tables so an embedded `lilv` + LVGL host can build its complete UI dynamically without hardcoding parameters:
 
-1. **Discovery & Ports (`0..75`)**:
+1. **Discovery & Ports (`0..79`)**:
    - Port `0` (`midi_in`) is an `atom:AtomPort` (`atom:Sequence`) supporting `midi:MidiEvent` and `time:Position`.
    - Ports `1` and `2` (`audio_out_l`, `audio_out_r`) are stereo `lv2:AudioPort` outputs in `pg:StereoGroup` `#group_out`.
-   - Ports `3..75` are `lv2:InputPort, lv2:ControlPort` controls with `lv2:integer` property, exact `lv2:minimum`, `lv2:maximum`, and boot `lv2:default` (matching `F01 STAGE 77`).
+   - Ports `3..79` are `lv2:InputPort, lv2:ControlPort` controls with `lv2:integer` property, exact `lv2:minimum`, `lv2:maximum`, and boot `lv2:default` (matching `F01 STAGE 77`). Choose CUST to use the six editable curve points.
 2. **UI Pages via `pg:Group`**:
    - Every control port belongs to one of 13 `pg:Group` groups (`Voice`, `Drive`, `Tremolo`, `Chorus`, `Delay`, `Reverb`, `Phaser`, `Compressor`, `Filter`, `Motor`, `EQ`, `Preset`, `Performance`). An LVGL host can map each group to a tab or hardware encoder page.
 3. **Switch, Enum & Option Labels (`lv2:scalePoint`)**:
@@ -129,7 +129,7 @@ The bundle metadata (`manifest.ttl`, `bark-ep.ttl`, `presets.ttl`) is generated 
 | `1` | `audio_out_l` | Audio Out L | `lv2:OutputPort, lv2:AudioPort` | Stereo Out | Left channel (`lv2:designation pg:left`) |
 | `2` | `audio_out_r` | Audio Out R | `lv2:OutputPort, lv2:AudioPort` | Stereo Out | Right channel (`lv2:designation pg:right`) |
 
-### Control Ports (`3..75`)
+### Control Ports (`3..79`)
 
 | Index | Symbol | Name | Group | Range | Default | CC | Scale Points / Values |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -205,4 +205,8 @@ The bundle metadata (`manifest.ttl`, `bark-ep.ttl`, `presets.ttl`) is generated 
 | `72` | `sustain` | Sustain | Performance | `0 .. 1` | `0` | — | `0`=OFF, `1`=ON |
 | `73` | `fx_bypass` | Effects bypass | Performance | `0 .. 1` | `0` | — | `0`=OFF, `1`=ON |
 | `74` | `vel_resp` | Velocity response | Voice | `0 .. 1` | `0` | — | `0`=FULL, `1`=LIGHT |
-| `75` | `vel_curve` | Velocity curve | Voice | `0 .. 4` | `0` | — | `0`=LIN, `1`=BARK, `2`=HVY, `3`=LGT, `4`=SOFT |
+| `75` | `vel_curve` | Velocity curve | Voice | `0 .. 5` | `0` | — | `0`=LIN, `1`=BARK, `2`=HVY, `3`=LGT, `4`=SOFT, `5`=CUST |
+| `76` | `vel_point` | Velocity point | Voice | `0 .. 5` | `0` | — | P1 through P6 |
+| `77` | `vel_in` | Velocity in | Voice | `0 .. 127` | `0` | — | Input value for the selected point |
+| `78` | `vel_out` | Velocity out | Voice | `0 .. 127` | `0` | — | Output value for the selected point |
+| `79` | `bk_vel_offset` | Black-key velocity | Voice | `-64 .. +64` | `0` | — | Signed black-key velocity offset |

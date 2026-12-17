@@ -21,12 +21,14 @@ enum { FRP_TYPE, FRP_DRIVE, FRP_TW_SW, FRP_TW_DEPTH, FRP_TW_RATE, FRP_TW_SYNC, F
        FRP_RV_TYPE, FRP_RV_SIZE, FRP_RV_MOD, FRP_RV_LOCUT,
        FRP_EQ_LO, FRP_EQ_MID, FRP_EQ_FREQ, FRP_EQ_HI,
        FRP_COUNT };
+enum { FRUI_VRESP = FRP_COUNT, FRUI_VCURVE, FRUI_VCPT, FRUI_VCIN, FRUI_VCOUT, FRUI_BKVEL, FRUI_PARAM_COUNT };
+enum { FRUI_TYPE_COUNT = 8 };
 #define FRP_TUNE 100               /* the app's TUNE setting (cents -50..+50 as 0..100): VOICE's eighth card */
 #define FRP_TW_KIND 101            /* TREM/WAH's EFFECT as the device shows it: OFF PAN TREM WAH (TW_SW + TW_MODE) */
 
 /* params.c's ranges for the ids the UI draws as knobs (0..hi) and which are centred (64 = 0) */
 static const unsigned char FRP_HI[FRP_COUNT] = {
-    [FRP_TYPE] = 5, [FRP_DRIVE] = 127, [FRP_TW_SW] = 2, [FRP_TW_DEPTH] = 127, [FRP_TW_RATE] = 127, [FRP_TW_SYNC] = 13,
+    [FRP_TYPE] = 7, [FRP_DRIVE] = 127, [FRP_TW_SW] = 2, [FRP_TW_DEPTH] = 127, [FRP_TW_RATE] = 127, [FRP_TW_SYNC] = 13,
     [FRP_TW_MODE] = 1, [FRP_TW_SHAPE] = 127, [FRP_CP_SW] = 1, [FRP_CP_DEPTH] = 127, [FRP_CP_SPEED] = 127,
     [FRP_CP_SYNC] = 14, [FRP_CP_FDBK] = 127, [FRP_DL_SW] = 3, [FRP_DL_DEPTH] = 127, [FRP_DL_TIME] = 127,
     [FRP_DL_SYNC] = 13, [FRP_DL_FDBK] = 127, [FRP_DL_TONE] = 127, [FRP_RV_DEPTH] = 127, [FRP_TONE] = 127,
@@ -41,10 +43,10 @@ static const unsigned char FRP_HI[FRP_COUNT] = {
     [FRP_RV_LOCUT] = 127, [FRP_EQ_LO] = 127, [FRP_EQ_MID] = 127, [FRP_EQ_FREQ] = 127, [FRP_EQ_HI] = 127,
 };
 #define FRP_CENTRED(id) ((id) == FRP_TONE || (id) == FRP_DRV_TONE || (id) == FRP_RV_TONE || (id) == FRP_LEVEL || \
-                         (id) == FRP_EQ_LO || (id) == FRP_EQ_MID || (id) == FRP_EQ_HI || (id) == FRP_TUNE)
+                         (id) == FRP_EQ_LO || (id) == FRP_EQ_MID || (id) == FRP_EQ_HI || (id) == FRP_TUNE || (id) == FRUI_BKVEL)
 
 /* option names, as the device's cards show them (params.c N_*, the long forms where the device has them) */
-static const char *const FRN_TYPE[] = {"STAGE 77", "SUITCASE", "EARLY FELT", "BELL DYNO", "VIBES", "MARIMBA"};
+static const char *const FRN_TYPE[] = {"STAGE 77", "SUITCASE", "EARLY FELT", "BELL DYNO", "VIBES", "MARIMBA", "WURLI 140B", "WURLI 200A"};
 static const char *const FRN_ONOFF[] = {"OFF", "ON"};
 static const char *const FRN_TWK[] = {"OFF", "PAN", "TREM", "WAH"};
 static const char *const FRN_DRV[] = {"OFF", "FDRV", "KHLON", "TSH8", "OHCD", "BHLUE"};

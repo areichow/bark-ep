@@ -263,7 +263,7 @@ def page_script(page, out):
     # the rail: Bark EP geometric emblem, wordmark, and pilot lamp; the page's name and place on the right
     cy = RAIL / 2 + 1
     s += "emblem 20 %s 13.5\n" % L(cy)
-    s += fonts_text(1, (13.0, 400, 3.0), "l", 140, cy, C_RAIL, "BARK EP", eng=1)
+    s += fonts_text(1, (13.0, 400, 3.0), "l", 140, cy, C_RAIL, "BARK-EP", eng=1)
     s += "pilot +14 %s\n" % L(cy)                     # (after the last text's end)
     right = W - 40
     if page["nsub"] > 1:
@@ -558,7 +558,7 @@ def painter():
     out = os.path.join(ROOT, "build", "mpc", "skin_draw")
     srcs = [os.path.join(MPC, "tools", "skin_draw.c")] + [os.path.join(ROOT, "plugin", "ui", f) for f in
                                                           ("frui_gfx.c", "frui_font.c")]
-    hdrs = [os.path.join(ROOT, "plugin", "ui", f) for f in ("frui_gfx.h", "frui_font.h")]
+    hdrs = [os.path.join(ROOT, "plugin", "ui", f) for f in ("frui_gfx.h", "frui_font.h", "bark_ep_emblem.h")]
     if not os.path.isfile(out) or os.path.getmtime(out) < max(os.path.getmtime(f) for f in srcs + hdrs):
         os.makedirs(os.path.dirname(out), exist_ok=True)
         subprocess.run(["cc", "-O2", "-std=c99", "-D_DEFAULT_SOURCE", "-D_DARWIN_C_SOURCE", "-ffp-contract=off", "-Wall",

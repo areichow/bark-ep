@@ -22,6 +22,7 @@
  * (R_BODY); the sections, the keys' bed and the corner switch sit 8 px in, on R_PANEL, so every nested corner is
  * concentric (the layout check proves it). Bevels are hairlines; the metal is brushed lightly and only frames. */
 #include "frui.h"
+#include "bark_ep_emblem.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -72,7 +73,7 @@ struct frui {
 static float colc(int half, int k) { return (half ? G_H1 : G_H0) + G_COL * (float)k + G_COL * 0.5f; }
 
 /* ---- the palette */
-#define C_BG FRUI_RGB(12, 12, 13)
+#define C_BG FRUI_RGB(12, 11, 14)
 #define C_PANEL FRUI_RGB(20, 20, 21)
 #define C_INSET FRUI_RGB(9, 9, 10)
 #define C_EDGE FRUI_RGB(38, 38, 40)
@@ -80,12 +81,12 @@ static float colc(int half, int k) { return (half ? G_H1 : G_H0) + G_COL * (floa
 #define C_TEXT2 FRUI_RGB(150, 150, 154)
 #define C_TEXT3 FRUI_RGB(104, 104, 109)
 #define C_DIM FRUI_RGB(58, 58, 62)
-#define C_ACC FRUI_RGB(255, 152, 38)
-#define C_ACC_D FRUI_RGB(150, 78, 8)
-#define C_AL_T FRUI_RGB(204, 206, 209)  /* aluminium, top .. bottom of a lit plate */
-#define C_AL_B FRUI_RGB(170, 172, 176)
-#define C_ENGR FRUI_RGB(34, 35, 38)       /* engraved legends on the metal */
-#define C_ENGR2 FRUI_RGB(78, 79, 83)
+#define C_ACC FRUI_RGB(240, 56, 72)
+#define C_ACC_D FRUI_RGB(152, 31, 46)
+#define C_AL_T FRUI_RGB(158, 28, 42)  /* aluminium, top .. bottom of a lit plate */
+#define C_AL_B FRUI_RGB(114, 18, 29)
+#define C_ENGR FRUI_RGB(255, 248, 242)       /* engraved legends on the metal */
+#define C_ENGR2 FRUI_RGB(245, 198, 203)
 #define C_HL FRUI_RGBA(255, 255, 255, 150)   /* the light edge of an engraving / bevel on the metal */
 #define C_SHADOW FRUI_RGBA(0, 0, 0, 170)
 
@@ -133,14 +134,6 @@ static void txr(frui *u, float rx, float y, float size, float weight, float trac
 {
     tx(u, rx - tw(u, size, weight, track, flags, s), y, size, weight, track, flags, s, col);
 }
-/* engraved into the metal: the cut (dark) with the lit lower edge one device pixel below */
-static void engrave(frui *u, frui_font *f, float x, float y, float size, float weight, float track, const char *s,
-                    uint32_t col)
-{
-    txf(u, f, x, y + u->hp, size, weight, track, 0, s, C_HL);
-    txf(u, f, x, y, size, weight, track, 0, s, col);
-}
-
 static void reg(frui *u, int kind, int id, float x, float y, float w, float h)
 {
     if (u->nw < MAXW) { frui_widget *g = &u->wg[u->nw++]; g->kind = kind; g->id = id; g->x = x; g->y = y; g->w = w; g->h = h; }
@@ -187,11 +180,15 @@ static int pval(const frui_model *m, int id)
     }
     if (id == FRP_TUNE) return m->tune + 50;
     if (id == FRP_TW_KIND) return m->p[FRP_TW_SW] == 0 ? 0 : m->p[FRP_TW_SW] == 2 ? 3 : m->p[FRP_TW_MODE] ? 2 : 1;
-    return id >= 0 && id < FRP_COUNT ? m->p[id] : 0;
+    return id >= 0 && id < FRUI_PARAM_COUNT ? m->p[id] : 0;
 }
 static int phi(int id)
 {
     switch (id) {
+    case FRUI_VRESP: return 1;
+    case FRUI_VCURVE: case FRUI_VCPT: return 5;
+    case FRUI_VCIN: case FRUI_VCOUT: return 127;
+    case FRUI_BKVEL: return 128;
     case FRS_CHANNEL: return 16;
     case FRS_VEL: return 3;
     case FRS_FIXVEL: return 127;
@@ -201,7 +198,7 @@ static int phi(int id)
     }
     return id == FRP_TUNE ? 100 : id == FRP_TW_KIND ? 3 : id >= 0 && id < FRP_COUNT ? FRP_HI[id] : 1;
 }
-static int is_bars(const frui_model *m) { return m->p[FRP_TYPE] >= 4; }
+static int is_bars(const frui_model *m) { return m->p[FRP_TYPE] == 4 || m->p[FRP_TYPE] == 5; }
 static int has_motor(const frui_model *m) { return m->p[FRP_TYPE] == 4; }
 
 static const char *const *opt_names(int id, int *n)
@@ -211,8 +208,14 @@ static const char *const *opt_names(int id, int *n)
                                        "15", "16"};
     static const char *const vel[4] = {"MEDIUM", "LIGHT", "HEAVY", "FIXED"};
     static const char *const src[3] = {"HOST", "INTERNAL", "MIDI CLOCK"};
+    static const char *const resp[] = {"FULL", "LIGHT"};
+    static const char *const curves[] = {"LIN", "BARK", "HVY", "LGT", "SOFT", "CUST"};
+    static const char *const points[] = {"1", "2", "3", "4", "5", "6"};
     static const char *const sall[2] = {"FREE", "TEMPO"};
     switch (id) {
+    case FRUI_VRESP: return resp;
+    case FRUI_VCURVE: return curves;
+    case FRUI_VCPT: return points;
     case FRS_CHANNEL: return ch;
     case FRS_VEL: return vel;
     case FRS_TEMPO: return src;
@@ -258,7 +261,7 @@ static void lamp(frui *u, float cx, float cy, float r, int on)     /* an effect'
 {
     if (on) {
         frui_circle_shadow(u->c, X(cx), X(cy), X(r), X(r * 1.4f), FRUI_RGBA(255, 140, 20, 110));
-        frui_circle_grad(u->c, X(cx), X(cy), X(r), FRUI_RGB(255, 206, 120), C_ACC);
+        frui_circle_grad(u->c, X(cx), X(cy), X(r), FRUI_RGB(255, 168, 176), C_ACC);
     } else {
         frui_circle_grad(u->c, X(cx), X(cy), X(r), FRUI_RGB(30, 30, 32), FRUI_RGB(52, 52, 56));
     }
@@ -293,7 +296,7 @@ static void panel_px(frui *u, float x, float y, float w, float h)
     if (u->look == FRUI_LOOK_A3) {   /* barely raised from the body: a hairline lit edge on top, a flat face */
         frui_rrect(u->c, X(x), X(y) + 1.f, X(w), X(h), X(R_PANEL), FRUI_RGBA(0, 0, 0, 200));
         frui_rrect(u->c, X(x), X(y), X(w), X(h), X(R_PANEL), FRUI_RGB(40, 40, 42));
-        frui_rrect_grad(u->c, X(x), X(y) + 1.f, X(w), X(h) - 1.f, X(R_PANEL), FRUI_RGB(24, 24, 25), FRUI_RGB(19, 19, 20));
+        frui_rrect_grad(u->c, X(x), X(y) + 1.f, X(w), X(h) - 1.f, X(R_PANEL), FRUI_RGB(31, 28, 34), FRUI_RGB(22, 20, 25));
         frui_rrect_stroke(u->c, X(x) + 0.5f, X(y) + 0.5f, X(w) - 1.f, X(h) - 1.f, X(R_PANEL), 1.f, FRUI_RGBA(255, 255, 255, 9));
         return;
     }
@@ -323,7 +326,10 @@ static void a3_plate(frui *u)
     shell(u, bx, by, bw, bh, R_BODY);
     if (!st_begin(u)) return;
     frui_fill(u->c, FRUI_RGB(6, 6, 7));
-    frui_brushed(u->c, 0.f, 0.f, X(W), X(H), X(R_OUT), FRUI_RGB(200, 202, 205), FRUI_RGB(176, 178, 182), 0.03f, u->s, 1u);
+    frui_brushed(u->c, 0.f, 0.f, X(W), X(H), X(R_OUT), FRUI_RGB(48, 45, 51), FRUI_RGB(30, 28, 33), 0.03f, u->s, 1u);
+    frui_clip(u->c, 0.f, 0.f, X(W), X(A3_BODY_Y));
+    frui_brushed(u->c, 0.f, 0.f, X(W), X(H), X(R_OUT), C_AL_T, C_AL_B, 0.03f, u->s, 2u);
+    frui_clip_reset(u->c);
     frui_rrect_stroke(u->c, 0.5f, 0.5f, X(W) - 1.f, X(H) - 1.f, X(R_OUT), 1.f, FRUI_RGBA(0, 0, 0, 110));
     frui_rrect_stroke(u->c, 1.5f, 1.5f, X(W) - 3.f, X(H) - 3.f, X(R_OUT) - 1.f, 1.f, FRUI_RGBA(255, 255, 255, 110));
     /* the body: a chamfer, dark above and lit below, then the black with a two-pixel shade under its top edge */
@@ -363,6 +369,10 @@ static void knob_body(frui *u, float cx, float cy, float r, float v, int centred
 {
     float a = KA0 - KSPAN * v, rc = r * 0.54f, ca = cosf(a), sa = sinf(a);
     int i;
+    if (ticks && !dim && v != (centred ? 0.5f : 0.f)) {
+        float start = centred ? KA0 - KSPAN * 0.5f : KA0;
+        frui_arc(u->c, X(cx), X(cy), X(r + 2.f), X(2.f), fminf(a, start), fmaxf(a, start), C_ACC);
+    }
     if (ticks) {
         for (i = 0; i <= 10; i++) {
             float t = (float)i / 10.f, ta = KA0 - KSPAN * t, r0 = r + 4.f, r1 = r + (i % 5 ? 7.f : 9.f);
@@ -539,6 +549,7 @@ static void eicon(frui *u, int type, float x, float y, float k, uint32_t col)
 #define FR(x0, y0, w0, h0, r0, c0) frui_rrect(u->c, P(x0, y0), X((w0) * k), X((h0) * k), X((r0) * k), c0)
     int i;
     switch (type) {
+    case 6: case 7:  /* Wurlitzer electric pianos */
     case 0:   /* a stage piano: the case with its keys, on four legs */
         RR(3, 5, 34, 8, 1.5f);
         for (i = 0; i < 9; i++) L(6.f + 3.5f * (float)i, 10.f, 6.f + 3.5f * (float)i, 13.f);
@@ -655,19 +666,9 @@ static void rail(frui *u)
         frui_rect(u->c, X(G_M), X(RAIL_H) - 1.f, X((float)FRUI_W - 2.f * G_M), 1.f, FRUI_RGBA(0, 0, 0, 90));
         frui_rect(u->c, X(G_M), X(RAIL_H), X((float)FRUI_W - 2.f * G_M), 1.f, FRUI_RGBA(255, 255, 255, 160));
     }
-    /* BARK-EP, cut into the metal, and the pilot lamp after it */
-    {
-        float ww = twf(u, u->fd, 17.f, 400.f, 3.2f, 0, "BARK-EP") - 3.2f;
-        engrave(u, u->fd, G_H0, midd(u, cy, 17.f), 17.f, 400.f, 3.2f, "BARK-EP", C_ENGR);
-        anchor(u, FRA_TITLE, 1, G_H0, cy);
-        x = G_H0 + ww + 16.f;
-        frui_circle(u->c, X(x), X(cy) + 1.f, X(6.f), C_HL);
-        frui_circle(u->c, X(x), X(cy), X(6.f), FRUI_RGB(70, 71, 74));
-        frui_spun(u->c, X(x), X(cy), X(5.f), FRUI_RGB(120, 122, 126), FRUI_RGB(240, 240, 240), 0.04f, u->s, 5u);
-        frui_circle_shadow(u->c, X(x), X(cy), X(3.2f), X(4.f), FRUI_RGBA(255, 120, 10, 140));
-        frui_circle_grad(u->c, X(x), X(cy), X(3.4f), FRUI_RGB(255, 196, 96), FRUI_RGB(214, 92, 4));
-        frui_circle(u->c, X(x - 1.f), X(cy - 1.2f), X(1.1f), FRUI_RGBA(255, 244, 220, 220));
-    }
+    bark_ep_emblem(u->c, u->s, G_H0, cy, 14.f);
+    txf(u, u->fd, G_H0 + 52.f, midd(u, cy, 12.f), 12.f, 400.f, 1.6f, 0, "BARK-EP", C_TEXT);
+    anchor(u, FRA_TITLE, 1, G_H0, cy);
     /* SETTINGS: the gear, a gutter's half before the preset */
     key_btn(u, FRB_GEAR, 0, colc(0, 2) - G_COL * 0.5f - 40.f, y, 32.f, h);
     if (m->settings) frui_rrect_stroke(u->c, X(colc(0, 2) - G_COL * 0.5f - 40.f) + 0.5f, X(y) + 0.5f, X(32.f) - 1.f, X(h) - 1.f,
@@ -731,7 +732,7 @@ static void type_selector(frui *u, float x, float y, float h)
     key_btn(u, FRB_TYPE_PREV, 0, x, y, 28.f, h);
     ctrl_box(u, bx, y, bw, h, open || is_hover(u, FRW_MENU, FRP_TYPE), open);
     eicon(u, t, bx + 8.f, y + (h - 24.f * 0.75f) * 0.5f, 0.75f, C_TEXT);
-    tx(u, bx + 46.f, mid(u, y + h * 0.5f, 10.5f), T_MENU, 0, FRN_TYPE[t <= 5 ? t : 0], C_TEXT);
+    tx(u, bx + 46.f, mid(u, y + h * 0.5f, 10.5f), T_MENU, 0, FRN_TYPE[t < FRUI_TYPE_COUNT ? t : 0], C_TEXT);
     chevron(u, bx + bw - 12.f, y + h * 0.5f, 3.f, 0, C_TEXT2);
     if (is_focus(u, FRW_MENU, FRP_TYPE))
         frui_rrect_stroke(u->c, X(bx - 3.f), X(y - 3.f), X(bw + 6.f), X(h + 6.f), X(R_CTRL + 3.f), X(1.f), C_ACC);
@@ -1297,10 +1298,20 @@ static void settings_sheet(frui *u)
     row_label(u, G_H1, SH_ROW(2) + 14.f, "SYNC ALL FX", 0);
     segmented(u, FRS_SYNCALL, d1, SH_ROW(2), 28.f, 2.f * G_COL - 8.f);
     menu_btn(u, FRS_SYNCDIV, "DIV", G_H1 + 4.f * G_COL - MENU_W, SH_ROW(2), 28.f, MENU_W);
-    /* the CC map */
-    group_caption(u, G_H1, 290.f, "CC MAP");
-    key_btn(u, FRB_LEARN_RESET, "FORGET LEARNED", G_H1 + 4.f * G_COL - (2.f * G_COL - 8.f), 276.f, 2.f * G_COL - 8.f, 28.f);
-    cc_table(u, G_H1, 312.f, 4.f * G_COL, 144.f);
+    key_btn(u, FRB_VELOCITY_PAGE, m->velocity_page ? "CC MAP" : "VELOCITY",
+            G_H1, 276.f, G_COL, 28.f);
+    if (m->velocity_page) {
+        menu_btn(u, FRUI_VRESP, "", colc(1, 0) - G_COL * 0.5f, 316.f, 28.f, G_COL - 8.f);
+        menu_btn(u, FRUI_VCURVE, "CURVE", colc(1, 1) - G_COL * 0.5f, 316.f, 28.f, G_COL - 8.f);
+        menu_btn(u, FRUI_VCPT, "POINT", colc(1, 2) - G_COL * 0.5f, 316.f, 28.f, G_COL - 8.f);
+        knob(u, FRUI_VCIN, "POINT IN", colc(1, 0), 402.f, 1);
+        knob(u, FRUI_VCOUT, "POINT OUT", colc(1, 1), 402.f, 1);
+        knob(u, FRUI_BKVEL, "BLACK KEYS", colc(1, 2), 402.f, 1);
+    } else {
+        key_btn(u, FRB_LEARN_RESET, "FORGET LEARNED", G_H1 + 4.f * G_COL - (2.f * G_COL - 8.f),
+                276.f, 2.f * G_COL - 8.f, 28.f);
+        cc_table(u, G_H1, 312.f, 4.f * G_COL, 144.f);
+    }
 }
 
 /* ---- PRESETS: a sheet over the main view (the rail, the switches and the keys stay live, so a sound can be tried as
@@ -1317,7 +1328,7 @@ static float pl_colx(int k) { return (k & 2 ? G_H1 : G_H0) + (k & 1 ? 2.f * G_CO
 static int pl_flow(const frui_model *m, void (*f)(void *ctx, int slot, int idx, int type), void *ctx)
 {
     int t, i, pass, slot = 0, n = m->pl_n < FRUI_PL_MAX ? m->pl_n : FRUI_PL_MAX;
-    for (t = 0; t < 6; t++) {
+    for (t = 0; t < FRUI_TYPE_COUNT; t++) {
         int any = 0;
         for (i = 0; i < n && !any; i++) any = m->pl[i].type == t;
         if (!any) continue;

@@ -2,7 +2,7 @@
 
 The FM-1 firmware's sound engine as a CLAP, VST3 and Audio Unit (v2) instrument for macOS, and a CLAP and VST3
 instrument for Windows and Linux. The plugin is the app
-itself, `firmware/src/bark-ep.c` compiled unchanged (as for the browser emulator and the Move), so it plays what the
+itself, built from `firmware/src/bark-ep.c` along with the browser emulator and the Move, so it plays what the
 FM-1 plays: the same parameters, the same factory sounds, the same state. A desktop computer has no CPU limit like
 the devices', so the plugin plays the high-quality version of everything: every engine and every effect on its HQ
 path, with 24 voices on every engine.
@@ -40,11 +40,13 @@ the FM-1.
 
 ## The window
 
-![The plugin's window: the VOICE knobs, two effect sections and a keyboard](manual/img/plugin/plugin-main.png?v=81f30819)
+The desktop editor shares the MPC plugin’s Bark-EP emblem, Stage Red rail, and Smoked Obsidian panels. The instrument menu includes Wurlitzer 140B and 200A. In **Settings → Velocity**, choose a response and curve, select any of its six points, and edit its input and output values. **Black Keys** sets the velocity offset from −64 to +64. The effect tabs expose the stereo effects and their tempo sync controls.
+
+![The plugin's window: the VOICE knobs, two effect sections and a keyboard](manual/img/plugin/plugin-main.png?v=76871ea0)
 
 <p align="center">
-  <img src="manual/img/plugin/plugin-presets.png?v=4c61ddc1" width="384" alt="PRESETS: every factory and user sound, grouped by instrument">
-  <img src="manual/img/plugin/plugin-save.png?v=bcd97466" width="384" alt="SAVE: the name field in place of the preset's name">
+  <img src="manual/img/plugin/plugin-presets.png?v=cd5bc3e9" width="384" alt="PRESETS: every factory and user sound, grouped by instrument">
+  <img src="manual/img/plugin/plugin-save.png?v=ee3386af" width="384" alt="SAVE: the name field in place of the preset's name">
 </p>
 
 960 x 600 points by default, resizable at 16:10 from 720 x 450 to 1920 x 1200, drawn at the screen's pixel size
@@ -78,8 +80,8 @@ the window has).
 | | |
 | --- | --- |
 | Engine | HQ only: every engine (the Rhodes types, VIBES, MARIMBA) on its HQ float path and every effect on its HQ path (the full-rate reverb TYPEs, the compressor kept through EFFECTS BYPASS: the Move's and the two-core FM-1's build switches), with **24 voices on every engine**. 24 keys held all sound; a 25th steals a voice (faded out over one 5.8 ms block: no click). The FM-1's own 10-voice integer build (CLASSIC, an ENGINE parameter until 2026-11) is not in the plugin any more: a saved state or project that asks for it loads its sound on HQ |
-| Parameters | the app's 67 parameters with their FM-1 ids (stable: saved sessions and automation keep them), ranges and texts, grouped by module, plus TUNE, PRESET (F01-F57, for the host's own view), SUSTAIN (the latch), EFFECTS BYPASS and VELOCITY RESPONSE (the settings' RESPONSE, as CC 40: DEEP or EVEN) (72 in all; the id 0x10000, ENGINE's, stays reserved). A change the app makes itself (a program change, a CC, a preset) goes back to the host. Automation takes the device's own path: a sweep renders the same bytes as the same sweep sent as MIDI CCs, so the smoothing is the FM-1's |
-| Presets | F01-F19 (the FM-1's) and F20-F57 (the Move's variants), then the user's own, one file each (`*.frpreset`) in `~/Library/Application Support/Bark-EP/Presets` (Linux `$XDG_DATA_HOME/bark-ep/presets`, else `~/.local/share/bark-ep/presets`; Windows `%APPDATA%\Bark-EP\Presets`; `BARK_EP_PRESET_DIR` overrides; the folders are made when the first preset is saved). In a sandboxed Audio Unit host the plugin uses the account's own folder when the sandbox lets it write there (the same presets as every other host), else the host's container (that host's presets only). The plugin-wide settings file has its place beside the presets (`settings.json`, `plugin/src/frp_paths.h`). Browse with wrap-around, UNDO as on the device. Program changes follow the FM-1's map, continued past F19 so that every factory preset can be reached: 0-15 F01-F16, 16-31 the first 16 user files (where there is none, the FM-1's own user bank: its starter sounds), 32-72 F17-F57 (32-34 are F17-F19 as on the FM-1, which has no preset after F19; 35-72 reach F20-F57 by the same rule). 73-127 load nothing |
+| Parameters | the app's 67 parameters with their FM-1 ids (stable: saved sessions and automation keep them), ranges and texts, grouped by module, plus TUNE, PRESET (F01-F70, for the host's own view), SUSTAIN (the latch), EFFECTS BYPASS, velocity response, curve, point, input, output, and black-key offset (77 in all; the id 0x10000, ENGINE's, stays reserved). A change the app makes itself (a program change, a CC, a preset) goes back to the host. Automation takes the device's own path: a sweep renders the same bytes as the same sweep sent as MIDI CCs, so the smoothing is the FM-1's |
+| Presets | F01-F19 (the FM-1's) and F20-F70 (the Move's variants), then the user's own, one file each (`*.frpreset`) in `~/Library/Application Support/Bark-EP/Presets` (Linux `$XDG_DATA_HOME/bark-ep/presets`, else `~/.local/share/bark-ep/presets`; Windows `%APPDATA%\Bark-EP\Presets`; `BARK_EP_PRESET_DIR` overrides; the folders are made when the first preset is saved). In a sandboxed Audio Unit host the plugin uses the account's own folder when the sandbox lets it write there (the same presets as every other host), else the host's container (that host's presets only). The plugin-wide settings file has its place beside the presets (`settings.json`, `plugin/src/frp_paths.h`). Browse with wrap-around, UNDO as on the device. Program changes follow the FM-1's map, continued past F19 so that every factory preset can be reached: 0-15 F01-F16, 16-31 the first 16 user files (where there is none, the FM-1's own user bank: its starter sounds), 32-85 F17-F70 (32-34 are F17-F19 as on the FM-1, which has no preset after F19; 35-85 reach F20-F70 by the same rule). 86-127 load nothing |
 | Settings | MIDI CHANNEL (ALL or 1-16), the velocity curve (MEDIUM as played, LIGHT, HEAVY: the device's TOUCH curves; FIXED with its velocity), program changes on / off, the tempo source (HOST: the DAW's tempo, 120 without one, a MIDI clock sent to the plugin still leads; INTERNAL: the BPM setting; MIDI CLOCK: an incoming clock, else the BPM setting), SYNC ALL (every tempo effect's SYNC at one division, also on every preset load), UPDATES (ON / OFF: the check for a newer release, below; the plugin's own, the same in every project). The sheet's title band shows VERSION, read only: a release's X.Y.Z, a developer build DEV and 4 hex digits of its commit, as the FM-1's MIDI page; when a newer release is out, an UPDATE / INSTALL X.Y.Z key before it |
 | MIDI learn | any knob (and TUNE, PRESET, SUSTAIN, BYPASS, VELOCITY RESPONSE) learns the next CC; a learned CC comes before the device's CC map; forget one or all; saved with the project |
 | State | the sound as the Move saves it (the 256-byte settings record and the sound it came from) plus the plugin's own keys (settings, learned CCs, SUSTAIN, EFFECTS BYPASS, the preset's name; version "pv" 3: "win", the window's size, once it was resized). A state without them (the first builds, a Move track) loads them as defaults (without "win": the window keeps its size); older builds ignore the keys they do not know; a broken or cut state is refused and changes nothing. The "engine" key is always written as HQ (an older build then loads the sound on its HQ engine) and never read: a state saved with ENGINE CLASSIC loads on HQ, 24 voices, and saves again as HQ |
@@ -107,7 +109,7 @@ SETTINGS shows the same key before VERSION:
 
 The plugin installs and replaces nothing: you run the installer.
 
-![A newer release downloaded: INSTALL 0.9.13 on the rail and in SETTINGS, before VERSION 0.9.12](manual/img/plugin/plugin-update.png?v=5c4a01c7)
+![A newer release downloaded: INSTALL 0.9.13 on the rail and in SETTINGS, before VERSION 0.9.12](manual/img/plugin/plugin-update.png?v=c4d3a77d)
 
 | | |
 | --- | --- |

@@ -32,21 +32,29 @@ struct frp_gui_clap {
 
 /* ---- the controller's table (gui_host.h) over the plugin core's calls (frp_ui_iface.h) */
 static frp_core *PC(void *ctx) { return ((frp_gui_clap_t *)ctx)->pc; }
-static uint32_t pid_of(int id) { return id == FRP_TUNE ? FRP_ID_TUNE : (uint32_t)id; }   /* (TUNE: the plugin's own) */
+static uint32_t pid_of(uint32_t id)
+{
+    static const uint32_t velocity_ids[] = {
+        FRP_ID_VRESP, FRP_ID_VCURVE, FRP_ID_VCPT, FRP_ID_VCIN, FRP_ID_VCOUT, FRP_ID_BKVEL
+    };
+    if (id == FRP_TUNE) return FRP_ID_TUNE;
+    if (id >= FRUI_VRESP && id < FRUI_PARAM_COUNT) return velocity_ids[id - FRUI_VRESP];
+    return id;
+}
 static int b_param_get(void *ctx, uint32_t id, double *v)
 {
-    int x = frp_ui_param_get(PC(ctx), id);
+    int x = frp_ui_param_get(PC(ctx), pid_of(id));
     if (x < 0) return -1;
     *v = x;
     return 0;
 }
-static double b_param_default(void *ctx, uint32_t id) { int x = frp_ui_param_default(PC(ctx), id); return x < 0 ? 0 : x; }
+static double b_param_default(void *ctx, uint32_t id) { int x = frp_ui_param_default(PC(ctx), pid_of(id)); return x < 0 ? 0 : x; }
 static void b_gesture(void *ctx, uint32_t id, int begin)
 {
-    if (begin) frp_ui_param_begin(PC(ctx), pid_of((int)id));
-    else frp_ui_param_end(PC(ctx), pid_of((int)id));
+    if (begin) frp_ui_param_begin(PC(ctx), pid_of(id));
+    else frp_ui_param_end(PC(ctx), pid_of(id));
 }
-static void b_param_set(void *ctx, uint32_t id, double v) { frp_ui_param_set(PC(ctx), id, (int)floor(v + 0.5)); }
+static void b_param_set(void *ctx, uint32_t id, double v) { frp_ui_param_set(PC(ctx), pid_of(id), (int)floor(v + 0.5)); }
 static void b_midi(void *ctx, uint8_t st, uint8_t d1, uint8_t d2)
 {
     uint8_t t = st & 0xF0u;

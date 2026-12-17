@@ -48,8 +48,8 @@ NATIVE_EXT = "dylib" if sys.platform == "darwin" else "so"
 MPC16 = ROOT / "build" / "mpc" / "native" / f"bark-ep.{NATIVE_EXT}"
 MPC24 = ROOT / "build" / "mpc24" / "native" / f"bark-ep.{NATIVE_EXT}"
 VST2_RENDER = ROOT / "build" / "mpc" / "native" / "vst2_render"
-SO = {"arm64": ROOT / "build" / "mpc" / "Bark EP - VST - Bark EP" / "bark-ep-arm64.so",
-      "arm32": ROOT / "build" / "mpc" / "Bark EP - VST - Bark EP" / "bark-ep-arm32.so"}
+SO = {"arm64": ROOT / "build" / "mpc" / "Bark-EP - VST - Bark-EP" / "bark-ep-arm64.so",
+      "arm32": ROOT / "build" / "mpc" / "Bark-EP - VST - Bark-EP" / "bark-ep-arm32.so"}
 
 
 def run(cmd, env=None):

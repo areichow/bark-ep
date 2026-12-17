@@ -1383,7 +1383,8 @@ page and what differs: **[MOVE.md](MOVE.md)**.
 
 Bark EP also runs in your music software as an instrument plugin: CLAP and VST3 on macOS, Windows and Linux, and an
 Audio Unit on macOS. It has the same instruments, effects and factory sounds as the FM-1, computed by the same code,
-in the higher-quality version, with 24 voices. Everything in this manual applies to the sound. Its own window shows the pages as cards
+in the higher-quality version, with 24 voices. The Stage Red and Smoked Obsidian editor includes the Wurlitzer 140B and 200A.
+Open **Settings → Velocity** to edit any of the six curve points and set the black-key velocity offset. The main window shows the pages as cards
 with knobs, with the presets, MIDI learn, the effects' bypass and the sustain latch; your host saves everything with
 the project. The host's tempo drives the synced effects; the FM-1's sequencer, arpeggiator and chord mode are not in
 the plugin. When a newer release is out, the plugin downloads its package into Downloads and shows an INSTALL key on
@@ -1392,7 +1393,7 @@ UPDATES OFF turns it off:
 [PLUGIN.md](PLUGIN.md#check-for-updates)). The downloads, the install and the first-open steps for a plugin that is
 not signed yet: [the plugin doc](PLUGIN.md#try-it-in-a-daw).
 
-![The desktop plugin's window: the VOICE knobs, two effect sections and a keyboard](manual/img/plugin/plugin-main.png?v=81f30819)
+![The desktop plugin's window: the VOICE knobs, two effect sections and a keyboard](manual/img/plugin/plugin-main.png?v=76871ea0)
 
 ## 18. Appendix: the Akai MPC
 

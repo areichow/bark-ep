@@ -105,6 +105,7 @@ static void erf_limits(int a, float *out, float *in1)
     if (!erf_in_ok) { erf_in1 = -erf_bisect(erf_one, 0, 0.f, 16.f); erf_in_ok = 1; }
     *out = erf_out[a]; *in1 = erf_in1;
 }
+typedef struct { float cx, cy, r; } ci_t;
 static float sd_circle(const void *u, float x, float y);
 static uint32_t col_vgrad(const void *u, float x, float y);
 static rr_t mk_rr(float x, float y, float w, float h, float r);
@@ -115,7 +116,7 @@ static void shade(frui_canvas *c, float bx0, float by0, float bx1, float by1, sd
     float out = 0.f, in1 = 0.f;
     int hole = blur > 0.f ? c->hole : 0;           /* (frui_shadow_hole: this shadow's) */
     rr_t hr;
-    struct { float cx, cy, r; } hc = { 0.f, 0.f, 0.f };   /* (set only for hole 2: Linux gcc's -Wmaybe-uninitialized) */
+    ci_t hc = { 0.f, 0.f, 0.f };
     if (blur > 0.f) c->hole = 0;
     if (hole == 1) hr = mk_rr(c->hx, c->hy, c->hw, c->hh, c->hr);
     if (hole == 2) { hc.cx = c->hx; hc.cy = c->hy; hc.r = c->hr; }
@@ -208,7 +209,6 @@ void frui_rrect_shadow(frui_canvas *c, float x, float y, float w, float h, float
     shade(c, x - 3.f * blur, y - 3.f * blur, x + w + 3.f * blur, y + h + 3.f * blur, sd_rrect, &s, 0.f, blur, col, 0, 0);
 }
 
-typedef struct { float cx, cy, r; } ci_t;
 static float sd_circle(const void *u, float x, float y)
 {
     const ci_t *s = u;

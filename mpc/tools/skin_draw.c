@@ -25,6 +25,7 @@
 #include <zlib.h>
 #include "../../plugin/ui/frui_font.h"
 #include "../../plugin/ui/frui_gfx.h"
+#include "../../plugin/ui/bark_ep_emblem.h"
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -126,9 +127,6 @@ static int write_png(const char *path, const uint32_t *px, int w, int h, int ch)
 #define C_BEZEL_LO    FRUI_RGB(62, 56, 66)
 #define C_BEZEL_HI    FRUI_RGB(150, 144, 154)
 #define C_PILOT_RIM   FRUI_RGBA(0, 0, 0, 140)
-#define C_EMB_HI      FRUI_RGB(255, 248, 242)
-#define C_EMB_ACC     FRUI_RGB(255, 152, 162)
-#define C_EMB_DIM     FRUI_RGB(214, 104, 116)
 #define C_ENGR_HL     FRUI_RGBA(0, 0, 0, 150)
 
 static float text_w(int face, float size, float weight, float track, int flags, const char *s)
@@ -168,32 +166,6 @@ static void panel(float x, float y, float w, float h, float r, float hh)
         frui_rect(C, X(x + 1.f), floorf(X(y + hh)), X(w - 2.f), 1.f, C_PANEL_EDGE);
     }
     frui_rrect_stroke(C, X(x) + 1.5f, X(y) + 1.5f, X(w) - 3.f, X(h) - 3.f, X(r) - 0.5f, 1.f, FRUI_RGBA(255, 255, 255, 14));
-}
-static void emblem(float x, float cy, float h)
-{
-    float k = h / 54.0f, y0 = cy - h * 0.5f;
-    int i;
-#define E(rx, ry, rw, rh, col) frui_rect(C, X(x + ((rx) - 36.f) * k), X(y0 + (ry) * k), X((rw) * k), X((rh) * k), (col))
-    E(40.f, 12.f, 26.f, 4.f, C_EMB_DIM);
-    E(40.f, 28.f, 26.f, 4.f, C_EMB_DIM);
-    E(174.f, 12.f, 26.f, 4.f, C_EMB_DIM);
-    E(174.f, 28.f, 26.f, 4.f, C_EMB_DIM);
-    E(36.f, 20.f, 38.f, 4.f, C_EMB_ACC);
-    E(166.f, 20.f, 38.f, 4.f, C_EMB_ACC);
-    E(88.f, 0.f, 64.f, 3.f, C_EMB_DIM);
-    for (i = 0; i < 6; i++) {
-        float lx = 66.f + (float)i * 8.f, rx = 166.f - (float)i * 8.f, yy = 2.f + (float)i * 7.f;
-        uint32_t arm = i < 3 ? C_EMB_DIM : C_EMB_ACC;
-        E(lx, yy, 10.f, 5.f, arm);
-        E(rx, yy, 10.f, 5.f, arm);
-        if (i < 4) {
-            E(lx + 10.f, yy + 1.f, 10.f, 3.f, C_EMB_HI);
-            E(rx - 10.f, yy + 1.f, 10.f, 3.f, C_EMB_HI);
-        }
-    }
-    E(108.f, 42.f, 24.f, 4.f, C_EMB_HI);
-    E(40.f, 52.f, 160.f, 2.f, C_EMB_DIM);
-#undef E
 }
 static void well(float x, float y, float w, float h, float r)
 {
@@ -333,7 +305,7 @@ static void run_line(char *ln)
     if (!strcmp(cmd, "fill")) frui_fill(C, hexcol(a[0]));
     else if (!strcmp(cmd, "plate")) plate(f[0], f[1], f[2], f[3], f[4], f[5], f[6]);
     else if (!strcmp(cmd, "panel")) panel(f[0], f[1], f[2], f[3], f[4], f[5]);
-    else if (!strcmp(cmd, "emblem")) emblem(f[0], f[1], f[2]);
+    else if (!strcmp(cmd, "emblem")) bark_ep_emblem(C, S, f[0], f[1], f[2]);
     else if (!strcmp(cmd, "hline")) frui_rect(C, X(f[0]), floorf(X(f[2])), X(f[1] - f[0]), 1.f, hexcol(a[3]));
     else if (!strcmp(cmd, "vline")) frui_rect(C, floorf(X(f[0])), X(f[1]), 1.f, X(f[2] - f[1]), hexcol(a[3]));
     else if (!strcmp(cmd, "rrect")) frui_rrect(C, X(f[0]), X(f[1]), X(f[2]), X(f[3]), X(f[4]), hexcol(a[5]));

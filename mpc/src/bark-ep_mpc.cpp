@@ -59,8 +59,8 @@ int versionNumber()
 mpc::PluginInfo makeInfo()
 {
     mpc::PluginInfo info;
-    info.name = "Bark EP";
-    info.vendor = "Bark EP";                    /* distinct from stock Frodhes so both can coexist */
+    info.name = "Bark-EP";
+    info.vendor = "Bark-EP";                    /* distinct from stock Frodhes so both can coexist */
     info.uniqueId = MPC_FOURCC('F', 'r', 'd', 'B');  /* = mpc/plugin.json "uid" */
     info.version = versionNumber();
     info.isInstrument = true;

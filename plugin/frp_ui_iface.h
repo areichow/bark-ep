@@ -128,7 +128,7 @@ int frp_ui_voices_on(const frp_core *c, int *held);   /* the voices sounding now
                                                  * NULL, the ones whose key or the sustain holds them down) */
 
 /* ---- (version 3) the preset list's grouping, the window's size in the project */
-int frp_ui_preset_type(const frp_core *c, int idx);  /* preset idx's instrument (its TYPE, 0..5), -1 no such preset */
+int frp_ui_preset_type(const frp_core *c, int idx);  /* preset idx's instrument (its TYPE, 0..7), -1 no such preset */
 int frp_ui_win_w(const frp_core *c);                 /* the window's logical width saved with the state (0: never set:
                                                       * the default size) */
 void frp_ui_win_w_set(frp_core *c, int w);           /* 720..1920 (0: the default); saved with the project ("win") */

@@ -36,8 +36,8 @@ struct frp_gui {
     int nd;
     double now, last_tick;
     /* values the window set, shown until the app reports them */
-    uint8_t pend_on[FRP_COUNT], pend_v[FRP_COUNT], pend_old[FRP_COUNT], app[FRP_COUNT];   /* app: its last value */
-    double pend_t[FRP_COUNT];
+    uint8_t pend_on[FRUI_PARAM_COUNT], pend_v[FRUI_PARAM_COUNT], pend_old[FRUI_PARAM_COUNT], app[FRUI_PARAM_COUNT];   /* app: its last value */
+    double pend_t[FRUI_PARAM_COUNT];
     /* the drag */
     int drag, drag_id, drag_note;
     float drag_y, drag_x;
@@ -91,7 +91,7 @@ static void setting_set(frp_gui_t *g, int key, int v)
 static void gesture(frp_gui_t *g, int id, int begin)
 {
     if (id == FRP_TW_KIND) { gesture(g, FRP_TW_SW, begin); gesture(g, FRP_TW_MODE, begin); return; }
-    if (((id >= 0 && id < FRP_COUNT) || id == FRP_TUNE) && g->h.param_gesture)   /* (TUNE: a host parameter too) */
+    if (((id >= 0 && id < FRUI_PARAM_COUNT) || id == FRP_TUNE) && g->h.param_gesture)   /* (TUNE: a host parameter too) */
         g->h.param_gesture(g->h.ctx, (uint32_t)id, begin);
 }
 static void param_set(frp_gui_t *g, int id, int v)
@@ -109,7 +109,7 @@ static void set_value(frp_gui_t *g, int id, int v)
     if (id == FRP_TW_KIND) {                         /* OFF PAN TREM WAH: the device's TW_SW + TW_MODE */
         param_set(g, FRP_TW_SW, v == 0 ? 0 : v == 3 ? 2 : 1);
         if (v == 1 || v == 2) param_set(g, FRP_TW_MODE, v == 2);
-    } else if (id >= 0 && id < FRP_COUNT) param_set(g, id, v);
+    } else if (id >= 0 && id < FRUI_PARAM_COUNT) param_set(g, id, v);
     else if (id == FRP_TUNE) { setting_set(g, FRP_UI_TUNE, v - 50); g->m.tune = v - 50; }
     else if (id >= FRS_CHANNEL && id <= FRS_UPDCHK) {
         setting_set(g, id, id == FRS_BPM ? v : v);
@@ -124,8 +124,8 @@ static void set_once(frp_gui_t *g, int id, int v)
 }
 static int default_of(frp_gui_t *g, int id)
 {
-    if (id >= 0 && id < FRP_COUNT)
-        return g->h.param_default ? (int)floor(g->h.param_default(g->h.ctx, (uint32_t)id) + 0.5) : frui_param_def[id];
+    if (id >= 0 && id < FRUI_PARAM_COUNT)
+        return g->h.param_default ? (int)floor(g->h.param_default(g->h.ctx, (uint32_t)id) + 0.5) : id < FRP_COUNT ? frui_param_def[id] : id == FRUI_BKVEL ? 64 : 0;
     if (id == FRP_TUNE) return 50;
     if (id == FRS_FIXVEL) return 100;
     return 0;
@@ -168,7 +168,7 @@ static void dirty_wid(frp_gui_t *g, int wid)        /* every widget with this id
 static void dirty_param(frp_gui_t *g, int id)
 {
     int i, n = frui_widget_count(g->u), found = 0;
-    if (hi_of(id) != 127 || id == FRP_LEVEL) {        /* a switch, a type, a sync: other controls follow it */
+    if (id >= FRP_COUNT || hi_of(id) != 127 || id == FRP_LEVEL) {        /* a switch, a type, a sync: other controls follow it */
         if (id == FRP_LEVEL) { dirty_region(g, FRR_RAIL); return; }
         g->full = 1;
         return;
@@ -188,7 +188,7 @@ static void diff(frp_gui_t *g)
     const frui_model *a = &g->drawn, *b = &g->m;
     int i;
     if (!g->have_drawn) { g->full = 1; return; }
-    for (i = 0; i < FRP_COUNT; i++) if (a->p[i] != b->p[i]) dirty_param(g, i);
+    for (i = 0; i < FRUI_PARAM_COUNT; i++) if (a->p[i] != b->p[i]) dirty_param(g, i);
     if (a->tune != b->tune) dirty_wid(g, FRUI_WID(FRW_KNOB, FRP_TUNE));
     if (!b->upd_state &&                             /* (the update key in the meter's place: no meter drawn) */
         (memcmp(a->out_db, b->out_db, sizeof a->out_db) || memcmp(a->out_peak_db, b->out_peak_db, sizeof a->out_peak_db)))
@@ -220,7 +220,7 @@ static void diff(frp_gui_t *g)
         strcmp(a->upd_ver, b->upd_ver) ||
         a->tab_l != b->tab_l || a->tab_r != b->tab_r || a->page_rv != b->page_rv || a->menu != b->menu ||
         a->ctx_knob != b->ctx_knob || a->learning != b->learning || memcmp(a->learn_cc, b->learn_cc, sizeof a->learn_cc) ||
-        a->settings != b->settings || a->midi_ch != b->midi_ch || a->vel_curve != b->vel_curve ||
+        a->settings != b->settings || a->velocity_page != b->velocity_page || a->midi_ch != b->midi_ch || a->vel_curve != b->vel_curve ||
         a->fixed_vel != b->fixed_vel || a->pgm_change != b->pgm_change || a->tempo_src != b->tempo_src ||
         a->bpm10 != b->bpm10 || a->host_bpm10 != b->host_bpm10 || a->sync_all != b->sync_all ||
         a->sync_div != b->sync_div || a->cc_scroll != b->cc_scroll || a->presets != b->presets || a->pl_n != b->pl_n ||
@@ -240,7 +240,7 @@ int frp_gui_tick(frp_gui_t *g, double now)
     g->now = now;
     g->last_tick = now;
     if (dt < 0.0 || dt > 1.0) dt = 0.0;
-    for (i = 0; i < FRP_COUNT; i++) {
+    for (i = 0; i < FRUI_PARAM_COUNT; i++) {
         double v;
         int iv;
         if (!g->h.param_get || g->h.param_get(g->h.ctx, (uint32_t)i, &v)) continue;
@@ -426,7 +426,7 @@ static void pl_fill(frp_gui_t *g)                   /* the list from the host (t
         memset(&m->pl[n], 0, sizeof m->pl[n]);
         memcpy(m->pl[n].tag, tag, sizeof tag); m->pl[n].tag[7] = 0;
         memcpy(m->pl[n].name, name, sizeof name); m->pl[n].name[23] = 0;
-        m->pl[n].type = (uint8_t)clampi(type, 0, 5);
+        m->pl[n].type = (uint8_t)clampi(type, 0, FRUI_TYPE_COUNT - 1);
         m->pl[n].user = user != 0;
         n++;
     }
@@ -506,9 +506,10 @@ static void button(frp_gui_t *g, int id)
             g->h.preset_cmd(g->h.ctx, id == FRB_PREV ? FRP_UI_PRESET_PREV : id == FRB_NEXT ? FRP_UI_PRESET_NEXT :
                                       id == FRB_SAVE ? FRP_UI_PRESET_SAVE : FRP_UI_PRESET_UNDO);
         break;
-    case FRB_TYPE_PREV: set_once(g, FRP_TYPE, (m->p[FRP_TYPE] + 5) % 6); break;
-    case FRB_TYPE_NEXT: set_once(g, FRP_TYPE, (m->p[FRP_TYPE] + 1) % 6); break;
+    case FRB_TYPE_PREV: set_once(g, FRP_TYPE, (m->p[FRP_TYPE] + FRUI_TYPE_COUNT - 1) % FRUI_TYPE_COUNT); break;
+    case FRB_TYPE_NEXT: set_once(g, FRP_TYPE, (m->p[FRP_TYPE] + 1) % FRUI_TYPE_COUNT); break;
     case FRB_GEAR: m->settings = !m->settings; m->presets = 0; close_popups(g); break;
+    case FRB_VELOCITY_PAGE: m->velocity_page = !m->velocity_page; close_popups(g); break;
     case FRB_CLOSE: m->settings = 0; m->presets = 0; close_popups(g); break;
     case FRB_SUSTAIN:                                /* latching, as the device's REC: CC 64 down / up */
         g->sustain_latch = !g->sustain_latch;
@@ -653,7 +654,7 @@ static void mouse(frp_gui_t *g, int ev, float x, float y, int mods, int clicks)
         switch (w.kind) {
         case FRW_KNOB:
             m->focus = FRUI_WID(w.kind, w.id);
-            if (clicks >= 2 && (w.id < FRP_COUNT || w.id == FRP_TUNE) && in_value(g, w.id, x, y)) {
+            if (clicks >= 2 && (w.id < FRUI_PARAM_COUNT || w.id == FRP_TUNE) && in_value(g, w.id, x, y)) {
                 m->editing = w.id + 1;               /* a double-click on the value: type one */
                 m->edit_text[0] = 0;
                 return;

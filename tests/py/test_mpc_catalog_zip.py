@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import mpc_catalog_zip as M  # noqa: E402
 
-PJ = {"name": "Bark EP", "manufacturer": "Bark EP", "version": "1.2.3", "format": "vst2", "kind": "instrument",
+PJ = {"name": "Bark-EP", "manufacturer": "Bark-EP", "version": "1.2.3", "format": "vst2", "kind": "instrument",
       "uid": "Frd1", "numInputs": 0, "numOutputs": 2, "category": "Synth", "file32": "bark-ep-arm32.so",
       "file64": "bark-ep-arm64.so", "description": "An electric piano.", "license": "GPL-3.0-only"}
 
@@ -31,7 +31,7 @@ def fake_elf(bits64, machine):
 
 @pytest.fixture
 def folder(tmp_path, monkeypatch):
-    f = tmp_path / "Bark EP - VST - Bark EP"
+    f = tmp_path / "Bark-EP - VST - Bark-EP"
     (f / "Plugin Skins").mkdir(parents=True)
     (f / "plugin.json").write_text(json.dumps(PJ, indent=2) + "\n")
     (f / "version.xml").write_text("<plugincontent/>\n")
@@ -58,7 +58,7 @@ def test_layout_manifest_and_sums(folder, tmp_path):
                                  ("aarch64", "bark-ep-arm64.so", "file64", "bark-ep-arm32.so")):
         z = zipfile.ZipFile(made[arch])
         names = z.namelist()
-        top, pdir = "Bark-EP-1.2.3/", "Bark-EP-1.2.3/portable/Bark EP - VST - Bark EP/"
+        top, pdir = "Bark-EP-1.2.3/", "Bark-EP-1.2.3/portable/Bark-EP - VST - Bark-EP/"
         for n in ("INSTALL.md", "MODES", "SHA256SUMS", "install.sh", "mpc-plugin.json", "plugin_list.awk", "uninstall.sh"):
             assert top + n in names, n
         for n in ("mpc-plugin.json", "plugin-meta.xml", "plugin.json", "version.xml", "Plugin Skins/TUI.json", so):
@@ -74,9 +74,9 @@ def test_layout_manifest_and_sums(folder, tmp_path):
         pj = json.loads(z.read(pdir + "plugin.json"))
         assert pj[key] == so and ("file64" if key == "file32" else "file32") not in pj and pj["uid"] == "0x46726431"
         meta = z.read(pdir + "plugin-meta.xml").decode()
-        assert 'file="%%payload-path%%/Bark EP - VST - Bark EP/%s"' % so in meta and 'uid="46726431"' in meta
+        assert 'file="%%payload-path%%/Bark-EP - VST - Bark-EP/%s"' % so in meta and 'uid="46726431"' in meta
         inst = z.read(top + "install.sh").decode()
-        assert "@" not in inst and "SO='%s'" % so in inst and "Bark EP 1.2.3" in inst
+        assert "@" not in inst and "SO='%s'" % so in inst and "Bark-EP 1.2.3" in inst
         sums = dict(reversed(line.split("  ", 1)) for line in z.read(top + "SHA256SUMS").decode().splitlines())
         files = [n[len(top):] for n in names if not n.endswith("SHA256SUMS")]
         assert sorted(sums) == sorted(files)

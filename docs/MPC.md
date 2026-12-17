@@ -37,9 +37,9 @@ zip's `INSTALL.txt` and [below](#what-to-report-back)).
 ## Install and remove
 
 1. Download `bark-ep-<version>-mpc.zip` from the [latest release](https://github.com/areichow/bark-ep/releases/latest) (or build locally with `make mpc` -> `build/mpc/bark-ep-mpc.zip`) and
-   unzip it. Copy the folder `Bark EP - VST - Bark EP` into a folder named `VST2 Plugins` at the top level of the
+   unzip it. Copy the folder `Bark-EP - VST - Bark-EP` into a folder named `VST2 Plugins` at the top level of the
    drive (create it if needed):
-   `<drive>/VST2 Plugins/Bark EP - VST - Bark EP/plugin.json`. Keep the folder's name as it is: the MPC finds the
+   `<drive>/VST2 Plugins/Bark-EP - VST - Bark-EP/plugin.json`. Keep the folder's name as it is: the MPC finds the
    plugin's pages by it. Bark EP uses a distinct plugin name (`Bark EP`), so it can coexist alongside upstream Frodhes.
 2. Insert the drive; if Bark EP does not show, restart the MPC (it scans at start).
 3. Make a plugin program or track and choose **Bark EP** under the external plugins.
@@ -134,7 +134,7 @@ framework headers compiled into the plugin are vendored in `mpc/sdk/` (MIT, with
 `--version X.Y.Z`, `--voices N`, `--tools` (the ARM test hosts, for Docker), `-j N`.
 The skin in `mpc/skins/` is made separately (above) and committed.
 
-Outputs in `build/mpc/`: `Bark EP - VST - Bark EP/` (`plugin.json`, `version.xml`, `bark-ep-arm32.so`,
+Outputs in `build/mpc/`: `Bark-EP - VST - Bark-EP/` (`plugin.json`, `version.xml`, `bark-ep-arm32.so`,
 `bark-ep-arm64.so`, `Plugin Skins/`), `bark-ep-mpc.zip` (and `bark-ep-<version>-mpc.zip` when versioned; the folder, `INSTALL.txt`, `LICENSE.txt`,
 `SOURCE.txt`, `THIRD-PARTY-NOTICES.txt`; the same inputs give the same zip, byte for byte), `native/` (this
 machine's build and test hosts) and `params.json`.

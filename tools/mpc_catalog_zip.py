@@ -5,7 +5,7 @@
     tools/mpc_catalog_zip.py [FOLDER] --version X.Y.Z [-o build/mpc] [--templates DIR | --fetch]
     tools/mpc_catalog_zip.py --compare A.zip B.zip      the names and contents of two zips, a line per difference
 
-FOLDER is the plugin folder mpc/build.py makes (default build/mpc/"Bark EP - VST - Bark EP": plugin.json naming
+FOLDER is the plugin folder mpc/build.py makes (default build/mpc/"Bark-EP - VST - Bark-EP": plugin.json naming
 bark-ep-arm32.so as file32 and bark-ep-arm64.so as file64, both at its root, version.xml, Plugin Skins/). Writes
 Bark-EP-X.Y.Z-mpc-armv7.zip and Bark-EP-X.Y.Z-mpc-aarch64.zip in the layout of the catalogue's spec (open-mpc
 docs/CATALOG_SPEC.md "Release zip", docs/RELEASING.md "From an Akai SDK build"), the zips the catalogue, its Plugin
@@ -17,7 +17,7 @@ Manager and its installers install: one top folder Bark-EP-X.Y.Z/ holding
     INSTALL.md         Bark-EP instructions for the scripted and the manual install
     MODES              the plugin folder's executable files and symlinks (none: an empty file)
     SHA256SUMS         every other file's sha256
-    portable/Bark EP - VST - Bark EP/
+    portable/Bark-EP - VST - Bark-EP/
                        the plugin folder with this build's binary only, where plugin.json names it, rewritten for the
                        build (file32 or file64), plugin-meta.xml (the MPC OS 3.9.1 plugin-list entry, file= with the
                        installer's %payload-path%), a copy of mpc-plugin.json
@@ -40,7 +40,7 @@ import urllib.request
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FOLDER = "Bark EP - VST - Bark EP"
+FOLDER = "Bark-EP - VST - Bark-EP"
 ID, REPO = "bark-ep", "areichow/bark-ep"
 ARCHES = (("file32", "armv7"), ("file64", "aarch64"))
 TPL_REPO, TPL_COMMIT = "open-mpc/mpc-vst-plugins", "762661c5286c2d60a424907d0f8375fc02713f84"

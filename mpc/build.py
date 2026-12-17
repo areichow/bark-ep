@@ -15,7 +15,7 @@ arm-linux-gnueabihf.2.31 -mcpu=cortex_a17 and aarch64-linux-gnu.2.31 -mcpu=corte
 
 Outputs (build/mpc/ unless --out):
     native/bark-ep.(dylib|so)        this machine's build, for the SDK's host simulator and the tests
-    Bark EP - VST - Bark EP/         the plugin folder: plugin.json, version.xml, bark-ep-arm32.so, bark-ep-arm64.so
+    Bark-EP - VST - Bark-EP/         the plugin folder: plugin.json, version.xml, bark-ep-arm32.so, bark-ep-arm64.so
                                      (at its root: Plugin Manager 1.2.0 and older write plugin.json's file32 / file64
                                      as the bare name, open-mpc/plugin-manager#12), Plugin Skins/ (mpc/skins/:
                                      TUI.json, Q-Links.json, the PNGs)
@@ -45,7 +45,7 @@ SDK_URL = "https://github.com/inmusic-software/mpc-plugin-builder-sdk"
 SDK_HEADERS = ("mpc_plugin.h", "mpc_vst2_abi.h", "mpc_resources.h")
 ZIG_SERIES = "0.15."                     # the zig the build was checked with (another version: a warning)
 SLOTS = 16                               # plugin/src/bridge.h FRP_SLOTS
-FOLDER = "Bark EP - VST - Bark EP"   # "<manufacturer> - VST - <name>" (mpc/plugin.json, bark-ep_mpc.cpp)
+FOLDER = "Bark-EP - VST - Bark-EP"   # "<manufacturer> - VST - <name>" (mpc/plugin.json, bark-ep_mpc.cpp)
 SLUG = "bark-ep"
 IS_MAC = sys.platform == "darwin"
 

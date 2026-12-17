@@ -20,7 +20,7 @@ enum { FRT_MOTOR, FRT_COMP, FRT_EQ, FRT_DRIVE, FRT_NL };                        
 enum { FRT_FILTER, FRT_TREM, FRT_PHASER, FRT_CHORUS, FRT_DELAY, FRT_REVERB, FRT_NR };      /* right: after it */
 
 typedef struct frui_model_s {
-    uint8_t p[FRP_COUNT];          /* the app's parameter values (params.c PV) */
+    uint8_t p[FRUI_PARAM_COUNT];          /* the app's parameter values (params.c PV) */
     int tune;                      /* cents, -50 .. +50 */
     char preset_tag[8];            /* "F09", "U01" */
     char preset_name[24];
@@ -40,6 +40,7 @@ typedef struct frui_model_s {
     /* SETTINGS (the sheet over the main view, from the rail's gear) */
     int settings;                  /* the sheet is open */
     int midi_ch;                   /* 0 = all channels, 1..16 */
+    int velocity_page;             /* velocity controls or CC map in Settings */
     int vel_curve;                 /* MIDI velocity: MEDIUM LIGHT HEAVY FIXED (the device's TOUCH curves) */
     int fixed_vel;                 /* 1..127: the velocity on FIXED (the device's KEY VEL) */
     int pgm_change;                /* program changes load presets */
@@ -79,7 +80,7 @@ enum { FRW_KNOB, FRW_SEG, FRW_MENU, FRW_TAB_L, FRW_TAB_R, FRW_BUTTON, FRW_PAGER,
        FRW_CCMAP, FRW_ITEM, FRW_PITEM };   /* FRW_ITEM: an item of the open menu (id: the option's value); FRW_PITEM:
                                             * a preset in the PRESETS sheet (id: its index in pl) */
 enum { FRB_PREV, FRB_NEXT, FRB_SAVE, FRB_UNDO, FRB_TYPE_PREV, FRB_TYPE_NEXT, FRB_GEAR, FRB_CLOSE, FRB_SUSTAIN, FRB_FX,
-       FRB_BPM_DOWN, FRB_BPM_UP, FRB_LEARN_RESET, FRB_UPDATE, FRB_UPDATE_RAIL };   /* FRB_UPDATE (SETTINGS) and
+       FRB_BPM_DOWN, FRB_BPM_UP, FRB_LEARN_RESET, FRB_UPDATE, FRB_UPDATE_RAIL, FRB_VELOCITY_PAGE };   /* FRB_UPDATE (SETTINGS) and
                                                                                      * FRB_UPDATE_RAIL: UPDATE / INSTALL */
 #define FRUI_SAVE_MAX 24           /* a user preset's name: 1 .. 24 characters */
 /* the knob menu's items (FRW_CTX ids) */

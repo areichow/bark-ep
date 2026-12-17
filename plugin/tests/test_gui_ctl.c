@@ -41,9 +41,9 @@ static int layer_check(frui_font *f, frui_font *d)
                 memset(&m, 0, sizeof m);
                 m.focus = m.hover = m.menu = m.ctx_knob = m.learning = -1;
                 for (i = 0; i < FRP_COUNT; i++) { seed = seed * 1103515245u + 12345u; m.p[i] = (uint8_t)((seed >> 16) % 128u); }
-                m.p[FRP_TYPE] = (uint8_t)(sc % 6); m.tab_l = sc % 4; m.tab_r = sc % 6; m.page_rv = sc & 1;
+                m.p[FRP_TYPE] = (uint8_t)(sc % FRUI_TYPE_COUNT); m.tab_l = sc % 4; m.tab_r = sc % 6; m.page_rv = sc & 1;
                 m.out_db[0] = -6.f; m.out_peak_db[1] = -2.f; m.gr_db = -5.f; m.notes[48] = 100; m.notes[61] = 90; m.sustain = sc & 1;
-                if (sc == 1) m.settings = 1;
+                if (sc == 1) { m.settings = 1; m.velocity_page = 1; }
                 if (sc == 2) m.menu = FRUI_WID(FRW_MENU, FRP_TYPE);
                 if (sc == 3) m.ctx_knob = FRP_BARK;
                 if (sc == 4) { m.fx_bypass = 1; m.hover = FRUI_WID(FRW_KNOB, FRP_TONE); m.focus = FRUI_WID(FRW_KNOB, FRP_BELL); }
@@ -135,6 +135,29 @@ int main(void)
     paint();
     for (i = 0; i < cv.w * cv.h; i += 97) nonblack += (px[i] & 0xffffff) != 0;
     CHECK(nonblack > 1000, "the window draws at 1.5x (%d sampled pixels not black)", nonblack);
+
+    CHECK(fh_find(frp_gui_frui(ctl), FRW_MENU, FRP_TYPE, &x, &y) >= 0, "instrument menu");
+    ev(FRG_DOWN, FRG_LEFT, 0, x, y, 0, 0); paint();
+    CHECK(fh_find(frp_gui_frui(ctl), FRW_ITEM, 7, &x, &y) >= 0, "Wurlitzer 200A is selectable");
+    ev(FRG_DOWN, FRG_LEFT, 0, x, y, 0, 0); paint();
+    CHECK(h.v[FRP_TYPE] == 7, "the Wurlitzer selection reaches the host");
+    CHECK(fh_find(frp_gui_frui(ctl), FRW_BUTTON, FRB_GEAR, &x, &y) >= 0, "settings button");
+    ev(FRG_DOWN, FRG_LEFT, 0, x, y, 0, 0); paint();
+    CHECK(fh_find(frp_gui_frui(ctl), FRW_BUTTON, FRB_VELOCITY_PAGE, &x, &y) >= 0, "velocity page button");
+    ev(FRG_DOWN, FRG_LEFT, 0, x, y, 0, 0); paint();
+    CHECK(fh_find(frp_gui_frui(ctl), FRW_MENU, FRUI_VCPT, &x, &y) >= 0, "six-point curve selector");
+    ev(FRG_DOWN, FRG_LEFT, 0, x, y, 0, 0); paint();
+    CHECK(fh_find(frp_gui_frui(ctl), FRW_ITEM, 5, &x, &y) >= 0, "sixth velocity point is selectable");
+    ev(FRG_DOWN, FRG_LEFT, 0, x, y, 0, 0); paint();
+    CHECK(h.v[FRUI_VCPT] == 5, "the sixth point reaches the host");
+    CHECK(fh_find(frp_gui_frui(ctl), FRW_KNOB, FRUI_BKVEL, &x, &y) >= 0, "black-key offset knob");
+    ev(FRG_DOWN, FRG_LEFT, 0, x, y, 0, 0);
+    ev(FRG_MOVE, 0, 0, x, y - 40.f, 0, 0);
+    ev(FRG_UP, FRG_LEFT, 0, x, y - 40.f, 0, 0);
+    CHECK(h.v[FRUI_BKVEL] > 0 && h.gestures_open == 0, "black-key offset reaches the host inside a gesture");
+    ev(FRG_KEY, 0, 0, 0, 0, 0, FRK_ESCAPE); paint();
+    h.v[FRP_TYPE] = 0;
+    frp_gui_tick(ctl, 1.0); paint();
 
     /* a knob: drag up 100 px = half the range, SHIFT 100 px = a twentieth, the wheel, the double-click */
     CHECK(fh_find(frp_gui_frui(ctl), FRW_KNOB, FRP_BARK, &x, &y) >= 0, "the BARK knob is drawn");

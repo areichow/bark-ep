@@ -66,6 +66,11 @@ void frui_text_default(void *ctx, const frui_model *m, int id, char *val, char *
     (void)ctx;
     unit[0] = 0;
     if (id == FRP_TUNE) { if (m->tune) sprintf(val, "%+d", m->tune); else strcpy(val, "0"); strcpy(unit, "c"); return; }
+    if (id >= FRUI_VCIN && id <= FRUI_BKVEL) {
+        if (id == FRUI_BKVEL) sprintf(val, "%+d", (int)m->p[id] - 64);
+        else sprintf(val, "%u", (unsigned)m->p[id]);
+        return;
+    }
     if (id < 0 || id >= FRP_COUNT) { strcpy(val, "-"); return; }
     v = m->p[id];
 
@@ -78,7 +83,7 @@ void frui_text_default(void *ctx, const frui_model *m, int id, char *val, char *
     case FRP_TW_RATE: sy = m->p[FRP_TW_SW] != 2 ? FRP_TW_SYNC : 0; break;
     }
     if (sy && m->p[sy]) { strcpy(val, FRN_SYNC[m->p[sy]]); return; }
-    if (m->p[FRP_TYPE] >= 4) {                       /* the bar engine's named detents (eng_pages.h) */
+    if (m->p[FRP_TYPE] == 4 || m->p[FRP_TYPE] == 5) {                       /* the bar engine's named detents (eng_pages.h) */
         int f;
         if (id == FRP_TONE) {
             for (f = 0; f < 3; f++) if (v == V_STRIKE[f]) { strcpy(val, N_STRIKE[f]); return; }
