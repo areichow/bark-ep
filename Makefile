@@ -390,3 +390,23 @@ test-mpc: mpc plugin       ## the MPC port's tests: the 24-voice build for the c
                            ## simulator, engines, programs, state, tempo, bit-exactness, a soak segment, ARM in Docker)
 	nice -n 15 $(PY) mpc/build.py --target native --voices 24 --out build/mpc24 -j$(MPC_J)
 	$(PY) -m pytest -q tests/py/test_mpc.py tests/py/test_mpc_skin.py
+
+help:                      ## Show this help message (list all targets with descriptions)
+	@awk ' \
+      BEGIN { \
+          FS = ":.*##";  # Set field separator to ":.*##" \
+          printf "\nUsage:\n  make \033[36m<target>\033[0m\n\n";  # Print header \
+      } \
+      /^##@/ { \
+          # Section headers (e.g., "##@ Build targets") \
+          printf "\033[1m%s\033[0m\n", substr($$0, 5);  # Bold section name \
+      } \
+      /^[a-zA-Z_-]+:.*?##/ { \
+          # Target lines (e.g., "build: ## Compile...") \
+          printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2;  # Format target + description \
+      } \
+      /^## / { \
+          # General notes (e.g., "## Requires: gcc 10+") \
+          printf "  %s\n", substr($$0, 4);  # Print note \
+      } \
+  ' $(MAKEFILE_LIST)
